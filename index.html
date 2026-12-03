@@ -8005,7 +8005,8 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   const status=$('externalSignalParseStatus'),details=$('externalSignalParseDetails'),matchBox=$('externalSignalAssetMatch');
   status.dataset.signalState=v.state;
   const fieldRows=[['market',r.market?tr(r.market):null,'market'],['asset',r.pair,'asset'],['direction',r.direction?tr(r.direction):null,r.direction==='buy'?'direction-buy':r.direction==='sell'?'direction-sell':''],['entry',r.entryRange?r.entryRange.join(' – '):r.entry,'entry'],['stop',r.stop,'stop'],['tp1',r.tp1,'tp'],['tp2',r.tp2,'tp'],['extra',Object.keys(r.targets||{}).filter(k=>+k>2).sort((a,b)=>a-b).map(k=>'TP'+k+': '+r.targets[k]).join(' · ')||null,'tp'],['support',r.support,'support'],['resistance',r.resistance,'resistance'],['referencePrice',r.referencePrice,'price'],['timeframe',r.timeframe,''],['source',r.source,''],['issued',r.issuedAt?new Date(r.issuedAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['expires',r.expiresAt?new Date(r.expiresAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['livePrice',v.price,'price'],['priceSource',v.source,''],['status',v.label,'status']];
-  details.innerHTML=fieldRows.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(val)+'</b></div>').join('');
+  const essentialReaderFields=new Set(['asset','direction','entry','stop','tp1','tp2','timeframe','livePrice','status']);
+  details.innerHTML=fieldRows.filter(x=>essentialReaderFields.has(x[0])&&x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(val)+'</b></div>').join('');
   const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):v.state==='target'?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
   const notes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),v.reason,...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
@@ -8114,13 +8115,23 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
 (()=>{
  const btn=document.getElementById('copyAnalysisRecommendation');
  const note=document.getElementById('copyAnalysisRecommendationStatus');
- const reader=document.getElementById('externalSignalText');
  if(!btn||!note)return;
  const labels={ar:'نسخ التوصية',en:'Copy recommendation',tr:'Öneriyi kopyala',fr:'Copier la recommandation',de:'Empfehlung kopieren',es:'Copiar recomendación',pt:'Copiar recomendação',it:'Copia raccomandazione',ru:'Скопировать рекомендацию',zh:'复制建议',ja:'推奨をコピー',ko:'추천 복사',hi:'सिफारिश कॉपी करें',id:'Salin rekomendasi',nl:'Aanbeveling kopiëren'};
  const copiedLabels={ar:'✓ تم النسخ',en:'✓ Copied',tr:'✓ Kopyalandı',fr:'✓ Copié',de:'✓ Kopiert',es:'✓ Copiado',pt:'✓ Copiado',it:'✓ Copiato',ru:'✓ Скопировано',zh:'✓ 已复制',ja:'✓ コピーしました',ko:'✓ 복사됨',hi:'✓ कॉपी हो गया',id:'✓ Tersalin',nl:'✓ Gekopieerd'};
  const languageCode=()=>typeof language==='string'?language:(document.documentElement.lang||'ar');
  let copiedResetTimer=null;
- const showCopied=()=>{if(copiedResetTimer)clearTimeout(copiedResetTimer);btn.textContent=copiedLabels[languageCode()]||copiedLabels.ar;btn.classList.add('copy-confirmed');btn.setAttribute('aria-label',copiedLabels[languageCode()]||copiedLabels.ar);copiedResetTimer=setTimeout(()=>{btn.textContent=labels[languageCode()]||labels.ar;btn.classList.remove('copy-confirmed');btn.removeAttribute('aria-label');copiedResetTimer=null;},3000);};
+ const showCopied=()=>{
+  if(copiedResetTimer)clearTimeout(copiedResetTimer);
+  const label=copiedLabels[languageCode()]||copiedLabels.ar;
+  btn.textContent=label;btn.classList.add('copy-confirmed');btn.setAttribute('aria-label',label);
+  note.textContent=label;
+  copiedResetTimer=setTimeout(()=>{
+   btn.textContent=labels[languageCode()]||labels.ar;
+   btn.classList.remove('copy-confirmed');btn.removeAttribute('aria-label');
+   note.textContent=languageCode()==='ar'?'':'';
+   copiedResetTimer=null;
+  },2000);
+ };
  const read=(id)=>document.getElementById(id)?.textContent?.trim()||'';
  const usable=(v)=>!!v&&!['—','-','N/A','...'].includes(v);
  const analysis=()=>{try{return typeof lastAnalysis!=='undefined'?lastAnalysis:null;}catch(e){return null;}};
@@ -8139,38 +8150,44 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
  const refresh=()=>{
   const a=analysis(),v=getValues();
   const valid=!!(getDirection(a)&&Object.values(v).every(usable));
-  btn.disabled=!valid;
-  btn.setAttribute('aria-disabled',String(!valid));
+  btn.disabled=!valid;btn.setAttribute('aria-disabled',String(!valid));
   if(!btn.classList.contains('copy-confirmed'))btn.textContent=labels[languageCode()]||labels.ar;
  };
  const buildText=()=>{
   const a=analysis(),v=getValues(),direction=getDirection(a);
   if(!direction||!Object.values(v).every(usable))return '';
   const tf=read('outResultTimeframe')||a?.timeframe||'';
-  return ['NEXFX AI SIGNAL','Pair: '+v.pair,'Direction: '+direction.toUpperCase(),'Entry: '+v.entry,'Stop Loss (SL): '+v.stop,'TP1: '+v.tp1,'TP2: '+v.tp2,'Timeframe (TF): '+(tf||'Not specified'),'Support: '+(read('outSupport')||'Not specified'),'Resistance: '+(read('outResistance')||'Not specified'),'Source: '+(read('outResultSource')||'NEXFX AI'),'Issued At: '+(read('outResultUpdated')||new Date().toISOString()),'Note: Analysis signal only. No trade is executed by NEXFX AI.'].join('\n');
+  const lines=['Pair: '+v.pair,'Direction: '+direction.toUpperCase(),'Entry: '+v.entry,'Stop Loss (SL): '+v.stop,'TP1: '+v.tp1,'TP2: '+v.tp2];
+  if(usable(tf))lines.push('Timeframe (TF): '+tf);
+  return lines.join('\n');
  };
  const setStatus=(message)=>{note.textContent=message;};
- const putInReader=(value)=>{if(reader){reader.value=value;reader.dispatchEvent(new Event('input',{bubbles:true}));}};
  const showManualCopy=(value)=>{
   let manual=document.getElementById('copyAnalysisManualText');
-  if(!manual){manual=document.createElement('textarea');manual.id='copyAnalysisManualText';manual.readOnly=true;manual.setAttribute('aria-label','نص التوصية للنسخ اليدوي');manual.style.cssText='display:block;width:100%;min-height:160px;margin-top:10px;padding:12px;border:1px solid #b58b3b;border-radius:8px;background:#101b2b;color:#fff;font-size:16px;line-height:1.6;direction:ltr;text-align:left;white-space:pre-wrap;';const row=btn.closest('.nexfx-result-copy-row')||btn.parentElement;row.insertAdjacentElement('afterend',manual);}
-  manual.value=value;manual.focus();manual.select();manual.setSelectionRange(0,manual.value.length);putInReader(value);
-  btn.textContent=languageCode()==='ar'?'انسخ النص يدوياً':'Copy text manually';btn.classList.remove('copy-confirmed');
-  setStatus(languageCode()==='ar'?'هذا المتصفح منع النسخ التلقائي. نص التوصية ظاهر ومحدد بالأسفل: اضغط مطولاً عليه ثم اختر «نسخ».':'Automatic clipboard access was blocked. The recommendation is selected below; long-press it and choose Copy.');
+  if(!manual){
+   manual=document.createElement('textarea');manual.id='copyAnalysisManualText';manual.readOnly=true;
+   manual.setAttribute('aria-label','نص التوصية للنسخ اليدوي');
+   manual.style.cssText='display:block;width:100%;min-height:130px;margin-top:10px;padding:12px;border:1px solid #b58b3b;border-radius:8px;background:#101b2b;color:#fff;font-size:16px;line-height:1.6;direction:ltr;text-align:left;white-space:pre-wrap;';
+   const row=btn.closest('.nexfx-result-copy-row')||btn.parentElement;row.insertAdjacentElement('afterend',manual);
+  }
+  manual.value=value;manual.focus();manual.select();manual.setSelectionRange(0,manual.value.length);
+  btn.classList.remove('copy-confirmed');
+  setStatus(languageCode()==='ar'?'تعذّر النسخ التلقائي. النص محدد هنا؛ انسخه يدوياً.':'Automatic copy was blocked. The text is selected here for manual copying.');
  };
- const success=(value)=>{putInReader(value);showCopied();setStatus(languageCode()==='ar'?'✓ تم نسخ التوصية بنجاح ووضعها أيضاً في خانة «نص التوصية». اضغط «استخراج بيانات التوصية» لقراءتها.':'✓ Recommendation copied and also placed in the signal reader. Choose Parse to read it.');};
  const copy=()=>{
   const value=buildText();
-  if(!value){setStatus(languageCode()==='ar'?'لا توجد توصية شراء أو بيع مكتملة حالياً. أعد تشغيل التحليل الفني بعد ظهور النتيجة.':'No complete buy/sell recommendation is available. Run the technical analysis again.');refresh();return;}
-  // Secure HTTPS contexts use the modern clipboard API. No await is used before fallback.
+  if(!value){setStatus(languageCode()==='ar'?'لا توجد توصية مكتملة للنسخ حالياً.':'No complete recommendation is available to copy.');refresh();return;}
   if(window.isSecureContext&&navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
-   try{navigator.clipboard.writeText(value).then(()=>success(value)).catch(()=>showManualCopy(value));return;}catch(e){}
+   try{navigator.clipboard.writeText(value).then(showCopied,()=>showManualCopy(value));return;}catch(e){}
   }
-  // Local HTML/file:// fallback must run synchronously inside the user's click.
   let ta=null,copied=false;
-  try{ta=document.createElement('textarea');ta.value=value;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);copied=!!document.execCommand('copy');}catch(e){}finally{if(ta)ta.remove();}
-  if(copied){success(value);return;}
-  showManualCopy(value);
+  try{
+   ta=document.createElement('textarea');ta.value=value;ta.setAttribute('readonly','');
+   ta.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;';
+   document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);
+   copied=!!document.execCommand('copy');
+  }catch(e){}finally{if(ta)ta.remove();}
+  if(copied)showCopied();else showManualCopy(value);
  };
  btn.addEventListener('click',copy);
  window.addEventListener('nexfx:analysis-updated',refresh);
@@ -8181,6 +8198,21 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
  refresh();
 })();
 </script>
+
+<style id="nexfx-essential-recommendation-view">
+/* Keep the underlying fields available to existing logic; simplify only what the trader sees. */
+.nexfx-result-grid .result-support,
+.nexfx-result-grid .result-resistance,
+.signal-box .result-meta span:nth-child(2),
+.signal-box .result-meta span:nth-child(3){display:none!important}
+.nexfx-result-copy-row button.copy-confirmed{
+ background:linear-gradient(180deg,#218a60,#176c4b)!important;
+ border-color:#36bd83!important;color:#fff!important;
+ box-shadow:0 0 0 2px rgba(54,189,131,.16)!important;
+}
+.nexfx-result-copy-row button.copy-confirmed:disabled{opacity:1!important}
+</style>
+
 </body>
 </html>
 
