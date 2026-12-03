@@ -3,8 +3,7 @@
 <!-- NEXFX AI V19: entry-state recovery and stop-loss classification repair; based on V18. -->
 <html lang="ar" dir="rtl">
 <head>
-<Fix trade approval saving and monitoring reliability
- charset="UTF-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#020817">
 <title>NEXFX AI | Classic Navy & Gold</title>
@@ -4666,25 +4665,57 @@ function nexfxCanApproveAnalysis(data=lastAnalysis){
   if(data.mode==="manual"&&data.validityState!=="valid")return false;
   return [data.entry,data.stop,data.tp1,data.tp2].every(v=>nexfxParseMarketPrice(v)>0)&&!!cryptoPairFromTradingView(selected[2]);
 }
-function nexfxHasActiveDuplicate(analysisKey){
-  // A recommendation blocks another approval only while its trade is still being monitored.
-  // Completed, expired, cancelled, and deleted records remain in history but do not hide a new approval.
+function nexfxNormalizeTradeTimeframe(value){
+  const raw=String(value||"").trim().toLowerCase().replace(/\s+/g,"");
+  const aliases={"1":"1m","2":"2m","3":"3m","5":"5m","15":"15m","30":"30m","60":"1h","120":"2h","240":"4h","360":"6h","720":"12h","1440":"1d"};
+  return aliases[raw]||raw||"unknown";
+}
+function nexfxBuildAnalysisKey(data){
+  if(!data)return "";
+  const source=String(data.mode||"unknown").toLowerCase();
+  const pair=String(data.pair||data.symbol||"").trim().toUpperCase();
+  const timeframe=nexfxNormalizeTradeTimeframe(data.timeframe);
+  const direction=String(data.direction||"").toLowerCase();
+  const signal=Number(data.asOf||data.issuedAt||data.generatedAt)||String(data.asOf||data.issuedAt||data.generatedAt||"unspecified");
+  return [source,pair,timeframe,direction,signal].join("|");
+}
+function nexfxFindActiveDuplicate(dataOrKey){
+  // Include timeframe in the identity. The legacy key omitted it whenever asOf/issuedAt existed,
+  // so separate 2m/2h analyses could incorrectly block one another.
   const activeStatuses=new Set(["pending","open","tp1","review"]);
-  return nexfxReadTrades().some(t=>t&&t.analysisKey===analysisKey&&activeStatuses.has(t.status));
+  const data=typeof dataOrKey==="object"?dataOrKey:null;
+  const key=data?nexfxBuildAnalysisKey(data):String(dataOrKey||"");
+  const legacyKey=data?`${data.mode}|${data.pair}|${data.asOf||data.issuedAt||data.timeframe}|${data.direction}`:key;
+  const timeframe=data?nexfxNormalizeTradeTimeframe(data.timeframe):null;
+  return nexfxReadTrades().find(t=>{
+    if(!t||!activeStatuses.has(t.status))return false;
+    if(t.analysisKey===key)return true;
+    // Backward compatibility for existing records, but never match a legacy record on a different timeframe.
+    return !!(t.analysisKey===legacyKey&&timeframe&&nexfxNormalizeTradeTimeframe(t.timeframe)===timeframe);
+  })||null;
+}
+function nexfxHasActiveDuplicate(dataOrKey){return !!nexfxFindActiveDuplicate(dataOrKey);}
+function nexfxRevealTrade(trade){
+  const source=$("tradeSourceFilter"),view=$("tradeStatusFilter"),date=$("tradeDateFilter");
+  if(source)source.value="all";if(view)view.value="all";if(date)date.value="all";
+  renderTradeMonitor();
+  if(!trade||!trade.id)return;
+  const row=Array.from(document.querySelectorAll(".nexfx-trade-row")).find(el=>el.dataset.tradeId===String(trade.id));
+  if(row){row.open=true;row.scrollIntoView({behavior:"smooth",block:"center"});return true;}
+  return false;
 }
 function renderTradeApproval(){
   const wrap=$("tradeApprovalWrap"),button=$("approveTradeBtn");if(!wrap||!button)return;
   if(lastAnalysis&&lastAnalysis.mode==="external"){wrap.hidden=true;return;}
   const eligible=nexfxCanApproveAnalysis();wrap.hidden=!eligible;if(!eligible)return;
-  const data=lastAnalysis,analysisKey=`${data.mode}|${data.pair}|${data.asOf||data.issuedAt||data.timeframe}|${data.direction}`;
-  const exists=nexfxHasActiveDuplicate(analysisKey);
-  button.disabled=exists;button.textContent=exists?"هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";
+  const exists=nexfxFindActiveDuplicate(lastAnalysis);
+  button.disabled=!!exists;button.textContent=exists?"هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";
 }
 async function nexfxApproveCurrentTrade(){
   const data=lastAnalysis;if(!nexfxCanApproveAnalysis(data))return;
   const symbol=cryptoPairFromTradingView(selected[2]);if(!symbol)return;
-  const analysisKey=`${data.mode}|${data.pair}|${data.asOf||data.issuedAt||data.timeframe}|${data.direction}`;
-  if(nexfxHasActiveDuplicate(analysisKey)){renderTradeApproval();return;}
+  const analysisKey=nexfxBuildAnalysisKey(data);
+  const existing=nexfxFindActiveDuplicate(data);if(existing){const shown=nexfxRevealTrade(existing);const status=$("tradeMonitorStatus");if(status)status.textContent=shown?"التوصية مسجلة مسبقاً؛ أظهرنا الصفقة الموجودة بدلاً من إنشاء نسخة ثانية":"عُثر على سجل يمنع التكرار لكنه لم يظهر كبطاقة؛ راجع حالة السجل أدناه قبل أي اعتماد جديد";renderTradeApproval();return;}
   const button=$("approveTradeBtn");if(button){button.disabled=true;button.textContent="جارٍ التحقق من سعر Binance…";}
   try{
     const response=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+"/ticker/price?symbol="+encodeURIComponent(symbol),{cache:"no-store",headers:{Accept:"application/json"}},12000);
@@ -4699,19 +4730,13 @@ async function nexfxApproveCurrentTrade(){
     const invalidBeforeEntry=!alreadyEntered&&(buy?price<=stop:price>=stop);
     const initialStatus=invalidBeforeEntry?"expired":alreadyEntered?"open":"pending";
     const approvalCandleOpenTime=Math.floor(now/60000)*60000;
-    const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.mode,symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,updatedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
-    // The Binance request is asynchronous. Re-read the ledger immediately before
-    // writing so a concurrent monitor tick or cloud merge cannot be overwritten
-    // by the stale snapshot captured before the request completed.
+    const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.mode,symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
+    // Re-read after the network wait to avoid overwriting changes made by the monitor/cloud sync.
     const latestTrades=nexfxReadTrades();
-    if(nexfxHasActiveDuplicate(analysisKey)){
-      renderTradeMonitor();renderTradeApproval();
-      const duplicateStatus=$("tradeMonitorStatus");if(duplicateStatus)duplicateStatus.textContent="هذه التوصية موجودة بالفعل في سجل المراقبة؛ لم تتم إضافة نسخة مكررة";
-      return;
-    }
-    latestTrades.unshift(trade);
+    const duplicateAfterQuote=nexfxFindActiveDuplicate(data);
+    if(duplicateAfterQuote){const shown=nexfxRevealTrade(duplicateAfterQuote);const status=$("tradeMonitorStatus");if(status)status.textContent=shown?"التوصية أُضيفت بالتزامن من جلسة أخرى؛ أظهرنا السجل الموجود ولم ننشئ نسخة ثانية":"عُثر على سجل متزامن يمنع التكرار لكنه لم يظهر كبطاقة؛ لم ننشئ نسخة ثانية";renderTradeApproval();return;}
+    trade.updatedAt=now;latestTrades.unshift(trade);
     if(!nexfxWriteTrades(latestTrades))throw new Error("تعذر حفظ الصفقة");
-    // Verify the exact record is readable before reporting approval success.
     if(!nexfxReadTrades().some(item=>item&&item.id===trade.id))throw new Error("لم يظهر سجل الصفقة بعد الحفظ المحلي");
     renderTradeMonitor();renderTradeApproval();nexfxEnsureTradePriceStreams();if(lastAnalysis&&lastAnalysis.mode==="external"&&$("externalSignalApproveWrap"))$("externalSignalApproveWrap").hidden=true;
     const status=$("tradeMonitorStatus");if(status)status.textContent=invalidBeforeEntry?"أُلغيت التوصية فوراً: السعر تجاوز وقف الخسارة قبل تحقق الدخول؛ لم تُفتح الصفقة ولم تُسجّل خسارة":alreadyEntered?"تم اعتماد التوصية وتفعيل مراقبتها فوراً: سعر Binance يحقق شرط الدخول":"تمت إضافة الصفقة — بانتظار وصول السعر إلى نقطة الدخول";
