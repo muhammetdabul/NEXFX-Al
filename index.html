@@ -2849,6 +2849,56 @@ img,svg,canvas,iframe{max-width:100%}
 .nexfx-result-copy-row button:disabled{opacity:.45;cursor:not-allowed}
 .nexfx-result-copy-row small{color:var(--muted,#aab6c8);font-size:11px}
 </style>
+<style id="nexfx-performance-views-v1">
+#trades .nexfx-performance-panel{margin:14px 0;padding:14px;border:1px solid var(--line,#24364c);border-radius:14px;background:linear-gradient(145deg,#0b1b30,#081426);min-width:0}
+#trades .nexfx-performance-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#trades .nexfx-performance-tabs{display:flex;gap:7px;flex-wrap:wrap}
+#trades .nexfx-performance-tabs button{border:1px solid #526079;background:#101f33;color:#dce5f1;border-radius:9px;padding:9px 14px;font:inherit;font-size:12px;cursor:pointer}
+#trades .nexfx-performance-tabs button.is-active{border-color:#d7ad4b;color:#f0d58d;background:#3a2d13}
+#trades .nexfx-performance-inputs{display:flex;gap:10px;flex-wrap:wrap}
+#trades .nexfx-performance-inputs label{display:flex;flex-direction:column;gap:5px;color:#d7c69b;font-size:11px;min-width:150px}
+#trades .nexfx-performance-inputs input{width:100%;min-width:0;box-sizing:border-box;background:#071222;color:#fff;border:1px solid #526079;border-radius:8px;padding:9px;font:inherit;font-size:13px}
+#trades .nexfx-simple-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+#trades .nexfx-simple-summary>div,#trades .nexfx-advanced-metric{padding:12px;border:1px solid #263a50;border-radius:10px;background:#0a1728;min-width:0}
+#trades .nexfx-simple-summary small,#trades .nexfx-advanced-metric small{display:block;color:#aebbd0;font-size:11px;margin-bottom:6px}
+#trades .nexfx-simple-summary strong{font-size:clamp(17px,3vw,24px);overflow-wrap:anywhere}
+#trades .nexfx-advanced-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:13px}
+#trades .nexfx-advanced-metric b{font-size:16px;overflow-wrap:anywhere}
+#trades .nexfx-performance-disclaimer,#trades .nexfx-stop-explainer{font-size:11px;line-height:1.7;color:#aebbd0;margin:10px 2px 0}
+#trades .nexfx-stop-explainer{color:#e7c875}
+#trades .nexfx-performance-trade{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #24364c;font-size:12px;flex-wrap:wrap}
+#trades .nexfx-performance-trade:last-child{border-bottom:0}
+#trades .nexfx-trade-row-points{overflow-wrap:anywhere}
+@media(max-width:700px){#trades .nexfx-performance-head{display:block}#trades .nexfx-performance-inputs{margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr)}#trades .nexfx-performance-inputs label{min-width:0}#trades .nexfx-simple-summary{grid-template-columns:minmax(0,1fr)}#trades .nexfx-advanced-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:950px){#trades .nexfx-performance-head{align-items:center}#trades .nexfx-performance-inputs{display:flex}#trades .nexfx-performance-inputs label{min-width:125px}}
+</style>
+<style id="nexfx-beginner-ui-v2">
+#trades .nexfx-performance-panel{margin:14px 0;padding:14px;border:1px solid var(--line,#24364c);border-radius:14px;background:linear-gradient(145deg,#0b1b30,#081426);min-width:0}
+#trades .nexfx-performance-title{display:flex;align-items:center;gap:9px;color:var(--white,#fff)}
+#trades .nexfx-simple-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+#trades .nexfx-simple-summary>div{padding:11px;border:1px solid #263a50;border-radius:10px;background:#0a1728;min-width:0}
+#trades .nexfx-simple-summary small{display:block;color:#aebbd0;font-size:11px;margin-bottom:6px}
+#trades .nexfx-simple-summary strong{font-size:clamp(17px,3vw,23px);overflow-wrap:anywhere;color:#e6c878}
+#trades .nexfx-performance-disclaimer{font-size:11px;line-height:1.7;color:#aebbd0;margin:10px 2px 0}
+#trades .nexfx-personal-calc{margin:12px 0;padding:13px;border:1px solid rgba(212,175,55,.35);border-radius:12px;background:rgba(8,22,39,.85);min-width:0}
+#trades .nexfx-personal-calc>strong{display:block;color:#f0d58d;margin-bottom:5px}
+#trades .nexfx-personal-calc p{font-size:11px;line-height:1.7;color:#aebbd0;margin:4px 0 10px}
+#trades .nexfx-personal-calc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#trades .nexfx-personal-calc-fields label{display:flex;flex-direction:column;gap:5px;color:#d7c69b;font-size:11px;min-width:0}
+#trades .nexfx-personal-calc-fields input{width:100%;min-width:0;box-sizing:border-box;background:#071222;color:#fff;border:1px solid #526079;border-radius:8px;padding:10px;font:inherit;font-size:14px}
+#trades .nexfx-personal-calc-result{margin-top:10px;padding:9px;border-radius:9px;background:#071222;color:#cbd5e1;font-size:12px}
+#trades .nexfx-personal-calc-result>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;flex-wrap:wrap}
+#trades .nexfx-personal-calc-result .net{border-top:1px solid #31435a;margin-top:4px;padding-top:9px;font-weight:700}
+#trades .nexfx-personal-calc-result.is-profit .net b{color:#37d69a}
+#trades .nexfx-personal-calc-result.is-loss .net b{color:#ff6574}
+@media(max-width:700px){#trades .nexfx-simple-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#trades .nexfx-personal-calc-fields{grid-template-columns:minmax(0,1fr)}}
+@media(orientation:landscape) and (max-height:520px) and (max-width:950px){#trades .nexfx-simple-summary{grid-template-columns:repeat(4,minmax(0,1fr))}#trades .nexfx-personal-calc-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style id="nexfx-recommendations-market-wrap-fix">
+.recommendations-markets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.recommendations-markets span{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid var(--line,#d7ad4b66);border-radius:8px;background:#061326;color:#e7c875;font-size:12px;line-height:1.4;white-space:nowrap}
+@media(max-width:700px){.recommendations-markets{gap:7px}.recommendations-markets span{font-size:11px;padding:6px 9px}}
+</style>
 </head>
 
 <body data-nexfx-skin="classic">
@@ -2872,6 +2922,7 @@ html.nx-skip #nx-cover{display:none!important}
     <a href="#markets" data-t="markets">الأسواق</a>
     <a href="#analysis" data-t="analysis">التحليل الذكي</a>
     <a href="#trades" data-t="trades">الصفقات</a>
+    <a href="#recommendations" data-t="recommendationsNav">التوصيات</a>
     <a href="#smartTradeExecution" data-t="smartExecutionNav">التنفيذ الذكي</a>
     <a href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
   </nav>
@@ -3134,6 +3185,12 @@ html.nx-skip #nx-cover{display:none!important}
     </div>
     <span id="tradeMonitorStatus" role="status">المراقبة تعمل عند إبقاء الصفحة مفتوحة</span>
   </div>
+  <div class="nexfx-performance-panel" id="nexfxPerformancePanel">
+    <div class="nexfx-performance-head"><div class="nexfx-performance-title"><strong>ملخص نتائج الصفقات</strong><button aria-controls="performanceHelp" aria-expanded="false" aria-label="شرح ملخص النتائج" class="info-trigger" onclick="toggleSectionInfo('performanceHelp',this)" type="button">i</button></div></div>
+    <div class="info-popover" hidden id="performanceHelp">هذا الملخص يوضح نتائج التوصيات الفنية التي أُغلقت. يعرض عدد الصفقات الرابحة والخاسرة ونسبة الفوز. الأرقام للمقارنة وليست كشف حساب من منصة التداول.</div>
+    <div aria-live="polite" class="nexfx-simple-performance" id="nexfxSimplePerformance"></div>
+    <p class="nexfx-performance-disclaimer">النتائج للمقارنة وليست أرباحاً مضمونة. الموقع لا ينفّذ صفقات حقيقية ولا يتصل بحساب التداول.</p>
+  </div>
   <div class="nexfx-trade-stats" id="tradeMonitorStats">
     <div role="button" tabindex="0" data-trade-view="all" aria-label="عرض كل الصفقات"><small><span class="trade-stat-icon" aria-hidden="true">▤</span>إجمالي الصفقات</small><b id="tradeStatTotal">0</b></div>
     <div role="button" tabindex="0" data-trade-view="wins" aria-label="عرض الصفقات الرابحة"><small><span class="trade-stat-icon" aria-hidden="true">↗</span>الرابحة</small><b id="tradeStatWins">0</b></div>
@@ -3153,6 +3210,16 @@ html.nx-skip #nx-cover{display:none!important}
   <p class="nexfx-trade-footnote">السجل محفوظ على هذا الجهاز وحساب المستخدم. تحديث أسعار الصفقات يتم لحظياً عبر Binance aggTrade مع فحص شموع احتياطي لاستعادة الفترات المنقطعة، ويعمل أثناء بقاء الصفحة مفتوحة فقط. لا يتم إرسال أوامر تداول حقيقية.</p>
 </section>
 
+<section aria-labelledby="recommendationsTitle" class="panel recommendations-placeholder" id="recommendations">
+  <div class="section-title">
+    <h2 data-t="recommendationsTitle" id="recommendationsTitle">التوصيات</h2>
+    <span class="recommendations-status" data-t="recommendationsStatus">قيد التجهيز</span>
+  </div>
+  <p class="muted" data-t="recommendationsDesc">سيظهر هنا لاحقاً قسم التوصيات المنشورة بعد استكمال ربط الأسواق والاختبارات. هذه الصفحة حالياً مساحة مخصصة فقط، ولا تصدر أو تتابع أي إشارات.</p>
+  <div aria-label="الأسواق المدعومة مستقبلاً" class="recommendations-markets">
+    <span>Crypto</span><span>Forex</span><span>Stocks</span><span>Gold</span><span>Metals</span>
+  </div>
+</section>
 
 <section class="panel execution-panel" id="smartTradeExecution">
   <div class="section-heading-with-info">
@@ -3392,6 +3459,7 @@ const languages=[
 
 const translations={
 ar:{
+recommendationsNav:'التوصيات',recommendationsTitle:'التوصيات',recommendationsDesc:'سيظهر هنا لاحقاً قسم التوصيات المنشورة بعد استكمال ربط الأسواق والاختبارات. هذه الصفحة حالياً مساحة مخصصة فقط، ولا تصدر أو تتابع أي إشارات.',recommendationsStatus:'قيد التجهيز',
 subscriptions:'الاشتراكات',subscriptionsDesc:'قريباً ستتوفر هنا باقات NEXFX AI وتفاصيل المزايا والأسعار. لن يتم تفعيل أي اشتراك أو دفع قبل اعتماد تفاصيل الباقات.',
 marketPulse:'نبض السوق',pulseLive:'بيانات سوق مباشرة',pulseMostActive:'الأكثر تداولاً خلال 24 ساعة',pulseChange:'التغير 24س',pulseVolume:'حجم التداول',pulseUnavailable:'بيانات غير متاحة حالياً لهذا السوق.',
 googleSignIn:"Sign in with Google",signOut:"تسجيل الخروج",
@@ -3453,6 +3521,7 @@ loadingChart:"جاري تحميل الشارت...",chartError:"تعذر تحمي
 noMatch:"لا توجد نتائج مطابقة",languageSearch:"ابحث عن لغة..."
 },
 en:{
+recommendationsNav:'Recommendations',recommendationsTitle:'Recommendations',recommendationsDesc:'Published recommendations will appear here after market integrations and testing are complete. This page is a placeholder only and does not generate or track signals.',recommendationsStatus:'Coming later',
 subscriptions:'Subscriptions',subscriptionsDesc:'NEXFX AI plans and their features and prices will appear here soon. No subscription or payment will be activated until the plans are approved.',
 marketPulse:'Market Pulse',pulseLive:'Live market data',pulseMostActive:'Most active in the last 24 hours',pulseChange:'24h change',pulseVolume:'Trading volume',pulseUnavailable:'Verified data is not currently available for this market.',
 googleSignIn:"Sign in with Google",signOut:"Sign out",
@@ -3514,6 +3583,7 @@ loadingChart:"Loading chart...",chartError:"Chart could not load. Check your con
 noMatch:"No matching results",languageSearch:"Search languages..."
 },
 fr:{
+recommendationsNav:'Recommandations',recommendationsTitle:'Recommandations',recommendationsDesc:'Les recommandations publiées apparaîtront ici après la connexion des marchés et la fin des tests. Cette page est un espace réservé : elle ne génère ni ne suit aucun signal.',recommendationsStatus:'Bientôt disponible',
 subscriptions:'Abonnements',subscriptionsDesc:'Les offres NEXFX AI, leurs avantages et leurs tarifs seront bientôt présentés ici. Aucun abonnement ni paiement ne sera activé avant validation des offres.',
 marketPulse:'Pulse du marché',pulseLive:'Données de marché en direct',pulseMostActive:'Les plus actifs sur 24 heures',pulseChange:'Variation 24 h',pulseVolume:'Volume échangé',pulseUnavailable:'Aucune donnée vérifiée disponible actuellement pour ce marché.',
 googleSignIn:"Se connecter avec Google",signOut:"Déconnexion",
@@ -3544,6 +3614,7 @@ needData:"Source de données requise.",loadingChart:"Chargement du graphique..."
 noMatch:"Aucun résultat",languageSearch:"Rechercher une langue..."
 },
 tr:{
+recommendationsNav:'Öneriler',recommendationsTitle:'Öneriler',recommendationsDesc:'Piyasa bağlantıları ve testler tamamlandıktan sonra yayımlanan öneriler burada görünecek. Bu sayfa şimdilik yalnızca yer tutucudur; sinyal üretmez veya takip etmez.',recommendationsStatus:'Hazırlanıyor',
 subscriptions:'Abonelikler',subscriptionsDesc:'NEXFX AI paketleri, özellikleri ve fiyatları yakında burada yer alacak. Paketler onaylanmadan abonelik veya ödeme etkinleştirilmeyecektir.',
 marketPulse:'Piyasa Nabzı',pulseLive:'Canlı piyasa verileri',pulseMostActive:'Son 24 saatte en aktif',pulseChange:'24 saatlik değişim',pulseVolume:'İşlem hacmi',pulseUnavailable:'Bu piyasa için şu anda doğrulanmış veri yok.',
 googleSignIn:"Google ile Giriş Yap",signOut:"Çıkış Yap",
@@ -3574,6 +3645,7 @@ needData:"Veri kaynağı ve analiz motoru gerekli.",loadingChart:"Grafik yüklen
 noMatch:"Eşleşen sonuç yok",languageSearch:"Dil ara..."
 },
 de:{
+recommendationsNav:'Empfehlungen',recommendationsTitle:'Empfehlungen',recommendationsDesc:'Veröffentlichte Empfehlungen erscheinen hier, sobald die Marktanbindungen und Tests abgeschlossen sind. Diese Seite ist derzeit nur ein Platzhalter und erzeugt oder verfolgt keine Signale.',recommendationsStatus:'In Vorbereitung',
 subscriptions:'Abonnements',subscriptionsDesc:'NEXFX-AI-Pakete, Funktionen und Preise werden hier in Kürze angezeigt. Vor der Freigabe der Pakete werden keine Abonnements oder Zahlungen aktiviert.',
 marketPulse:'Marktimpuls',pulseLive:'Live-Marktdaten',pulseMostActive:'Am aktivsten in 24 Stunden',pulseChange:'Änderung 24 Std.',pulseVolume:'Handelsvolumen',pulseUnavailable:'Für diesen Markt sind derzeit keine verifizierten Daten verfügbar.',
 googleSignIn:"Mit Google anmelden",signOut:"Abmelden",
@@ -3600,6 +3672,7 @@ needData:"Datenquelle erforderlich.",loadingChart:"Chart wird geladen...",
 noMatch:"Keine Treffer",languageSearch:"Sprache suchen..."
 },
 es:{
+recommendationsNav:'Recomendaciones',recommendationsTitle:'Recomendaciones',recommendationsDesc:'Las recomendaciones publicadas aparecerán aquí cuando se completen las conexiones de mercado y las pruebas. Esta página es solo un marcador y no genera ni sigue señales.',recommendationsStatus:'En preparación',
 subscriptions:'Suscripciones',subscriptionsDesc:'Los planes de NEXFX AI, sus ventajas y precios aparecerán aquí próximamente. No se activará ninguna suscripción ni pago hasta aprobar los planes.',
 marketPulse:'Pulso del mercado',pulseLive:'Datos de mercado en directo',pulseMostActive:'Más activos en las últimas 24 horas',pulseChange:'Cambio 24 h',pulseVolume:'Volumen negociado',pulseUnavailable:'No hay datos verificados disponibles para este mercado.',
 googleSignIn:"Iniciar sesión con Google",signOut:"Cerrar sesión",
@@ -3626,6 +3699,7 @@ needData:"Se requiere fuente de datos.",loadingChart:"Cargando gráfico...",
 noMatch:"Sin resultados",languageSearch:"Buscar idioma..."
 },
 pt:{
+recommendationsNav:'Recomendações',recommendationsTitle:'Recomendações',recommendationsDesc:'As recomendações publicadas aparecerão aqui após a conclusão das integrações de mercado e dos testes. Esta página é apenas um espaço reservado e não gera nem acompanha sinais.',recommendationsStatus:'Em preparação',
 subscriptions:'Assinaturas',subscriptionsDesc:'Os planos NEXFX AI, seus benefícios e preços estarão disponíveis aqui em breve. Nenhuma assinatura ou pagamento será ativado antes da aprovação dos planos.',
 marketPulse:'Pulso do mercado',pulseLive:'Dados de mercado ao vivo',pulseMostActive:'Mais ativos nas últimas 24 horas',pulseChange:'Variação 24 h',pulseVolume:'Volume negociado',pulseUnavailable:'Não há dados verificados disponíveis para este mercado.',
 googleSignIn:"Entrar com o Google",signOut:"Sair",
@@ -3652,6 +3726,7 @@ needData:"Fonte de dados necessária.",loadingChart:"Carregando gráfico...",
 noMatch:"Nenhum resultado",languageSearch:"Pesquisar idioma..."
 },
 it:{
+recommendationsNav:'Raccomandazioni',recommendationsTitle:'Raccomandazioni',recommendationsDesc:'Le raccomandazioni pubblicate appariranno qui dopo il completamento dei collegamenti ai mercati e dei test. Questa pagina è solo un segnaposto e non genera né monitora segnali.',recommendationsStatus:'In preparazione',
 subscriptions:'Abbonamenti',subscriptionsDesc:'I piani NEXFX AI, i vantaggi e i prezzi saranno disponibili qui a breve. Nessun abbonamento o pagamento sarà attivato prima dell’approvazione dei piani.',
 marketPulse:'Market Pulse',pulseLive:'Dati di mercato in tempo reale',pulseMostActive:'Più attivi nelle ultime 24 ore',pulseChange:'Variazione 24h',pulseVolume:'Volume scambiato',pulseUnavailable:'Nessun dato verificato è attualmente disponibile per questo mercato.',
 googleSignIn:"Accedi con Google",signOut:"Esci",
@@ -3678,6 +3753,7 @@ needData:"Fonte dati necessaria.",loadingChart:"Caricamento grafico...",
 noMatch:"Nessun risultato",languageSearch:"Cerca lingua..."
 },
 ru:{
+recommendationsNav:'Рекомендации',recommendationsTitle:'Рекомендации',recommendationsDesc:'Опубликованные рекомендации появятся здесь после завершения подключения рынков и тестирования. Пока это только заглушка: сигналы не создаются и не отслеживаются.',recommendationsStatus:'В разработке',
 subscriptions:'Подписки',subscriptionsDesc:'Тарифы NEXFX AI, их преимущества и цены скоро появятся здесь. Подписка и оплата не будут включены до утверждения тарифов.',
 marketPulse:'Пульс рынка',pulseLive:'Данные рынка в реальном времени',pulseMostActive:'Самые активные за 24 часа',pulseChange:'Изменение за 24 ч',pulseVolume:'Объём торгов',pulseUnavailable:'Для этого рынка сейчас нет проверенных данных.',
 googleSignIn:"Войти через Google",signOut:"Выйти",
@@ -3704,6 +3780,7 @@ needData:"Требуется источник данных.",loadingChart:"За�
 noMatch:"Нет совпадений",languageSearch:"Поиск языка..."
 },
 zh:{
+recommendationsNav:'交易建议',recommendationsTitle:'交易建议',recommendationsDesc:'市场连接和测试完成后，已发布的建议将显示在此处。目前这是占位页面，不会生成或跟踪信号。',recommendationsStatus:'即将推出',
 subscriptions:'订阅',subscriptionsDesc:'NEXFX AI 套餐、功能和价格即将发布。在套餐获批前，不会启用任何订阅或付款。',
 marketPulse:'市场脉搏',pulseLive:'实时市场数据',pulseMostActive:'过去24小时最活跃',pulseChange:'24小时变化',pulseVolume:'交易量',pulseUnavailable:'此市场目前没有可验证的数据。',
 googleSignIn:"使用 Google 登录",signOut:"退出登录",
@@ -3730,6 +3807,7 @@ needData:"需要连接数据源。",loadingChart:"正在加载图表...",
 noMatch:"无匹配结果",languageSearch:"搜索语言..."
 },
 ja:{
+recommendationsNav:'推奨',recommendationsTitle:'推奨',recommendationsDesc:'市場接続とテストの完了後、公開された推奨情報がここに表示されます。現在はプレースホルダーであり、シグナルの生成や追跡は行いません。',recommendationsStatus:'準備中',
 subscriptions:'サブスクリプション',subscriptionsDesc:'NEXFX AIのプラン、特典、料金は近日公開予定です。プランの承認前に購読や支払いが有効になることはありません。',
 marketPulse:'マーケットパルス',pulseLive:'リアルタイム市場データ',pulseMostActive:'過去24時間で最も活発',pulseChange:'24時間変動',pulseVolume:'取引量',pulseUnavailable:'この市場では現在、検証済みデータを利用できません。',
 googleSignIn:"Google でログイン",signOut:"ログアウト",
@@ -3756,6 +3834,7 @@ needData:"データソースが必要です。",loadingChart:"チャートを読
 noMatch:"一致する結果がありません",languageSearch:"言語を検索..."
 },
 ko:{
+recommendationsNav:'추천',recommendationsTitle:'추천',recommendationsDesc:'시장 연동과 테스트가 완료되면 게시된 추천이 여기에 표시됩니다. 현재 이 페이지는 자리 표시자이며 신호를 생성하거나 추적하지 않습니다.',recommendationsStatus:'준비 중',
 subscriptions:'구독',subscriptionsDesc:'NEXFX AI 요금제, 혜택 및 가격이 곧 여기에 표시됩니다. 요금제가 승인되기 전에는 구독이나 결제가 활성화되지 않습니다.',
 marketPulse:'마켓 펄스',pulseLive:'실시간 시장 데이터',pulseMostActive:'최근 24시간 가장 활발한 자산',pulseChange:'24시간 변동',pulseVolume:'거래량',pulseUnavailable:'현재 이 시장에 대해 검증된 데이터를 사용할 수 없습니다.',
 googleSignIn:"Google로 로그인",signOut:"로그아웃",
@@ -3782,6 +3861,7 @@ needData:"데이터 소스가 필요합니다.",loadingChart:"차트 로딩 중.
 noMatch:"일치하는 결과 없음",languageSearch:"언어 검색..."
 },
 hi:{
+recommendationsNav:'सिफारिशें',recommendationsTitle:'सिफारिशें',recommendationsDesc:'बाज़ार कनेक्शन और परीक्षण पूरे होने के बाद प्रकाशित सिफारिशें यहाँ दिखाई देंगी। यह अभी केवल एक प्लेसहोल्डर पेज है; यह सिग्नल नहीं बनाता या ट्रैक नहीं करता।',recommendationsStatus:'तैयारी में',
 subscriptions:'सदस्यताएँ',subscriptionsDesc:'NEXFX AI योजनाएँ, सुविधाएँ और कीमतें जल्द यहाँ दिखाई जाएँगी। योजनाओं की मंज़ूरी से पहले कोई सदस्यता या भुगतान सक्रिय नहीं होगा।',
 marketPulse:'मार्केट पल्स',pulseLive:'लाइव बाज़ार डेटा',pulseMostActive:'पिछले 24 घंटों में सबसे सक्रिय',pulseChange:'24 घंटे का बदलाव',pulseVolume:'ट्रेडिंग वॉल्यूम',pulseUnavailable:'इस बाज़ार के लिए अभी सत्यापित डेटा उपलब्ध नहीं है।',
 googleSignIn:"Google से साइन इन करें",signOut:"साइन आउट",
@@ -3808,6 +3888,7 @@ needData:"डेटा स्रोत आवश्यक है।",loadingChar
 noMatch:"कोई मिलान परिणाम नहीं",languageSearch:"भाषा खोजें..."
 },
 id:{
+recommendationsNav:'Rekomendasi',recommendationsTitle:'Rekomendasi',recommendationsDesc:'Rekomendasi yang diterbitkan akan muncul di sini setelah integrasi pasar dan pengujian selesai. Halaman ini hanya placeholder dan belum membuat atau melacak sinyal.',recommendationsStatus:'Dalam persiapan',
 subscriptions:'Langganan',subscriptionsDesc:'Paket NEXFX AI, fitur, dan harganya akan segera ditampilkan di sini. Langganan atau pembayaran tidak akan diaktifkan sebelum paket disetujui.',
 marketPulse:'Market Pulse',pulseLive:'Data pasar langsung',pulseMostActive:'Paling aktif dalam 24 jam terakhir',pulseChange:'Perubahan 24 jam',pulseVolume:'Volume perdagangan',pulseUnavailable:'Data terverifikasi belum tersedia untuk pasar ini.',
 googleSignIn:"Masuk dengan Google",signOut:"Keluar",
@@ -3834,6 +3915,7 @@ needData:"Sumber data diperlukan.",loadingChart:"Memuat grafik...",
 noMatch:"Tidak ada hasil cocok",languageSearch:"Cari bahasa..."
 },
 nl:{
+recommendationsNav:'Aanbevelingen',recommendationsTitle:'Aanbevelingen',recommendationsDesc:'Gepubliceerde aanbevelingen verschijnen hier nadat de marktverbindingen en tests zijn afgerond. Deze pagina is voorlopig alleen een placeholder en genereert of volgt geen signalen.',recommendationsStatus:'In voorbereiding',
 subscriptions:'Abonnementen',subscriptionsDesc:'NEXFX AI-pakketten, functies en prijzen verschijnen binnenkort. Er wordt geen abonnement of betaling geactiveerd voordat de pakketten zijn goedgekeurd.',
 marketPulse:'Marktpuls',pulseLive:'Live marktgegevens',pulseMostActive:'Meest actief in de afgelopen 24 uur',pulseChange:'Verandering 24 uur',pulseVolume:'Handelsvolume',pulseUnavailable:'Er zijn momenteel geen geverifieerde gegevens voor deze markt.',
 googleSignIn:"Inloggen met Google",signOut:"Uitloggen",
@@ -4836,13 +4918,24 @@ function renderTradeMonitor(){
       const detail=document.createElement("div");detail.className="nexfx-trade-row-details";const grid=document.createElement("div");grid.className="nexfx-trade-card-grid";
       const addTile=(label,value,iconName,tone="neutral")=>{const tile=document.createElement("div");tile.className="nexfx-trade-tile tone-"+tone;const small=document.createElement("small");small.append(makeIcon(iconName,tone),document.createTextNode(label));const b=document.createElement("b");b.textContent=value;tile.append(small,b);grid.appendChild(tile);};
       addTile("سعر الدخول",nexfxTradeNumber(t.entry),"entry","entry");addTile(closed?"سعر الإغلاق":"السعر الحالي",nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t)),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
-      addTile("وقف الخسارة SL",nexfxTradeNumber(t.stop),"stop","stop");addTile("الهدف الأول TP1",nexfxTradeNumber(t.tp1),"target","target");addTile("الهدف الثاني TP2",nexfxTradeNumber(t.tp2),"target","target");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
+      addTile("وقف الخسارة (حماية رأس المال)",nexfxTradeNumber(t.stop),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nexfxTradeNumber(t.tp1),"target","profit");addTile("الهدف الثاني TP2",nexfxTradeNumber(t.tp2),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
       addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nexfxTradeNumber(t.signalPrice),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
-      addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");
+      addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");if(t.direction==="sell"&&(t.symbol||"").toUpperCase().endsWith("USDT"))addTile("تنبيه البيع","إشارة بيع للمراقبة أو العقود الآجلة؛ ليست أمراً للبيع الفوري على Binance Spot","source","neutral");
       addTile("موافقة المستخدم",t.approved===false?"لم يوافق":"تمت الموافقة","status","gold");addTile("وقت الموافقة",t.approvedAt?nexfxFormatIstanbulDateTime(t.approvedAt):"غير مسجل","clock","gold");addTile("تنفيذ الصفقة على المنصة", "يدوي خارج الموقع — غير متصل", "entry", "entry");
       addTile("سبب الإغلاق",t.exitReason||t.resultLabel||"لم تُغلق بعد","exit","neutral");addTile("نتيجة التنفيذ الفعلي بعد الرسوم", "غير متاحة — الموقع لا ينفّذ صفقات حقيقية", "points", "neutral");
       const statusTile=document.createElement("div");statusTile.className="nexfx-trade-tile status-tile";const statusLabel=document.createElement("small");statusLabel.append(makeIcon("clock"),document.createTextNode("الحالة"));const badge=document.createElement("span");badge.className="trade-status "+(t.status||"pending");badge.textContent=nexfxTradeStatusLabel(t.status);statusTile.append(statusLabel,badge);grid.appendChild(statusTile);
       detail.appendChild(grid);
+      // Per-trade estimate: the user enters the total notional trade value, not leveraged margin.
+      const calcBox=document.createElement("div");calcBox.className="nexfx-personal-calc";
+      const calcTitle=document.createElement("strong");calcTitle.textContent="احسب نتيجة صفقتك بالدولار";calcBox.appendChild(calcTitle);
+      const calcHint=document.createElement("p");calcHint.textContent="اكتب قيمة الصفقة كاملة بالدولار (وليس الهامش المستخدم مع الرافعة). سيحسب الموقع نتيجة تقديرية من سعر الدخول والإغلاق والرسوم.";calcBox.appendChild(calcHint);
+      const calcFields=document.createElement("div");calcFields.className="nexfx-personal-calc-fields";
+      const amountLabel=document.createElement("label");amountLabel.textContent="قيمة الصفقة بالدولار";const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="0.01";amountInput.max="100000000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="مثال: 20";amountInput.value=t.userTradeValueUSD==null?"":String(t.userTradeValueUSD);amountLabel.appendChild(amountInput);
+      const feeLabel=document.createElement("label");feeLabel.textContent="رسوم كل جهة (%)";const feeInput=document.createElement("input");feeInput.type="number";feeInput.min="0";feeInput.max="5";feeInput.step="0.01";feeInput.inputMode="decimal";feeInput.value=t.userFeePercent==null?"0.1":String(t.userFeePercent);feeLabel.appendChild(feeInput);calcFields.append(amountLabel,feeLabel);calcBox.appendChild(calcFields);
+      const calcResult=document.createElement("div");calcResult.className="nexfx-personal-calc-result";calcResult.setAttribute("aria-live","polite");calcBox.appendChild(calcResult);
+      const updatePersonalCalc=()=>{const amount=Number(amountInput.value),fee=Number(feeInput.value),exitValue=closed?Number(t.exitPrice):Number(nexfxTradeCurrentDisplayPrice(t));if(!(amount>0)||!Number.isFinite(amount)){calcResult.textContent="أدخل قيمة الصفقة حتى تظهر النتيجة التقديرية.";calcResult.className="nexfx-personal-calc-result";return;}if(!(Number(t.entry)>0)||!(exitValue>0)||!Number.isFinite(exitValue)){calcResult.textContent="لا تتوفر أسعار كافية لحساب النتيجة حالياً.";return;}const gross=((t.direction==="buy"?exitValue-Number(t.entry):Number(t.entry)-exitValue)/Number(t.entry))*100;const feePct=Number.isFinite(fee)?Math.max(0,Math.min(5,fee)):0;const feesPct=feePct*2;const netPct=gross-feesPct;const grossUsd=amount*gross/100;const feesUsd=amount*feesPct/100;const netUsd=amount*netPct/100;const money=n=>(n<0?"−":"+")+"$"+Math.abs(n).toFixed(2);calcResult.className="nexfx-personal-calc-result "+(netUsd>=0?"is-profit":"is-loss");calcResult.innerHTML=`<div><span>النتيجة قبل الرسوم</span><b>${money(grossUsd)}</b></div><div><span>الرسوم التقديرية ذهاباً وإياباً</span><b>−$${feesUsd.toFixed(2)}</b></div><div class="net"><span>صافي النتيجة التقديرية</span><b>${money(netUsd)} (${netPct>=0?"+":""}${netPct.toFixed(2)}%)</b></div>`;};
+      const savePersonalCalc=()=>{const trades=nexfxReadTrades(),current=trades.find(item=>String(item.id)===String(t.id));if(!current)return;current.userTradeValueUSD=amountInput.value===""?null:Number(amountInput.value);current.userFeePercent=feeInput.value===""?0.1:Number(feeInput.value);current.updatedAt=Date.now();nexfxWriteTrades(trades);updatePersonalCalc();};
+      amountInput.addEventListener("input",updatePersonalCalc);feeInput.addEventListener("input",updatePersonalCalc);amountInput.addEventListener("change",savePersonalCalc);feeInput.addEventListener("change",savePersonalCalc);updatePersonalCalc();detail.appendChild(calcBox);
       const milestones=document.createElement("div");milestones.className="nexfx-trade-milestones nexfx-trade-progress";
       const progressTitle=document.createElement("strong");progressTitle.textContent="مراحل متابعة الصفقة";milestones.appendChild(progressTitle);
       const progressText=document.createElement("div");
@@ -4871,7 +4964,17 @@ function renderTradeMonitor(){
   makeGroup("التوصيات الملغاة والمنتهية الصلاحية","calendar",filteredExpired,"expired");
   const otherItems=sourceItems.filter(t=>!["pending","open","tp1","review","win","loss","closed","expired","cancelled","canceled"].includes(t.status));
   if(otherItems.length)makeGroup("حالات تحتاج مراجعة","source",otherItems,"review");
+  nexfxInitPerformanceView();nexfxRenderPerformance();
 }
+function nexfxRenderPerformance(){
+ const panel=document.getElementById("nexfxPerformancePanel");if(!panel)return;
+ const records=nexfxReadTrades().filter(t=>t&&t.source==="technical"&&["win","loss","closed"].includes(t.status));
+ const wins=records.filter(t=>t.status==="win").length,losses=records.filter(t=>t.status==="loss").length,total=wins+losses;
+ const rate=total?wins/total*100:0;
+ const target=document.getElementById("nexfxSimplePerformance");if(!target)return;
+ target.innerHTML=`<div class="nexfx-simple-summary"><div><small>الصفقات الفنية الرابحة</small><strong>${wins}</strong></div><div><small>الصفقات الفنية الخاسرة</small><strong>${losses}</strong></div><div><small>نسبة الفوز بين الصفقات المحتسبة</small><strong>${rate.toFixed(1)}%</strong></div><div><small>عدد الصفقات المكتملة المحتسبة</small><strong>${total}</strong></div></div>`;
+}
+function nexfxInitPerformanceView(){nexfxRenderPerformance();}
 function nexfxApplyLiveTradePrice(symbol,price,eventTime=Date.now()){
   if(!Number.isFinite(price)||price<=0)return;
   symbol=String(symbol||"").toUpperCase();
