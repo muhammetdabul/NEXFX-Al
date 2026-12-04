@@ -8354,6 +8354,88 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
 .nexfx-result-copy-row button.copy-confirmed:disabled{opacity:1!important}
 </style>
 
+
+<style id="nexfx-desktop-mode-split-screen-layout-fix">
+/*
+  NEXFX AI — desktop-site split-screen correction.
+  The original tablet/desktop media rules place assets and chart side by side.
+  In a reduced-height 701–1099px viewport (desktop site inside split-screen),
+  stack the existing chart first and the existing asset panel below it.
+  Ordinary phone widths and full-height desktop layouts are not targeted.
+  No chart markup, chart scripts, chart controls, or asset data are changed.
+*/
+@media screen and (min-width:701px) and (max-width:1099px) and (max-height:900px) {
+  #marketDashboardPanel,
+  #marketDashboardPanel .layout {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+
+  #marketDashboardPanel .layout {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    grid-template-rows:auto auto !important;
+    grid-template-areas:
+      "chart"
+      "assets" !important;
+    grid-auto-flow:row !important;
+    align-items:stretch !important;
+    justify-items:stretch !important;
+    gap:9px !important;
+    height:auto !important;
+    min-height:0 !important;
+  }
+
+  #marketDashboardPanel .layout > .chart-column {
+    grid-area:chart !important;
+    grid-column:1 !important;
+    grid-row:1 !important;
+    order:1 !important;
+    float:none !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    justify-self:stretch !important;
+    box-sizing:border-box !important;
+  }
+
+  #marketDashboardPanel .layout > .assets-column {
+    grid-area:assets !important;
+    grid-column:1 !important;
+    grid-row:2 !important;
+    order:2 !important;
+    float:none !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+    justify-self:stretch !important;
+    box-sizing:border-box !important;
+  }
+
+  /* Preserve the existing search, filters, rows, and vertical asset list. */
+  #marketDashboardPanel .layout > .assets-column > #search,
+  #marketDashboardPanel .layout > .assets-column > .asset-tools,
+  #marketDashboardPanel .layout > .assets-column > #assetList {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+
+  #marketDashboardPanel .layout > .assets-column > #assetList {
+    display:block !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
