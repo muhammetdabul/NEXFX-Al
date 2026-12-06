@@ -2623,8 +2623,9 @@ img,svg,canvas,iframe{max-width:100%}
 #analysis .nexfx-manual-column>.two-col,
 #analysis .nexfx-technical-column>.signal-box{width:100%!important;min-width:0!important}
 #analysis .nexfx-manual-column>.two-col{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-#analysis .nexfx-run-row{width:100%!important;margin:10px 0 2px!important}
-#analysis .nexfx-run-row #runAnalysis{width:100%!important;min-height:42px!important}
+#analysis .nexfx-run-row{width:100%!important;margin:10px 0 2px!important;display:flex!important;gap:8px!important;align-items:stretch!important}
+#analysis .nexfx-run-row #runAnalysis{width:auto!important;flex:1 1 auto!important;min-width:0!important;min-height:42px!important}
+#analysis .nexfx-run-row #clearManualFields{flex:0 0 auto!important;min-width:88px!important;min-height:42px!important;padding:8px 12px!important;white-space:nowrap!important;border-color:rgba(220,185,105,.55)!important;color:var(--gold2,#e4c77b)!important}
 #analysis .nexfx-technical-column .signal-box{margin:0!important}
 #analysis .nexfx-technical-column #resultTitle{font-size:clamp(16px,2vw,22px)!important}
 #analysis .nexfx-technical-column .signal-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -2884,8 +2885,11 @@ img,svg,canvas,iframe{max-width:100%}
 #trades .nexfx-personal-calc>strong{display:block;color:#f0d58d;margin-bottom:5px}
 #trades .nexfx-personal-calc p{font-size:11px;line-height:1.7;color:#aebbd0;margin:4px 0 10px}
 #trades .nexfx-personal-calc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#trades .nexfx-personal-calc-fields label{display:flex;flex-direction:column;gap:5px;color:#d7c69b;font-size:11px;min-width:0}
-#trades .nexfx-personal-calc-fields input{width:100%;min-width:0;box-sizing:border-box;background:#071222;color:#fff;border:1px solid #526079;border-radius:8px;padding:10px;font:inherit;font-size:14px}
+#trades .nexfx-personal-calc-fields label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;color:#d7c69b;font-size:12px;min-width:0}
+#trades .nexfx-personal-calc-fields label>input{width:58%;min-width:0;box-sizing:border-box;background:#071222;color:#fff;border:1px solid #526079;border-radius:8px;padding:10px;font:inherit;font-size:14px}
+#trades .nexfx-currency-input{display:flex;align-items:center;gap:7px;width:58%;min-width:0}
+#trades .nexfx-currency-input>b{color:#f0d58d;font-size:15px;flex:0 0 auto}
+#trades .nexfx-currency-input input{width:100%;min-width:0;box-sizing:border-box;background:#071222;color:#fff;border:1px solid #526079;border-radius:8px;padding:10px;font:inherit;font-size:14px}
 #trades .nexfx-personal-calc-result{margin-top:10px;padding:9px;border-radius:9px;background:#071222;color:#cbd5e1;font-size:12px}
 #trades .nexfx-personal-calc-result>div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;flex-wrap:wrap}
 #trades .nexfx-personal-calc-result .net{border-top:1px solid #31435a;margin-top:4px;padding-top:9px;font-weight:700}
@@ -2898,6 +2902,12 @@ img,svg,canvas,iframe{max-width:100%}
 .recommendations-markets{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .recommendations-markets span{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid var(--line,#d7ad4b66);border-radius:8px;background:#061326;color:#e7c875;font-size:12px;line-height:1.4;white-space:nowrap}
 @media(max-width:700px){.recommendations-markets{gap:7px}.recommendations-markets span{font-size:11px;padding:6px 9px}}
+</style>
+
+<style id="nexfx-manual-date-only-no-calendar">
+#signalCalendarTrigger,#signalCalendarPopup{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#signalDatePicker .signal-date-control{display:block!important}
+#signalIssuedAtDisplay{width:100%!important;max-width:100%!important}
 </style>
 </head>
 
@@ -3082,6 +3092,20 @@ html.nx-skip #nx-cover{display:none!important}
         <select id="direction">
           <option value="buy">BUY / شراء</option>
           <option value="sell">SELL / بيع</option>
+        </select>
+      </div>
+      <div class="field" id="manualCryptoPairField">
+        <label for="manualCryptoPair" data-analysis-i18n="cryptoPairLabel">زوج العملة الرقمية</label>
+        <input id="manualCryptoPair" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BTC/USDT" data-analysis-placeholder="cryptoPairPlaceholder">
+        <small class="muted" id="manualCryptoPairHint" data-analysis-i18n="cryptoPairHint">أدخل الزوج أو اسم العملة، مثل BTCUSDT أو Bitcoin USDT</small>
+      </div>
+      <div class="field" id="manualSignalTimeframeField">
+        <label for="manualSignalTimeframe" data-t="timeframe">الإطار الزمني للتوصية</label>
+        <select id="manualSignalTimeframe" required>
+          <option value="" selected disabled>1H · 2H · 4H</option>
+          <option value="1m">1m</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option>
+          <option value="1h">1H</option><option value="2h">2H</option><option value="4h">4H</option><option value="6h">6H</option><option value="8h">8H</option><option value="12h">12H</option>
+          <option value="1d">1D</option><option value="3d">3D</option><option value="1w">1W</option><option value="1M">1M</option>
         </select>
       </div>
       <div class="two-col">
@@ -4375,6 +4399,31 @@ function cryptoPairFromTradingView(tvSymbol){
   const match=/^BINANCE:([A-Z0-9]+)$/.exec(String(tvSymbol||""));
   return match?match[1]:null;
 }
+// Resolve manual crypto input only against the currently verified Binance Spot USDT catalog.
+function nexfxResolveCryptoPair(raw){
+  const source=String(raw||"").normalize("NFKC").toUpperCase().replace(/[\u200b-\u200f\uFEFF]/g,"").trim();
+  if(!source)return {status:"empty"};
+  // Reader mode may pass a complete recommendation; isolate an explicitly quoted pair first.
+  const pairInText=source.match(/(?:^|[^A-Z0-9])([A-Z0-9]{2,20})\s*(?:\/|-|\s)?\s*(USDT|USDC|BUSD|FDUSD)(?=$|[^A-Z0-9])/i);
+  const arabicAliases=[['بيتكوين','BTC'],['بتكوين','BTC'],['بيت كوين','BTC'],['ايثيريوم','ETH'],['إيثيريوم','ETH'],['اثيريوم','ETH'],['ايثير','ETH'],['بينانس كوين','BNB'],['عملة بينانس','BNB'],['سولانا','SOL'],['ريبل','XRP'],['ريبيل','XRP'],['كاردانو','ADA'],['دوجكوين','DOGE'],['دوج كوين','DOGE'],['ترون','TRX'],['لايتكوين','LTC'],['أفالانش','AVAX'],['افالانش','AVAX'],['بولكادوت','DOT'],['تشين لينك','LINK'],['شيبا','SHIB']];
+  const arabicSource=source.replace(/[\u064B-\u065F\u0670]/g,'').replace(/\s+/g,'');
+  const arabicHit=arabicAliases.find(([name])=>arabicSource.includes(name.replace(/\s+/g,'')));
+  const normalizedInput=arabicHit?arabicHit[1]+'USDT':pairInText?pairInText[1]+pairInText[2]:source;
+  const compact=normalizedInput.replace(/[^A-Z0-9]/g,"");
+  const aliases={BITCOIN:"BTC",XBT:"BTC",BTC:"BTC",ETHEREUM:"ETH",ETHER:"ETH",ETH:"ETH",BINANCECOIN:"BNB",BNB:"BNB",SOLANA:"SOL",SOL:"SOL",RIPPLE:"XRP",XRP:"XRP",CARDANO:"ADA",ADA:"ADA",DOGECOIN:"DOGE",DOGE:"DOGE",AVALANCHE:"AVAX",AVAX:"AVAX",POLKADOT:"DOT",DOT:"DOT",CHAINLINK:"LINK",LINK:"LINK",LITECOIN:"LTC",LTC:"LTC",TRON:"TRX",TRX:"TRX",SHIBAINU:"SHIB",SHIB:"SHIB",TONCOIN:"TON",TON:"TON"};
+  const quoteMatch=compact.match(/^(.*?)(USDT|USDC|BUSD|FDUSD)$/);
+  let base=quoteMatch?quoteMatch[1]:compact;
+  if(!base)return {status:"invalid"};
+  base=aliases[base]||base;
+  const explicitQuote=!!quoteMatch;
+  if(explicitQuote&&quoteMatch[2]!=="USDT")return {status:"unsupportedQuote",quote:quoteMatch[2]};
+  const catalog=(assets.crypto||[]).filter(item=>{const sym=cryptoPairFromTradingView(item&&item[2]);return !!sym&&(!binanceSpotReady||binanceSpotSymbols.has(sym));});
+  const matches=catalog.filter(item=>{const sym=cryptoPairFromTradingView(item[2]);return sym===base+"USDT";});
+  if(matches.length===1)return {status:"matched",item:matches[0],symbol:cryptoPairFromTradingView(matches[0][2])};
+  if(matches.length>1)return {status:"ambiguous"};
+  // Name aliases without a quote are accepted only when they resolve to one active USDT pair.
+  return {status:"unsupported",base};
+}
 function formatMarketPrice(value){
   const n=Number(value); if(!Number.isFinite(n))return "—";
   const opts=n>=1000?{minimumFractionDigits:2,maximumFractionDigits:2}:n>=1?{minimumFractionDigits:2,maximumFractionDigits:4}:{minimumFractionDigits:4,maximumFractionDigits:8};
@@ -4736,16 +4785,20 @@ function nexfxTradeCurrentDisplayPrice(trade){
 }
 function nexfxCanApproveAnalysis(data=lastAnalysis){
   const imported=!!data&&data.mode==="external";
-  if(!data||market!=="crypto"||data.pair!==selected[0]||(!imported&&data.mode!==$("analysisMode").value)||!( ["technical","manual","external"].includes(data.mode))||!(data.direction==="buy"||data.direction==="sell"))return false;
+  if(!data||market!=="crypto"||(!imported&&data.mode!==$("analysisMode").value)||!( ["technical","manual","external"].includes(data.mode))||!(data.direction==="buy"||data.direction==="sell"))return false;
+  if(data.mode==="technical"&&data.pair!==selected[0])return false;
+  if((data.mode==="manual"||imported)&&!data.symbol)return false;
   // Imported recommendations are eligible only after the reader verified a single entry price and a safe pending/entry-zone state.
   if(imported&&(data.validityState!=="valid"||data.entryRange||!data.readerVerified))return false;
   // Imported and manual approvals are invalidated if the trader edits any extracted level.
   if(imported||data.mode==="manual"){
-    const current={direction:$("direction").value,entry:parseManualPrice($("entry").value),stop:parseManualPrice($("stop").value),tp1:parseManualPrice($("tp1").value),tp2:parseManualPrice($("tp2").value),issuedAt:Number($("signalIssuedAt").value)};
+    const current={direction:$("direction").value,entry:parseManualPrice($("entry").value),stop:parseManualPrice($("stop").value),tp1:parseManualPrice($("tp1").value),tp2:parseManualPrice($("tp2").value),issuedAt:Number($("signalIssuedAt").value),timeframe:$("manualSignalTimeframe")?.value||""};
     if(current.direction!==data.direction||current.entry!==Number(data.entry)||current.stop!==Number(data.stop)||current.tp1!==Number(data.tp1)||current.tp2!==Number(data.tp2)||current.issuedAt!==Number(data.issuedAt))return false;
+    if(data.mode==="manual"&&current.timeframe!==data.timeframe)return false;
+    if(data.mode==="manual"&&nexfxResolveCryptoPair($("manualCryptoPair")?.value||"").symbol!==data.symbol)return false;
   }
   if(data.mode==="manual"&&data.validityState!=="valid")return false;
-  return [data.entry,data.stop,data.tp1,data.tp2].every(v=>nexfxParseMarketPrice(v)>0)&&!!cryptoPairFromTradingView(selected[2]);
+  return [data.entry,data.stop,data.tp1,data.tp2].every(v=>nexfxParseMarketPrice(v)>0)&&(data.mode==="manual"||imported?!!data.symbol:!!cryptoPairFromTradingView(selected[2]));
 }
 function nexfxNormalizeTradeTimeframe(value){
   const raw=String(value||"").trim().toLowerCase().replace(/\s+/g,"");
@@ -4788,14 +4841,29 @@ function nexfxRevealTrade(trade){
 }
 function renderTradeApproval(){
   const wrap=$("tradeApprovalWrap"),button=$("approveTradeBtn");if(!wrap||!button)return;
-  if(lastAnalysis&&lastAnalysis.mode==="external"){wrap.hidden=true;return;}
+  if(!lastAnalysis||lastAnalysis.mode==="external"){wrap.hidden=true;return;}
+  if(lastAnalysis.mode==="manual"){
+    if($("analysisMode").value!=="manual"){wrap.hidden=true;return;}
+    wrap.hidden=false;
+    const eligible=nexfxCanApproveAnalysis();
+    if(!eligible){
+      button.disabled=true;
+      const state=lastAnalysis.validityState;
+      const key=state==="target"?"target":state==="stopped"?"stopped":state==="stale"?"expired":state==="missed"?"missed":state==="unverified"?"unverified":"changed";
+      button.textContent=tradeApprovalText(key);
+      return;
+    }
+    const exists=nexfxFindActiveDuplicate(lastAnalysis);
+    button.disabled=!!exists;button.textContent=exists?tradeApprovalText("duplicate"):tradeApprovalText("ready");
+    return;
+  }
   const eligible=nexfxCanApproveAnalysis();wrap.hidden=!eligible;if(!eligible)return;
   const exists=nexfxFindActiveDuplicate(lastAnalysis);
   button.disabled=!!exists;button.textContent=exists?"هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";
 }
 async function nexfxApproveCurrentTrade(){
   const data=lastAnalysis;if(!nexfxCanApproveAnalysis(data))return;
-  const symbol=cryptoPairFromTradingView(selected[2]);if(!symbol)return;
+  const symbol=data.symbol||(data.mode==="technical"?cryptoPairFromTradingView(selected[2]):null);if(!symbol)return;
   const analysisKey=nexfxBuildAnalysisKey(data);
   const existing=nexfxFindActiveDuplicate(data);if(existing){const shown=nexfxRevealTrade(existing);const status=$("tradeMonitorStatus");if(status)status.textContent=shown?"التوصية مسجلة مسبقاً؛ أظهرنا الصفقة الموجودة بدلاً من إنشاء نسخة ثانية":"عُثر على سجل يمنع التكرار لكنه لم يظهر كبطاقة؛ راجع حالة السجل أدناه قبل أي اعتماد جديد";renderTradeApproval();return;}
   const button=$("approveTradeBtn");if(button){button.disabled=true;button.textContent="جارٍ التحقق من سعر Binance…";}
@@ -4869,6 +4937,23 @@ function nexfxTradePointText(value){
 }
 function renderTradeMonitor(){
   const body=$("tradeMonitorRows");if(!body)return;
+  // Do not rebuild trade cards while the user is editing the personal calculator.
+  // Live Binance refreshes may call this function frequently and would otherwise steal focus.
+  const focused=document.activeElement;
+  if(focused&&body.contains(focused)&&focused.matches(".nexfx-personal-calc input")){
+    if(!body.dataset.nexfxCalcBlurGuard){
+      body.dataset.nexfxCalcBlurGuard="1";
+      body.addEventListener("focusout",function onCalcFocusOut(){
+        requestAnimationFrame(()=>{
+          if(body.contains(document.activeElement)&&document.activeElement.matches(".nexfx-personal-calc input"))return;
+          body.removeEventListener("focusout",onCalcFocusOut,true);
+          delete body.dataset.nexfxCalcBlurGuard;
+          renderTradeMonitor();
+        });
+      },true);
+    }
+    return;
+  }
   const all=nexfxReadTrades(),filter=$("tradeSourceFilter")?.value||"all",view=$("tradeStatusFilter")?.value||"all",dateFilter=$("tradeDateFilter")?.value||"all";
   const now=new Date(),todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const datePass=t=>{const stamp=Number(t.closedAt||t.createdAt||t.approvedAt||0);if(dateFilter==="today")return stamp>=todayStart;if(dateFilter==="7d")return stamp>=Date.now()-7*86400000;if(dateFilter==="month")return stamp>=monthStart;return true;};
@@ -4930,12 +5015,12 @@ function renderTradeMonitor(){
       const calcTitle=document.createElement("strong");calcTitle.textContent="احسب نتيجة صفقتك بالدولار";calcBox.appendChild(calcTitle);
       const calcHint=document.createElement("p");calcHint.textContent="اكتب قيمة الصفقة كاملة بالدولار (وليس الهامش المستخدم مع الرافعة). سيحسب الموقع نتيجة تقديرية من سعر الدخول والإغلاق والرسوم.";calcBox.appendChild(calcHint);
       const calcFields=document.createElement("div");calcFields.className="nexfx-personal-calc-fields";
-      const amountLabel=document.createElement("label");amountLabel.textContent="قيمة الصفقة بالدولار";const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="0.01";amountInput.max="100000000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="مثال: 20";amountInput.value=t.userTradeValueUSD==null?"":String(t.userTradeValueUSD);amountLabel.appendChild(amountInput);
-      const feeLabel=document.createElement("label");feeLabel.textContent="رسوم كل جهة (%)";const feeInput=document.createElement("input");feeInput.type="number";feeInput.min="0";feeInput.max="5";feeInput.step="0.01";feeInput.inputMode="decimal";feeInput.value=t.userFeePercent==null?"0.1":String(t.userFeePercent);feeLabel.appendChild(feeInput);calcFields.append(amountLabel,feeLabel);calcBox.appendChild(calcFields);
+      const amountLabel=document.createElement("label");amountLabel.appendChild(document.createTextNode("قيمة الصفقة"));const amountWrap=document.createElement("span");amountWrap.className="nexfx-currency-input";const currencyMark=document.createElement("b");currencyMark.textContent="$";const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="0.01";amountInput.max="100000000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="مثال: 20";amountInput.value=t.userTradeValueUSD==null?"":String(t.userTradeValueUSD);amountWrap.append(currencyMark,amountInput);amountLabel.appendChild(amountWrap);
+      const feeLabel=document.createElement("label");feeLabel.appendChild(document.createTextNode("رسوم كل جهة (%)"));const feeInput=document.createElement("input");feeInput.type="number";feeInput.min="0";feeInput.max="5";feeInput.step="0.01";feeInput.inputMode="decimal";feeInput.value=t.userFeePercent==null?"0.1":String(t.userFeePercent);feeLabel.appendChild(feeInput);calcFields.append(amountLabel,feeLabel);calcBox.appendChild(calcFields);
       const calcResult=document.createElement("div");calcResult.className="nexfx-personal-calc-result";calcResult.setAttribute("aria-live","polite");calcBox.appendChild(calcResult);
       const updatePersonalCalc=()=>{const amount=Number(amountInput.value),fee=Number(feeInput.value),exitValue=closed?Number(t.exitPrice):Number(nexfxTradeCurrentDisplayPrice(t));if(!(amount>0)||!Number.isFinite(amount)){calcResult.textContent="أدخل قيمة الصفقة حتى تظهر النتيجة التقديرية.";calcResult.className="nexfx-personal-calc-result";return;}if(!(Number(t.entry)>0)||!(exitValue>0)||!Number.isFinite(exitValue)){calcResult.textContent="لا تتوفر أسعار كافية لحساب النتيجة حالياً.";return;}const gross=((t.direction==="buy"?exitValue-Number(t.entry):Number(t.entry)-exitValue)/Number(t.entry))*100;const feePct=Number.isFinite(fee)?Math.max(0,Math.min(5,fee)):0;const feesPct=feePct*2;const netPct=gross-feesPct;const grossUsd=amount*gross/100;const feesUsd=amount*feesPct/100;const netUsd=amount*netPct/100;const money=n=>(n<0?"−":"+")+"$"+Math.abs(n).toFixed(2);calcResult.className="nexfx-personal-calc-result "+(netUsd>=0?"is-profit":"is-loss");calcResult.innerHTML=`<div><span>النتيجة قبل الرسوم</span><b>${money(grossUsd)}</b></div><div><span>الرسوم التقديرية ذهاباً وإياباً</span><b>−$${feesUsd.toFixed(2)}</b></div><div class="net"><span>صافي النتيجة التقديرية</span><b>${money(netUsd)} (${netPct>=0?"+":""}${netPct.toFixed(2)}%)</b></div>`;};
       const savePersonalCalc=()=>{const trades=nexfxReadTrades(),current=trades.find(item=>String(item.id)===String(t.id));if(!current)return;current.userTradeValueUSD=amountInput.value===""?null:Number(amountInput.value);current.userFeePercent=feeInput.value===""?0.1:Number(feeInput.value);current.updatedAt=Date.now();nexfxWriteTrades(trades);updatePersonalCalc();};
-      amountInput.addEventListener("input",updatePersonalCalc);feeInput.addEventListener("input",updatePersonalCalc);amountInput.addEventListener("change",savePersonalCalc);feeInput.addEventListener("change",savePersonalCalc);updatePersonalCalc();detail.appendChild(calcBox);
+      amountInput.addEventListener("input",()=>{updatePersonalCalc();savePersonalCalc();});feeInput.addEventListener("input",()=>{updatePersonalCalc();savePersonalCalc();});amountInput.addEventListener("change",savePersonalCalc);feeInput.addEventListener("change",savePersonalCalc);updatePersonalCalc();detail.appendChild(calcBox);
       const milestones=document.createElement("div");milestones.className="nexfx-trade-milestones nexfx-trade-progress";
       const progressTitle=document.createElement("strong");progressTitle.textContent="مراحل متابعة الصفقة";milestones.appendChild(progressTitle);
       const progressText=document.createElement("div");
@@ -5461,22 +5546,40 @@ function closeLanguageMenu(){
 
 
 // Dedicated translations for analysis cards and live analysis feedback (all 15 UI languages).
+const tradeApprovalI18n={
+ar:{ready:'اعتماد الصفقة وإضافتها للمراقبة',duplicate:'الصفقة مسجلة في المراقبة بالفعل',target:'الهدف تحقق — لا يمكن اعتماد الصفقة',stopped:'وصلت إلى وقف الخسارة — لا يمكن الاعتماد',expired:'انتهت صلاحية الصفقة — لا يمكن الاعتماد',missed:'لم يتم إثبات الدخول — لا يمكن الاعتماد',unverified:'حالة الصفقة غير مؤكدة — لا يمكن الاعتماد',changed:'تم تعديل البيانات — أعد التحليل قبل الاعتماد'},
+en:{ready:'Approve trade and add to monitor',duplicate:'Trade is already being monitored',target:'Target reached — approval unavailable',stopped:'Stop-loss reached — approval unavailable',expired:'Trade expired — approval unavailable',missed:'Entry was not confirmed — approval unavailable',unverified:'Trade status is unverified — approval unavailable',changed:'Details changed — run the analysis again'},
+fr:{ready:'Approuver et ajouter au suivi',duplicate:'Transaction déjà suivie',target:'Objectif atteint — approbation impossible',stopped:'Stop-loss atteint — approbation impossible',expired:'Transaction expirée — approbation impossible',missed:'Entrée non confirmée — approbation impossible',unverified:'Statut non vérifié — approbation impossible',changed:'Données modifiées — relancez l’analyse'},
+tr:{ready:'İşlemi onayla ve takibe ekle',duplicate:'İşlem zaten takip ediliyor',target:'Hedefe ulaşıldı — onaylanamaz',stopped:'Zarar durdurmaya ulaşıldı — onaylanamaz',expired:'İşlemin süresi doldu — onaylanamaz',missed:'Giriş doğrulanmadı — onaylanamaz',unverified:'İşlem durumu doğrulanmadı — onaylanamaz',changed:'Bilgiler değişti — analizi yeniden çalıştırın'},
+de:{ready:'Trade bestätigen und überwachen',duplicate:'Trade wird bereits überwacht',target:'Ziel erreicht — keine Freigabe möglich',stopped:'Stop-Loss erreicht — keine Freigabe möglich',expired:'Trade abgelaufen — keine Freigabe möglich',missed:'Einstieg nicht bestätigt — keine Freigabe möglich',unverified:'Status nicht verifiziert — keine Freigabe möglich',changed:'Daten geändert — Analyse erneut ausführen'},
+es:{ready:'Aprobar operación y añadir al seguimiento',duplicate:'La operación ya está en seguimiento',target:'Objetivo alcanzado — no se puede aprobar',stopped:'Stop-loss alcanzado — no se puede aprobar',expired:'Operación caducada — no se puede aprobar',missed:'Entrada no confirmada — no se puede aprobar',unverified:'Estado sin verificar — no se puede aprobar',changed:'Datos modificados — vuelve a analizar'},
+pt:{ready:'Aprovar operação e adicionar ao monitoramento',duplicate:'A operação já está sendo monitorada',target:'Alvo atingido — aprovação indisponível',stopped:'Stop-loss atingido — aprovação indisponível',expired:'Operação expirada — aprovação indisponível',missed:'Entrada não confirmada — aprovação indisponível',unverified:'Status não verificado — aprovação indisponível',changed:'Dados alterados — execute a análise novamente'},
+it:{ready:'Approva e aggiungi al monitoraggio',duplicate:'Operazione già monitorata',target:'Obiettivo raggiunto — approvazione non disponibile',stopped:'Stop-loss raggiunto — approvazione non disponibile',expired:'Operazione scaduta — approvazione non disponibile',missed:'Ingresso non confermato — approvazione non disponibile',unverified:'Stato non verificato — approvazione non disponibile',changed:'Dati modificati — ripeti l’analisi'},
+ru:{ready:'Подтвердить сделку и добавить в мониторинг',duplicate:'Сделка уже отслеживается',target:'Цель достигнута — подтверждение недоступно',stopped:'Достигнут стоп-лосс — подтверждение недоступно',expired:'Срок сделки истёк — подтверждение недоступно',missed:'Вход не подтверждён — подтверждение недоступно',unverified:'Статус не подтверждён — подтверждение недоступно',changed:'Данные изменены — запустите анализ снова'},
+zh:{ready:'确认交易并加入监控',duplicate:'该交易已在监控中',target:'已达到目标 — 无法确认',stopped:'已触及止损 — 无法确认',expired:'交易已过期 — 无法确认',missed:'入场未获确认 — 无法确认',unverified:'交易状态未验证 — 无法确认',changed:'信息已更改 — 请重新分析'},
+ja:{ready:'取引を承認して監視に追加',duplicate:'この取引はすでに監視中です',target:'目標到達 — 承認できません',stopped:'損切り到達 — 承認できません',expired:'取引期限切れ — 承認できません',missed:'エントリー未確認 — 承認できません',unverified:'状態未検証 — 承認できません',changed:'情報が変更されました — 再分析してください'},
+ko:{ready:'거래 승인 후 모니터링에 추가',duplicate:'이미 모니터링 중인 거래입니다',target:'목표 도달 — 승인할 수 없습니다',stopped:'손절가 도달 — 승인할 수 없습니다',expired:'거래 만료 — 승인할 수 없습니다',missed:'진입이 확인되지 않음 — 승인할 수 없습니다',unverified:'상태 미확인 — 승인할 수 없습니다',changed:'정보 변경됨 — 다시 분석하세요'},
+hi:{ready:'ट्रेड स्वीकृत करें और निगरानी में जोड़ें',duplicate:'ट्रेड पहले से निगरानी में है',target:'लक्ष्य प्राप्त — स्वीकृति उपलब्ध नहीं',stopped:'स्टॉप-लॉस प्राप्त — स्वीकृति उपलब्ध नहीं',expired:'ट्रेड की अवधि समाप्त — स्वीकृति उपलब्ध नहीं',missed:'एंट्री की पुष्टि नहीं — स्वीकृति उपलब्ध नहीं',unverified:'ट्रेड स्थिति अप्रमाणित — स्वीकृति उपलब्ध नहीं',changed:'जानकारी बदली — विश्लेषण फिर चलाएँ'},
+id:{ready:'Setujui transaksi dan tambahkan ke pemantauan',duplicate:'Transaksi sudah dipantau',target:'Target tercapai — tidak dapat disetujui',stopped:'Stop-loss tercapai — tidak dapat disetujui',expired:'Transaksi kedaluwarsa — tidak dapat disetujui',missed:'Entry belum terkonfirmasi — tidak dapat disetujui',unverified:'Status belum terverifikasi — tidak dapat disetujui',changed:'Data berubah — jalankan analisis kembali'},
+nl:{ready:'Keur transactie goed en voeg toe aan bewaking',duplicate:'Transactie wordt al bewaakt',target:'Doel bereikt — goedkeuring niet mogelijk',stopped:'Stop-loss bereikt — goedkeuring niet mogelijk',expired:'Transactie verlopen — goedkeuring niet mogelijk',missed:'Instap niet bevestigd — goedkeuring niet mogelijk',unverified:'Status niet geverifieerd — goedkeuring niet mogelijk',changed:'Gegevens gewijzigd — voer analyse opnieuw uit'},
+};
+function tradeApprovalText(key){const words=tradeApprovalI18n[language]||tradeApprovalI18n.en;return words[key]||tradeApprovalI18n.en[key]||key;}
 const analysisI18n={
- ar:{technicalTitle:"التحليل الفني",technicalDesc:"تحليل العملات الرقمية من شموع Binance Spot المكتملة، مع حساب المؤشرات من بيانات العملة والفريم المختارين.",manualTitle:"التحليل اليدوي",manualDesc:"إدخال مستويات الدخول ووقف الخسارة والأهداف يدوياً",autoTitle:"التحليل التلقائي",autoDesc:"فحص العملة المختارة عبر خمسة فريمات واكتشاف خمسة أنماط فرص باستخدام بيانات Binance الحقيقية",loading:"جارٍ جلب بيانات السوق وحساب المؤشرات…",analyzing:"جارٍ تحليل الأصل المحدد",technical:"فني",automatic:"تلقائي",bull:"ميل فني صاعد",bear:"ميل فني هابط",neutral:"لا توجد إشارة مكتملة",failed:"تعذر إكمال التحليل",noData:"تعذر جلب بيانات موثوقة.",levels:"تحقق من ترتيب المستويات: في الشراء يجب أن يكون SL أقل من الدخول وTP1 ثم TP2 أعلى منه؛ وفي البيع العكس.",notRun:"لم يتم تشغيل تحليل",binanceLive:"بيانات Binance المباشرة · تم التحديث ",binanceError:"تعذر جلب بيانات Binance حالياً؛ أعد المحاولة لاحقاً.",unsupported:"الإطار الزمني غير مدعوم.",invalidSymbol:"رمز العملة الرقمية غير صالح.",insufficient:"بيانات الشموع غير كافية لهذا الأصل والإطار الزمني.",serverNeeded:"يلزم نشر server.py أولاً ثم ضبط رابط الخادم لتفعيل تحليل الفوركس والمعادن والأسهم.",loadingPrice:"بانتظار السعر",saveError:"تعذر الحفظ على هذا الجهاز."},
- en:{technicalTitle:"Technical analysis",technicalDesc:"Crypto analysis uses completed Binance Spot candles; indicators are calculated for the selected symbol and timeframe.",manualTitle:"Manual analysis",manualDesc:"Enter entry, stop-loss and target levels manually",autoTitle:"Automatic analysis",autoDesc:"Scan the selected crypto across five timeframes and detect five setup patterns using live Binance data",loading:"Fetching market data and calculating indicators…",analyzing:"Analyzing selected asset",technical:"Technical",automatic:"Automatic",bull:"Bullish technical bias",bear:"Bearish technical bias",neutral:"No confirmed signal",failed:"Analysis unavailable",noData:"Could not retrieve verified market data.",levels:"Check level order: for BUY, SL < entry < TP1 < TP2; for SELL, SL > entry > TP1 > TP2.",notRun:"Analysis not run",binanceLive:"Live Binance data · Updated ",binanceError:"Binance data is temporarily unavailable; retry later.",unsupported:"Unsupported timeframe.",invalidSymbol:"Invalid crypto symbol.",insufficient:"Not enough candles for this asset and timeframe.",serverNeeded:"Deploy server.py and configure its URL to enable forex, metals and stock analysis.",loadingPrice:"Loading",saveError:"Could not save settings on this device."},
- fr:{technicalTitle:"Analyse technique",technicalDesc:"L’analyse crypto utilise les bougies Binance Spot clôturées et calcule les indicateurs pour le symbole et la période choisis.",manualTitle:"Analyse manuelle",manualDesc:"Saisissez manuellement l'entrée, le stop-loss et les objectifs",autoTitle:"Analyse automatique",autoDesc:"Analysez la crypto sélectionnée sur cinq unités de temps avec les données Binance Spot et cinq configurations techniques",loading:"Récupération des données et calcul des indicateurs…",analyzing:"Analyse de l'actif sélectionné",technical:"Technique",automatic:"Automatique",bull:"Biais technique haussier",bear:"Biais technique baissier",neutral:"Aucun signal confirmé",failed:"Analyse indisponible",noData:"Impossible de récupérer des données fiables.",levels:"Vérifiez l'ordre des niveaux : ACHAT, SL < entrée < TP1 < TP2 ; VENTE, SL > entrée > TP1 > TP2.",notRun:"Analyse non lancée",binanceLive:"Données Binance en direct · Mise à jour ",binanceError:"Données Binance temporairement indisponibles.",unsupported:"Unité de temps non prise en charge.",invalidSymbol:"Symbole crypto invalide.",insufficient:"Données de chandeliers insuffisantes.",serverNeeded:"Déployez server.py et configurez son URL pour activer l'analyse forex, métaux et actions.",loadingPrice:"Chargement",saveError:"Impossible d'enregistrer sur cet appareil."},
- tr:{technicalTitle:"Teknik analiz",technicalDesc:"Kripto analizi, seçilen sembol ve zaman aralığı için kapanmış Binance Spot mumlarını kullanır ve göstergeleri bunlardan hesaplar.",manualTitle:"Manuel analiz",manualDesc:"Giriş, zarar durdurma ve hedef seviyelerini elle girin",autoTitle:"Otomatik analiz",autoDesc:"Seçilen kriptoyu Binance Spot verileriyle beş zaman diliminde ve beş teknik formasyonda tarayın",loading:"Piyasa verileri alınıyor ve göstergeler hesaplanıyor…",analyzing:"Seçilen varlık analiz ediliyor",technical:"Teknik",automatic:"Otomatik",bull:"Yükseliş yönlü teknik görünüm",bear:"Düşüş yönlü teknik görünüm",neutral:"Doğrulanmış sinyal yok",failed:"Analiz kullanılamıyor",noData:"Doğrulanmış piyasa verileri alınamadı.",levels:"Seviye sırasını kontrol edin: ALIŞ için SL < giriş < TP1 < TP2; SATIŞ için SL > giriş > TP1 > TP2.",notRun:"Analiz çalıştırılmadı",binanceLive:"Canlı Binance verileri · Güncelleme ",binanceError:"Binance verileri geçici olarak kullanılamıyor.",unsupported:"Desteklenmeyen zaman aralığı.",invalidSymbol:"Geçersiz kripto sembolü.",insufficient:"Bu varlık ve zaman aralığı için yeterli mum verisi yok.",serverNeeded:"Forex, metal ve hisse analizini etkinleştirmek için server.py dosyasını dağıtın ve sunucu URL'sini ayarlayın.",loadingPrice:"Yükleniyor",saveError:"Bu cihaza kaydedilemedi."},
- de:{technicalTitle:"Technische Analyse",technicalDesc:"Die Kryptoanalyse verwendet abgeschlossene Binance-Spot-Kerzen und berechnet Indikatoren für Symbol und Zeitraum.",manualTitle:"Manuelle Analyse",manualDesc:"Einstiegs-, Stop-Loss- und Kurszielwerte manuell eingeben",autoTitle:"Automatische Analyse",autoDesc:"Die ausgewählte Kryptowährung mit Binance-Spot-Daten über fünf Zeitrahmen und fünf technische Muster prüfen",loading:"Marktdaten werden geladen und Indikatoren berechnet…",analyzing:"Ausgewählter Vermögenswert wird analysiert",technical:"Technisch",automatic:"Automatisch",bull:"Technisch bullische Tendenz",bear:"Technisch bärische Tendenz",neutral:"Kein bestätigtes Signal",failed:"Analyse nicht verfügbar",noData:"Keine verlässlichen Marktdaten verfügbar.",levels:"Reihenfolge prüfen: KAUF, SL < Einstieg < TP1 < TP2; VERKAUF, SL > Einstieg > TP1 > TP2.",notRun:"Analyse nicht ausgeführt",binanceLive:"Live-Binance-Daten · Aktualisiert ",binanceError:"Binance-Daten sind vorübergehend nicht verfügbar.",unsupported:"Nicht unterstützter Zeitraum.",invalidSymbol:"Ungültiges Krypto-Symbol.",insufficient:"Nicht genügend Kerzendaten.",serverNeeded:"server.py bereitstellen und Server-URL konfigurieren, um Forex-, Metall- und Aktienanalysen zu aktivieren.",loadingPrice:"Laden",saveError:"Speichern auf diesem Gerät nicht möglich."},
- es:{technicalTitle:"Análisis técnico",technicalDesc:"El análisis cripto usa velas cerradas de Binance Spot y calcula indicadores para el símbolo y marco temporal seleccionados.",manualTitle:"Análisis manual",manualDesc:"Introduce manualmente la entrada, el stop-loss y los objetivos",autoTitle:"Análisis automático",autoDesc:"Analiza la criptomoneda seleccionada en cinco marcos temporales y cinco patrones técnicos con datos de Binance Spot",loading:"Obteniendo datos y calculando indicadores…",analyzing:"Analizando el activo seleccionado",technical:"Técnico",automatic:"Automático",bull:"Sesgo técnico alcista",bear:"Sesgo técnico bajista",neutral:"No hay señal confirmada",failed:"Análisis no disponible",noData:"No se pudieron obtener datos fiables.",levels:"Comprueba el orden: COMPRA, SL < entrada < TP1 < TP2; VENTA, SL > entrada > TP1 > TP2.",notRun:"Análisis no ejecutado",binanceLive:"Datos de Binance en directo · Actualizado ",binanceError:"Los datos de Binance no están disponibles temporalmente.",unsupported:"Intervalo no compatible.",invalidSymbol:"Símbolo cripto no válido.",insufficient:"Datos de velas insuficientes.",serverNeeded:"Despliega server.py y configura su URL para activar el análisis de forex, metales y acciones.",loadingPrice:"Cargando",saveError:"No se pudo guardar en este dispositivo."},
- pt:{technicalTitle:"Análise técnica",technicalDesc:"A análise cripto usa candles fechados da Binance Spot e calcula indicadores para o símbolo e período selecionados.",manualTitle:"Análise manual",manualDesc:"Insira manualmente entrada, stop-loss e metas",autoTitle:"Análise automática",autoDesc:"Analise a criptomoeda selecionada em cinco períodos e cinco padrões técnicos com dados da Binance Spot",loading:"Buscando dados de mercado e calculando indicadores…",analyzing:"Analisando o ativo selecionado",technical:"Técnica",automatic:"Automática",bull:"Tendência técnica de alta",bear:"Tendência técnica de baixa",neutral:"Nenhum sinal confirmado",failed:"Análise indisponível",noData:"Não foi possível obter dados confiáveis.",levels:"Verifique a ordem: COMPRA, SL < entrada < TP1 < TP2; VENDA, SL > entrada > TP1 > TP2.",notRun:"Análise não executada",binanceLive:"Dados Binance ao vivo · Atualizado ",binanceError:"Dados da Binance temporariamente indisponíveis.",unsupported:"Período não suportado.",invalidSymbol:"Símbolo cripto inválido.",insufficient:"Dados de candles insuficientes.",serverNeeded:"Implante server.py e configure a URL para ativar análises de forex, metais e ações.",loadingPrice:"Carregando",saveError:"Não foi possível salvar neste dispositivo."},
- it:{technicalTitle:"Analisi tecnica",technicalDesc:"L’analisi crypto usa candele Binance Spot chiuse e calcola gli indicatori per simbolo e intervallo selezionati.",manualTitle:"Analisi manuale",manualDesc:"Inserisci manualmente ingresso, stop loss e obiettivi",autoTitle:"Analisi automatica",autoDesc:"Analizza la criptovaluta selezionata su cinque intervalli e cinque configurazioni tecniche con dati Binance Spot",loading:"Recupero dei dati e calcolo degli indicatori…",analyzing:"Analisi dell'asset selezionato",technical:"Tecnica",automatic:"Automatica",bull:"Scenario tecnico rialzista",bear:"Scenario tecnico ribassista",neutral:"Nessun segnale confermato",failed:"Analisi non disponibile",noData:"Impossibile recuperare dati affidabili.",levels:"Controlla l'ordine: ACQUISTO, SL < ingresso < TP1 < TP2; VENDITA, SL > ingresso > TP1 > TP2.",notRun:"Analisi non avviata",binanceLive:"Dati Binance in tempo reale · Aggiornato ",binanceError:"Dati Binance temporaneamente non disponibili.",unsupported:"Intervallo non supportato.",invalidSymbol:"Simbolo crypto non valido.",insufficient:"Dati candlestick insufficienti.",serverNeeded:"Distribuisci server.py e configura l'URL per abilitare l'analisi di forex, metalli e azioni.",loadingPrice:"Caricamento",saveError:"Impossibile salvare su questo dispositivo."},
- ru:{technicalTitle:"Технический анализ",technicalDesc:"Криптоанализ использует закрытые свечи Binance Spot и рассчитывает индикаторы для выбранного символа и таймфрейма.",manualTitle:"Ручной анализ",manualDesc:"Введите уровни входа, стоп-лосса и целей вручную",autoTitle:"Автоматический анализ",autoDesc:"Анализ выбранной криптовалюты по пяти таймфреймам и пяти техническим моделям на данных Binance Spot",loading:"Получение рыночных данных и расчёт индикаторов…",analyzing:"Анализ выбранного актива",technical:"Технический",automatic:"Автоматический",bull:"Технический восходящий уклон",bear:"Технический нисходящий уклон",neutral:"Нет подтверждённого сигнала",failed:"Анализ недоступен",noData:"Не удалось получить достоверные данные.",levels:"Проверьте порядок: ПОКУПКА, SL < вход < TP1 < TP2; ПРОДАЖА, SL > вход > TP1 > TP2.",notRun:"Анализ не запускался",binanceLive:"Данные Binance · Обновлено ",binanceError:"Данные Binance временно недоступны.",unsupported:"Неподдерживаемый интервал.",invalidSymbol:"Недопустимый криптосимвол.",insufficient:"Недостаточно свечных данных.",serverNeeded:"Разверните server.py и настройте URL сервера для анализа Forex, металлов и акций.",loadingPrice:"Загрузка",saveError:"Не удалось сохранить настройки на устройстве."},
- zh:{technicalTitle:"技术分析",technicalDesc:"加密货币分析使用已收盘的 Binance Spot K 线，并根据所选交易对和周期计算指标。",manualTitle:"手动分析",manualDesc:"手动输入入场价、止损位和目标位",autoTitle:"自动分析",autoDesc:"使用 Binance Spot 数据，从五个时间周期和五种技术形态分析所选加密货币",loading:"正在获取市场数据并计算指标…",analyzing:"正在分析所选资产",technical:"技术",automatic:"自动",bull:"技术面看涨",bear:"技术面看跌",neutral:"没有已确认的信号",failed:"分析暂不可用",noData:"无法获取可靠的市场数据。",levels:"检查价位顺序：买入时 SL < 入场价 < TP1 < TP2；卖出时 SL > 入场价 > TP1 > TP2。",notRun:"尚未运行分析",binanceLive:"Binance 实时数据 · 更新时间 ",binanceError:"Binance 数据暂时不可用。",unsupported:"不支持的时间周期。",invalidSymbol:"加密货币代码无效。",insufficient:"该资产和周期的 K 线数据不足。",serverNeeded:"部署 server.py 并配置服务器地址，以启用外汇、贵金属和股票分析。",loadingPrice:"加载中",saveError:"无法保存到此设备。"},
- ja:{technicalTitle:"テクニカル分析",technicalDesc:"暗号資産分析では確定済みのBinance Spotローソク足を使用し、選択した銘柄と時間足で指標を計算します。",manualTitle:"手動分析",manualDesc:"エントリー、損切り、目標価格を手動で入力",autoTitle:"自動分析",autoDesc:"Binance Spotのデータを使用し、選択した暗号資産を5つの時間足と5つのテクニカルパターンで分析",loading:"市場データを取得し、指標を計算中…",analyzing:"選択した資産を分析中",technical:"テクニカル",automatic:"自動",bull:"テクニカル上昇傾向",bear:"テクニカル下降傾向",neutral:"確定したシグナルはありません",failed:"分析を利用できません",noData:"信頼できる市場データを取得できませんでした。",levels:"順序を確認してください：買いは SL < エントリー < TP1 < TP2、売りは SL > エントリー > TP1 > TP2。",notRun:"分析は未実行です",binanceLive:"Binance ライブデータ · 更新 ",binanceError:"Binance データは一時的に利用できません。",unsupported:"未対応の時間足です。",invalidSymbol:"無効な暗号資産シンボルです。",insufficient:"ローソク足データが不足しています。",serverNeeded:"Forex、貴金属、株式の分析を有効にするには server.py をデプロイし、サーバーURLを設定してください。",loadingPrice:"読み込み中",saveError:"この端末に保存できませんでした。"},
- ko:{technicalTitle:"기술적 분석",technicalDesc:"암호화폐 분석은 완료된 Binance Spot 캔들을 사용하며 선택한 심볼과 시간 간격으로 지표를 계산합니다.",manualTitle:"수동 분석",manualDesc:"진입가, 손절가 및 목표가를 직접 입력",autoTitle:"자동 분석",autoDesc:"Binance Spot 데이터를 사용해 선택한 암호화폐를 5개 시간대와 5가지 기술 패턴으로 분석",loading:"시장 데이터를 가져오고 지표를 계산하는 중…",analyzing:"선택한 자산 분석 중",technical:"기술",automatic:"자동",bull:"기술적 상승 전망",bear:"기술적 하락 전망",neutral:"확인된 신호 없음",failed:"분석을 사용할 수 없음",noData:"신뢰할 수 있는 시장 데이터를 가져오지 못했습니다.",levels:"순서를 확인하세요: 매수는 SL < 진입 < TP1 < TP2, 매도는 SL > 진입 > TP1 > TP2입니다.",notRun:"분석이 실행되지 않음",binanceLive:"Binance 실시간 데이터 · 업데이트 ",binanceError:"Binance 데이터를 일시적으로 사용할 수 없습니다.",unsupported:"지원하지 않는 시간 간격입니다.",invalidSymbol:"잘못된 암호화폐 심볼입니다.",insufficient:"캔들 데이터가 부족합니다.",serverNeeded:"Forex, 금속 및 주식 분석을 활성화하려면 server.py를 배포하고 서버 URL을 설정하세요.",loadingPrice:"불러오는 중",saveError:"이 기기에 저장하지 못했습니다."},
- hi:{technicalTitle:"तकनीकी विश्लेषण",technicalDesc:"क्रिप्टो विश्लेषण पूर्ण Binance Spot कैंडल का उपयोग करता है और चुने गए प्रतीक व समयावधि के लिए संकेतक गणना करता है।",manualTitle:"मैन्युअल विश्लेषण",manualDesc:"एंट्री, स्टॉप-लॉस और लक्ष्य स्तर स्वयं दर्ज करें",autoTitle:"स्वचालित विश्लेषण",autoDesc:"Binance Spot डेटा के साथ चुनी गई क्रिप्टोकरेंसी को पाँच टाइमफ्रेम और पाँच तकनीकी पैटर्न में जाँचें",loading:"बाज़ार डेटा प्राप्त हो रहा है और संकेतक गणना हो रही है…",analyzing:"चुनी गई संपत्ति का विश्लेषण हो रहा है",technical:"तकनीकी",automatic:"स्वचालित",bull:"तेज़ी का तकनीकी रुझान",bear:"मंदी का तकनीकी रुझान",neutral:"कोई पुष्ट संकेत नहीं",failed:"विश्लेषण उपलब्ध नहीं",noData:"विश्वसनीय बाज़ार डेटा प्राप्त नहीं हुआ।",levels:"क्रम जाँचें: BUY में SL < प्रवेश < TP1 < TP2; SELL में SL > प्रवेश > TP1 > TP2।",notRun:"विश्लेषण नहीं चलाया गया",binanceLive:"लाइव Binance डेटा · अपडेट ",binanceError:"Binance डेटा अस्थायी रूप से उपलब्ध नहीं है।",unsupported:"समर्थित समयावधि नहीं है।",invalidSymbol:"अमान्य क्रिप्टो प्रतीक।",insufficient:"पर्याप्त कैंडल डेटा नहीं है।",serverNeeded:"Forex, धातु और शेयर विश्लेषण सक्षम करने के लिए server.py तैनात करें और सर्वर URL सेट करें।",loadingPrice:"लोड हो रहा है",saveError:"इस डिवाइस पर सेटिंग सहेजी नहीं जा सकीं।"},
- id:{technicalTitle:"Analisis teknikal",technicalDesc:"Analisis kripto menggunakan candle Binance Spot yang telah selesai dan menghitung indikator untuk simbol serta interval terpilih.",manualTitle:"Analisis manual",manualDesc:"Masukkan level masuk, stop-loss, dan target secara manual",autoTitle:"Analisis otomatis",autoDesc:"Analisis kripto yang dipilih pada lima kerangka waktu dan lima pola teknikal menggunakan data Binance Spot",loading:"Mengambil data pasar dan menghitung indikator…",analyzing:"Menganalisis aset yang dipilih",technical:"Teknis",automatic:"Otomatis",bull:"Bias teknikal bullish",bear:"Bias teknikal bearish",neutral:"Tidak ada sinyal terkonfirmasi",failed:"Analisis tidak tersedia",noData:"Tidak dapat mengambil data pasar yang tepercaya.",levels:"Periksa urutan: BELI, SL < masuk < TP1 < TP2; JUAL, SL > masuk > TP1 > TP2.",notRun:"Analisis belum dijalankan",binanceLive:"Data Binance langsung · Diperbarui ",binanceError:"Data Binance sementara tidak tersedia.",unsupported:"Kerangka waktu tidak didukung.",invalidSymbol:"Simbol kripto tidak valid.",insufficient:"Data candle tidak mencukupi.",serverNeeded:"Deploy server.py dan atur URL server untuk mengaktifkan analisis forex, logam, dan saham.",loadingPrice:"Memuat",saveError:"Tidak dapat menyimpan di perangkat ini."},
- nl:{technicalTitle:"Technische analyse",technicalDesc:"Cryptoanalyse gebruikt afgesloten Binance Spot-kaarsen en berekent indicatoren voor het geselecteerde symbool en tijdsbestek.",manualTitle:"Handmatige analyse",manualDesc:"Voer instap-, stop-loss- en koersdoelniveaus handmatig in",autoTitle:"Automatische analyse",autoDesc:"Analyseer de geselecteerde crypto op vijf tijdsbestekken en vijf technische patronen met Binance Spot-gegevens",loading:"Marktgegevens ophalen en indicatoren berekenen…",analyzing:"Geselecteerd activum analyseren",technical:"Technisch",automatic:"Automatisch",bull:"Technisch bullish beeld",bear:"Technisch bearish beeld",neutral:"Geen bevestigd signaal",failed:"Analyse niet beschikbaar",noData:"Betrouwbare marktgegevens konden niet worden opgehaald.",levels:"Controleer de volgorde: KOOP, SL < instap < TP1 < TP2; VERKOOP, SL > instap > TP1 > TP2.",notRun:"Analyse niet uitgevoerd",binanceLive:"Live Binance-gegevens · Bijgewerkt ",binanceError:"Binance-gegevens zijn tijdelijk niet beschikbaar.",unsupported:"Niet-ondersteund tijdsbestek.",invalidSymbol:"Ongeldig cryptosymbool.",insufficient:"Onvoldoende candlegegevens.",serverNeeded:"Implementeer server.py en stel de server-URL in om forex-, metaal- en aandelenanalyse in te schakelen.",loadingPrice:"Laden",saveError:"Opslaan op dit apparaat is mislukt."}
+ ar:{technicalTitle:"التحليل الفني",technicalDesc:"تحليل العملات الرقمية من شموع Binance Spot المكتملة، مع حساب المؤشرات من بيانات العملة والفريم المختارين.",manualTitle:"التحليل اليدوي",manualDesc:"إدخال مستويات الدخول ووقف الخسارة والأهداف يدوياً",autoTitle:"التحليل التلقائي",autoDesc:"فحص العملة المختارة عبر خمسة فريمات واكتشاف خمسة أنماط فرص باستخدام بيانات Binance الحقيقية",loading:"جارٍ جلب بيانات السوق وحساب المؤشرات…",analyzing:"جارٍ تحليل الأصل المحدد",technical:"فني",automatic:"تلقائي",bull:"ميل فني صاعد",bear:"ميل فني هابط",neutral:"لا توجد إشارة مكتملة",failed:"تعذر إكمال التحليل",noData:"تعذر جلب بيانات موثوقة.",levels:"تحقق من ترتيب المستويات: في الشراء يجب أن يكون SL أقل من الدخول وTP1 ثم TP2 أعلى منه؛ وفي البيع العكس.",notRun:"لم يتم تشغيل تحليل",binanceLive:"بيانات Binance المباشرة · تم التحديث ",binanceError:"تعذر جلب بيانات Binance حالياً؛ أعد المحاولة لاحقاً.",unsupported:"الإطار الزمني غير مدعوم.",invalidSymbol:"رمز العملة الرقمية غير صالح.",insufficient:"بيانات الشموع غير كافية لهذا الأصل والإطار الزمني.",serverNeeded:"يلزم نشر server.py أولاً ثم ضبط رابط الخادم لتفعيل تحليل الفوركس والمعادن والأسهم.",loadingPrice:"بانتظار السعر",saveError:"تعذر الحفظ على هذا الجهاز.",cryptoPairLabel:'زوج العملة الرقمية',cryptoPairPlaceholder:'BTC/USDT أو Bitcoin USDT',cryptoPairHint:'اكتب رمز الزوج أو اسم العملة؛ سيتم التحقق منه عبر أزواج Binance المتاحة.'},
+ en:{technicalTitle:"Technical analysis",technicalDesc:"Crypto analysis uses completed Binance Spot candles; indicators are calculated for the selected symbol and timeframe.",manualTitle:"Manual analysis",manualDesc:"Enter entry, stop-loss and target levels manually",autoTitle:"Automatic analysis",autoDesc:"Scan the selected crypto across five timeframes and detect five setup patterns using live Binance data",loading:"Fetching market data and calculating indicators…",analyzing:"Analyzing selected asset",technical:"Technical",automatic:"Automatic",bull:"Bullish technical bias",bear:"Bearish technical bias",neutral:"No confirmed signal",failed:"Analysis unavailable",noData:"Could not retrieve verified market data.",levels:"Check level order: for BUY, SL < entry < TP1 < TP2; for SELL, SL > entry > TP1 > TP2.",notRun:"Analysis not run",binanceLive:"Live Binance data · Updated ",binanceError:"Binance data is temporarily unavailable; retry later.",unsupported:"Unsupported timeframe.",invalidSymbol:"Invalid crypto symbol.",insufficient:"Not enough candles for this asset and timeframe.",serverNeeded:"Deploy server.py and configure its URL to enable forex, metals and stock analysis.",loadingPrice:"Loading",saveError:"Could not save settings on this device.",cryptoPairLabel:'Crypto trading pair',cryptoPairPlaceholder:'BTC/USDT or Bitcoin USDT',cryptoPairHint:'Enter a pair symbol or coin name; it will be checked against available Binance pairs.'},
+ fr:{technicalTitle:"Analyse technique",technicalDesc:"L’analyse crypto utilise les bougies Binance Spot clôturées et calcule les indicateurs pour le symbole et la période choisis.",manualTitle:"Analyse manuelle",manualDesc:"Saisissez manuellement l'entrée, le stop-loss et les objectifs",autoTitle:"Analyse automatique",autoDesc:"Analysez la crypto sélectionnée sur cinq unités de temps avec les données Binance Spot et cinq configurations techniques",loading:"Récupération des données et calcul des indicateurs…",analyzing:"Analyse de l'actif sélectionné",technical:"Technique",automatic:"Automatique",bull:"Biais technique haussier",bear:"Biais technique baissier",neutral:"Aucun signal confirmé",failed:"Analyse indisponible",noData:"Impossible de récupérer des données fiables.",levels:"Vérifiez l'ordre des niveaux : ACHAT, SL < entrée < TP1 < TP2 ; VENTE, SL > entrée > TP1 > TP2.",notRun:"Analyse non lancée",binanceLive:"Données Binance en direct · Mise à jour ",binanceError:"Données Binance temporairement indisponibles.",unsupported:"Unité de temps non prise en charge.",invalidSymbol:"Symbole crypto invalide.",insufficient:"Données de chandeliers insuffisantes.",serverNeeded:"Déployez server.py et configurez son URL pour activer l'analyse forex, métaux et actions.",loadingPrice:"Chargement",saveError:"Impossible d'enregistrer sur cet appareil.",cryptoPairLabel:'Paire de cryptomonnaies',cryptoPairPlaceholder:'BTC/USDT ou Bitcoin USDT',cryptoPairHint:'Saisissez une paire ou un nom de crypto ; la disponibilité sera vérifiée sur Binance.'},
+ tr:{technicalTitle:"Teknik analiz",technicalDesc:"Kripto analizi, seçilen sembol ve zaman aralığı için kapanmış Binance Spot mumlarını kullanır ve göstergeleri bunlardan hesaplar.",manualTitle:"Manuel analiz",manualDesc:"Giriş, zarar durdurma ve hedef seviyelerini elle girin",autoTitle:"Otomatik analiz",autoDesc:"Seçilen kriptoyu Binance Spot verileriyle beş zaman diliminde ve beş teknik formasyonda tarayın",loading:"Piyasa verileri alınıyor ve göstergeler hesaplanıyor…",analyzing:"Seçilen varlık analiz ediliyor",technical:"Teknik",automatic:"Otomatik",bull:"Yükseliş yönlü teknik görünüm",bear:"Düşüş yönlü teknik görünüm",neutral:"Doğrulanmış sinyal yok",failed:"Analiz kullanılamıyor",noData:"Doğrulanmış piyasa verileri alınamadı.",levels:"Seviye sırasını kontrol edin: ALIŞ için SL < giriş < TP1 < TP2; SATIŞ için SL > giriş > TP1 > TP2.",notRun:"Analiz çalıştırılmadı",binanceLive:"Canlı Binance verileri · Güncelleme ",binanceError:"Binance verileri geçici olarak kullanılamıyor.",unsupported:"Desteklenmeyen zaman aralığı.",invalidSymbol:"Geçersiz kripto sembolü.",insufficient:"Bu varlık ve zaman aralığı için yeterli mum verisi yok.",serverNeeded:"Forex, metal ve hisse analizini etkinleştirmek için server.py dosyasını dağıtın ve sunucu URL'sini ayarlayın.",loadingPrice:"Yükleniyor",saveError:"Bu cihaza kaydedilemedi.",cryptoPairLabel:'Kripto işlem çifti',cryptoPairPlaceholder:'BTC/USDT veya Bitcoin USDT',cryptoPairHint:'Pariteyi veya coin adını girin; Binance üzerinde doğrulanacaktır.'},
+ de:{technicalTitle:"Technische Analyse",technicalDesc:"Die Kryptoanalyse verwendet abgeschlossene Binance-Spot-Kerzen und berechnet Indikatoren für Symbol und Zeitraum.",manualTitle:"Manuelle Analyse",manualDesc:"Einstiegs-, Stop-Loss- und Kurszielwerte manuell eingeben",autoTitle:"Automatische Analyse",autoDesc:"Die ausgewählte Kryptowährung mit Binance-Spot-Daten über fünf Zeitrahmen und fünf technische Muster prüfen",loading:"Marktdaten werden geladen und Indikatoren berechnet…",analyzing:"Ausgewählter Vermögenswert wird analysiert",technical:"Technisch",automatic:"Automatisch",bull:"Technisch bullische Tendenz",bear:"Technisch bärische Tendenz",neutral:"Kein bestätigtes Signal",failed:"Analyse nicht verfügbar",noData:"Keine verlässlichen Marktdaten verfügbar.",levels:"Reihenfolge prüfen: KAUF, SL < Einstieg < TP1 < TP2; VERKAUF, SL > Einstieg > TP1 > TP2.",notRun:"Analyse nicht ausgeführt",binanceLive:"Live-Binance-Daten · Aktualisiert ",binanceError:"Binance-Daten sind vorübergehend nicht verfügbar.",unsupported:"Nicht unterstützter Zeitraum.",invalidSymbol:"Ungültiges Krypto-Symbol.",insufficient:"Nicht genügend Kerzendaten.",serverNeeded:"server.py bereitstellen und Server-URL konfigurieren, um Forex-, Metall- und Aktienanalysen zu aktivieren.",loadingPrice:"Laden",saveError:"Speichern auf diesem Gerät nicht möglich.",cryptoPairLabel:'Kryptowährungspaar',cryptoPairPlaceholder:'BTC/USDT oder Bitcoin USDT',cryptoPairHint:'Geben Sie ein Handelspaar oder einen Coin-Namen ein; die Verfügbarkeit wird bei Binance geprüft.'},
+ es:{technicalTitle:"Análisis técnico",technicalDesc:"El análisis cripto usa velas cerradas de Binance Spot y calcula indicadores para el símbolo y marco temporal seleccionados.",manualTitle:"Análisis manual",manualDesc:"Introduce manualmente la entrada, el stop-loss y los objetivos",autoTitle:"Análisis automático",autoDesc:"Analiza la criptomoneda seleccionada en cinco marcos temporales y cinco patrones técnicos con datos de Binance Spot",loading:"Obteniendo datos y calculando indicadores…",analyzing:"Analizando el activo seleccionado",technical:"Técnico",automatic:"Automático",bull:"Sesgo técnico alcista",bear:"Sesgo técnico bajista",neutral:"No hay señal confirmada",failed:"Análisis no disponible",noData:"No se pudieron obtener datos fiables.",levels:"Comprueba el orden: COMPRA, SL < entrada < TP1 < TP2; VENTA, SL > entrada > TP1 > TP2.",notRun:"Análisis no ejecutado",binanceLive:"Datos de Binance en directo · Actualizado ",binanceError:"Los datos de Binance no están disponibles temporalmente.",unsupported:"Intervalo no compatible.",invalidSymbol:"Símbolo cripto no válido.",insufficient:"Datos de velas insuficientes.",serverNeeded:"Despliega server.py y configura su URL para activar el análisis de forex, metales y acciones.",loadingPrice:"Cargando",saveError:"No se pudo guardar en este dispositivo.",cryptoPairLabel:'Par de criptomonedas',cryptoPairPlaceholder:'BTC/USDT o Bitcoin USDT',cryptoPairHint:'Introduce el par o el nombre de la moneda; se comprobará en Binance.'},
+ pt:{technicalTitle:"Análise técnica",technicalDesc:"A análise cripto usa candles fechados da Binance Spot e calcula indicadores para o símbolo e período selecionados.",manualTitle:"Análise manual",manualDesc:"Insira manualmente entrada, stop-loss e metas",autoTitle:"Análise automática",autoDesc:"Analise a criptomoeda selecionada em cinco períodos e cinco padrões técnicos com dados da Binance Spot",loading:"Buscando dados de mercado e calculando indicadores…",analyzing:"Analisando o ativo selecionado",technical:"Técnica",automatic:"Automática",bull:"Tendência técnica de alta",bear:"Tendência técnica de baixa",neutral:"Nenhum sinal confirmado",failed:"Análise indisponível",noData:"Não foi possível obter dados confiáveis.",levels:"Verifique a ordem: COMPRA, SL < entrada < TP1 < TP2; VENDA, SL > entrada > TP1 > TP2.",notRun:"Análise não executada",binanceLive:"Dados Binance ao vivo · Atualizado ",binanceError:"Dados da Binance temporariamente indisponíveis.",unsupported:"Período não suportado.",invalidSymbol:"Símbolo cripto inválido.",insufficient:"Dados de candles insuficientes.",serverNeeded:"Implante server.py e configure a URL para ativar análises de forex, metais e ações.",loadingPrice:"Carregando",saveError:"Não foi possível salvar neste dispositivo.",cryptoPairLabel:'Par de criptomoedas',cryptoPairPlaceholder:'BTC/USDT ou Bitcoin USDT',cryptoPairHint:'Insira o par ou o nome da moeda; a disponibilidade será verificada na Binance.'},
+ it:{technicalTitle:"Analisi tecnica",technicalDesc:"L’analisi crypto usa candele Binance Spot chiuse e calcola gli indicatori per simbolo e intervallo selezionati.",manualTitle:"Analisi manuale",manualDesc:"Inserisci manualmente ingresso, stop loss e obiettivi",autoTitle:"Analisi automatica",autoDesc:"Analizza la criptovaluta selezionata su cinque intervalli e cinque configurazioni tecniche con dati Binance Spot",loading:"Recupero dei dati e calcolo degli indicatori…",analyzing:"Analisi dell'asset selezionato",technical:"Tecnica",automatic:"Automatica",bull:"Scenario tecnico rialzista",bear:"Scenario tecnico ribassista",neutral:"Nessun segnale confermato",failed:"Analisi non disponibile",noData:"Impossibile recuperare dati affidabili.",levels:"Controlla l'ordine: ACQUISTO, SL < ingresso < TP1 < TP2; VENDITA, SL > ingresso > TP1 > TP2.",notRun:"Analisi non avviata",binanceLive:"Dati Binance in tempo reale · Aggiornato ",binanceError:"Dati Binance temporaneamente non disponibili.",unsupported:"Intervallo non supportato.",invalidSymbol:"Simbolo crypto non valido.",insufficient:"Dati candlestick insufficienti.",serverNeeded:"Distribuisci server.py e configura l'URL per abilitare l'analisi di forex, metalli e azioni.",loadingPrice:"Caricamento",saveError:"Impossibile salvare su questo dispositivo.",cryptoPairLabel:'Coppia crypto',cryptoPairPlaceholder:'BTC/USDT o Bitcoin USDT',cryptoPairHint:'Inserisci la coppia o il nome della criptovaluta; verrà verificata su Binance.'},
+ ru:{technicalTitle:"Технический анализ",technicalDesc:"Криптоанализ использует закрытые свечи Binance Spot и рассчитывает индикаторы для выбранного символа и таймфрейма.",manualTitle:"Ручной анализ",manualDesc:"Введите уровни входа, стоп-лосса и целей вручную",autoTitle:"Автоматический анализ",autoDesc:"Анализ выбранной криптовалюты по пяти таймфреймам и пяти техническим моделям на данных Binance Spot",loading:"Получение рыночных данных и расчёт индикаторов…",analyzing:"Анализ выбранного актива",technical:"Технический",automatic:"Автоматический",bull:"Технический восходящий уклон",bear:"Технический нисходящий уклон",neutral:"Нет подтверждённого сигнала",failed:"Анализ недоступен",noData:"Не удалось получить достоверные данные.",levels:"Проверьте порядок: ПОКУПКА, SL < вход < TP1 < TP2; ПРОДАЖА, SL > вход > TP1 > TP2.",notRun:"Анализ не запускался",binanceLive:"Данные Binance · Обновлено ",binanceError:"Данные Binance временно недоступны.",unsupported:"Неподдерживаемый интервал.",invalidSymbol:"Недопустимый криптосимвол.",insufficient:"Недостаточно свечных данных.",serverNeeded:"Разверните server.py и настройте URL сервера для анализа Forex, металлов и акций.",loadingPrice:"Загрузка",saveError:"Не удалось сохранить настройки на устройстве.",cryptoPairLabel:'Криптовалютная пара',cryptoPairPlaceholder:'BTC/USDT или Bitcoin USDT',cryptoPairHint:'Введите пару или название монеты; доступность будет проверена на Binance.'},
+ zh:{technicalTitle:"技术分析",technicalDesc:"加密货币分析使用已收盘的 Binance Spot K 线，并根据所选交易对和周期计算指标。",manualTitle:"手动分析",manualDesc:"手动输入入场价、止损位和目标位",autoTitle:"自动分析",autoDesc:"使用 Binance Spot 数据，从五个时间周期和五种技术形态分析所选加密货币",loading:"正在获取市场数据并计算指标…",analyzing:"正在分析所选资产",technical:"技术",automatic:"自动",bull:"技术面看涨",bear:"技术面看跌",neutral:"没有已确认的信号",failed:"分析暂不可用",noData:"无法获取可靠的市场数据。",levels:"检查价位顺序：买入时 SL < 入场价 < TP1 < TP2；卖出时 SL > 入场价 > TP1 > TP2。",notRun:"尚未运行分析",binanceLive:"Binance 实时数据 · 更新时间 ",binanceError:"Binance 数据暂时不可用。",unsupported:"不支持的时间周期。",invalidSymbol:"加密货币代码无效。",insufficient:"该资产和周期的 K 线数据不足。",serverNeeded:"部署 server.py 并配置服务器地址，以启用外汇、贵金属和股票分析。",loadingPrice:"加载中",saveError:"无法保存到此设备。",cryptoPairLabel:'加密货币交易对',cryptoPairPlaceholder:'BTC/USDT 或 Bitcoin USDT',cryptoPairHint:'输入交易对或币种名称；系统会在 Binance 可用交易对中验证。'},
+ ja:{technicalTitle:"テクニカル分析",technicalDesc:"暗号資産分析では確定済みのBinance Spotローソク足を使用し、選択した銘柄と時間足で指標を計算します。",manualTitle:"手動分析",manualDesc:"エントリー、損切り、目標価格を手動で入力",autoTitle:"自動分析",autoDesc:"Binance Spotのデータを使用し、選択した暗号資産を5つの時間足と5つのテクニカルパターンで分析",loading:"市場データを取得し、指標を計算中…",analyzing:"選択した資産を分析中",technical:"テクニカル",automatic:"自動",bull:"テクニカル上昇傾向",bear:"テクニカル下降傾向",neutral:"確定したシグナルはありません",failed:"分析を利用できません",noData:"信頼できる市場データを取得できませんでした。",levels:"順序を確認してください：買いは SL < エントリー < TP1 < TP2、売りは SL > エントリー > TP1 > TP2。",notRun:"分析は未実行です",binanceLive:"Binance ライブデータ · 更新 ",binanceError:"Binance データは一時的に利用できません。",unsupported:"未対応の時間足です。",invalidSymbol:"無効な暗号資産シンボルです。",insufficient:"ローソク足データが不足しています。",serverNeeded:"Forex、貴金属、株式の分析を有効にするには server.py をデプロイし、サーバーURLを設定してください。",loadingPrice:"読み込み中",saveError:"この端末に保存できませんでした。",cryptoPairLabel:'暗号資産ペア',cryptoPairPlaceholder:'BTC/USDT または Bitcoin USDT',cryptoPairHint:'ペアまたはコイン名を入力してください。Binanceの利用可能なペアで確認します。'},
+ ko:{technicalTitle:"기술적 분석",technicalDesc:"암호화폐 분석은 완료된 Binance Spot 캔들을 사용하며 선택한 심볼과 시간 간격으로 지표를 계산합니다.",manualTitle:"수동 분석",manualDesc:"진입가, 손절가 및 목표가를 직접 입력",autoTitle:"자동 분석",autoDesc:"Binance Spot 데이터를 사용해 선택한 암호화폐를 5개 시간대와 5가지 기술 패턴으로 분석",loading:"시장 데이터를 가져오고 지표를 계산하는 중…",analyzing:"선택한 자산 분석 중",technical:"기술",automatic:"자동",bull:"기술적 상승 전망",bear:"기술적 하락 전망",neutral:"확인된 신호 없음",failed:"분석을 사용할 수 없음",noData:"신뢰할 수 있는 시장 데이터를 가져오지 못했습니다.",levels:"순서를 확인하세요: 매수는 SL < 진입 < TP1 < TP2, 매도는 SL > 진입 > TP1 > TP2입니다.",notRun:"분석이 실행되지 않음",binanceLive:"Binance 실시간 데이터 · 업데이트 ",binanceError:"Binance 데이터를 일시적으로 사용할 수 없습니다.",unsupported:"지원하지 않는 시간 간격입니다.",invalidSymbol:"잘못된 암호화폐 심볼입니다.",insufficient:"캔들 데이터가 부족합니다.",serverNeeded:"Forex, 금속 및 주식 분석을 활성화하려면 server.py를 배포하고 서버 URL을 설정하세요.",loadingPrice:"불러오는 중",saveError:"이 기기에 저장하지 못했습니다.",cryptoPairLabel:'암호화폐 거래쌍',cryptoPairPlaceholder:'BTC/USDT 또는 Bitcoin USDT',cryptoPairHint:'거래쌍 또는 코인 이름을 입력하면 Binance 지원 여부를 확인합니다.'},
+ hi:{technicalTitle:"तकनीकी विश्लेषण",technicalDesc:"क्रिप्टो विश्लेषण पूर्ण Binance Spot कैंडल का उपयोग करता है और चुने गए प्रतीक व समयावधि के लिए संकेतक गणना करता है।",manualTitle:"मैन्युअल विश्लेषण",manualDesc:"एंट्री, स्टॉप-लॉस और लक्ष्य स्तर स्वयं दर्ज करें",autoTitle:"स्वचालित विश्लेषण",autoDesc:"Binance Spot डेटा के साथ चुनी गई क्रिप्टोकरेंसी को पाँच टाइमफ्रेम और पाँच तकनीकी पैटर्न में जाँचें",loading:"बाज़ार डेटा प्राप्त हो रहा है और संकेतक गणना हो रही है…",analyzing:"चुनी गई संपत्ति का विश्लेषण हो रहा है",technical:"तकनीकी",automatic:"स्वचालित",bull:"तेज़ी का तकनीकी रुझान",bear:"मंदी का तकनीकी रुझान",neutral:"कोई पुष्ट संकेत नहीं",failed:"विश्लेषण उपलब्ध नहीं",noData:"विश्वसनीय बाज़ार डेटा प्राप्त नहीं हुआ।",levels:"क्रम जाँचें: BUY में SL < प्रवेश < TP1 < TP2; SELL में SL > प्रवेश > TP1 > TP2।",notRun:"विश्लेषण नहीं चलाया गया",binanceLive:"लाइव Binance डेटा · अपडेट ",binanceError:"Binance डेटा अस्थायी रूप से उपलब्ध नहीं है।",unsupported:"समर्थित समयावधि नहीं है।",invalidSymbol:"अमान्य क्रिप्टो प्रतीक।",insufficient:"पर्याप्त कैंडल डेटा नहीं है।",serverNeeded:"Forex, धातु और शेयर विश्लेषण सक्षम करने के लिए server.py तैनात करें और सर्वर URL सेट करें।",loadingPrice:"लोड हो रहा है",saveError:"इस डिवाइस पर सेटिंग सहेजी नहीं जा सकीं।",cryptoPairLabel:'क्रिप्टो ट्रेडिंग पेयर',cryptoPairPlaceholder:'BTC/USDT या Bitcoin USDT',cryptoPairHint:'पेयर या कॉइन का नाम दर्ज करें; Binance पर उपलब्धता जाँची जाएगी।'},
+ id:{technicalTitle:"Analisis teknikal",technicalDesc:"Analisis kripto menggunakan candle Binance Spot yang telah selesai dan menghitung indikator untuk simbol serta interval terpilih.",manualTitle:"Analisis manual",manualDesc:"Masukkan level masuk, stop-loss, dan target secara manual",autoTitle:"Analisis otomatis",autoDesc:"Analisis kripto yang dipilih pada lima kerangka waktu dan lima pola teknikal menggunakan data Binance Spot",loading:"Mengambil data pasar dan menghitung indikator…",analyzing:"Menganalisis aset yang dipilih",technical:"Teknis",automatic:"Otomatis",bull:"Bias teknikal bullish",bear:"Bias teknikal bearish",neutral:"Tidak ada sinyal terkonfirmasi",failed:"Analisis tidak tersedia",noData:"Tidak dapat mengambil data pasar yang tepercaya.",levels:"Periksa urutan: BELI, SL < masuk < TP1 < TP2; JUAL, SL > masuk > TP1 > TP2.",notRun:"Analisis belum dijalankan",binanceLive:"Data Binance langsung · Diperbarui ",binanceError:"Data Binance sementara tidak tersedia.",unsupported:"Kerangka waktu tidak didukung.",invalidSymbol:"Simbol kripto tidak valid.",insufficient:"Data candle tidak mencukupi.",serverNeeded:"Deploy server.py dan atur URL server untuk mengaktifkan analisis forex, logam, dan saham.",loadingPrice:"Memuat",saveError:"Tidak dapat menyimpan di perangkat ini.",cryptoPairLabel:'Pasangan kripto',cryptoPairPlaceholder:'BTC/USDT atau Bitcoin USDT',cryptoPairHint:'Masukkan pasangan atau nama koin; ketersediaannya akan diperiksa di Binance.'},
+ nl:{technicalTitle:"Technische analyse",technicalDesc:"Cryptoanalyse gebruikt afgesloten Binance Spot-kaarsen en berekent indicatoren voor het geselecteerde symbool en tijdsbestek.",manualTitle:"Handmatige analyse",manualDesc:"Voer instap-, stop-loss- en koersdoelniveaus handmatig in",autoTitle:"Automatische analyse",autoDesc:"Analyseer de geselecteerde crypto op vijf tijdsbestekken en vijf technische patronen met Binance Spot-gegevens",loading:"Marktgegevens ophalen en indicatoren berekenen…",analyzing:"Geselecteerd activum analyseren",technical:"Technisch",automatic:"Automatisch",bull:"Technisch bullish beeld",bear:"Technisch bearish beeld",neutral:"Geen bevestigd signaal",failed:"Analyse niet beschikbaar",noData:"Betrouwbare marktgegevens konden niet worden opgehaald.",levels:"Controleer de volgorde: KOOP, SL < instap < TP1 < TP2; VERKOOP, SL > instap > TP1 > TP2.",notRun:"Analyse niet uitgevoerd",binanceLive:"Live Binance-gegevens · Bijgewerkt ",binanceError:"Binance-gegevens zijn tijdelijk niet beschikbaar.",unsupported:"Niet-ondersteund tijdsbestek.",invalidSymbol:"Ongeldig cryptosymbool.",insufficient:"Onvoldoende candlegegevens.",serverNeeded:"Implementeer server.py en stel de server-URL in om forex-, metaal- en aandelenanalyse in te schakelen.",loadingPrice:"Laden",saveError:"Opslaan op dit apparaat is mislukt.",cryptoPairLabel:'Crypto-handels paar',cryptoPairPlaceholder:'BTC/USDT of Bitcoin USDT',cryptoPairHint:'Voer een paar of muntnaam in; de beschikbaarheid wordt gecontroleerd bij Binance.'}
 };
 const analysisDecisionI18n={
  ar:{buyAction:"شراء",sellAction:"بيع",waitAction:"انتظار",neutralAction:"انتظار",bullBias:"اتجاه السوق: صاعد",bearBias:"اتجاه السوق: هابط",neutralBias:"الاتجاه غير واضح",waitLevelsNote:"السعر الحالي مرجعي؛ مستويات الشراء والبيع احتمالات فنية وليست توصية دخول مؤكدة.",buyReason:"اكتملت شروط الشراء وفق المؤشرات الفنية المستخدمة. راجع مستويات الدخول ووقف الخسارة قبل اتخاذ القرار.",sellReason:"اكتملت شروط البيع وفق المؤشرات الفنية المستخدمة. راجع مستويات الدخول ووقف الخسارة قبل اتخاذ القرار.",bullWait:"الاتجاه يميل للصعود، لكن شروط الدخول للشراء غير مكتملة حالياً. الأفضل الانتظار.",bearWait:"الاتجاه يميل للهبوط، لكن شروط الدخول للبيع غير مكتملة حالياً. الأفضل الانتظار.",neutralWait:"المؤشرات غير متوافقة على اتجاه واضح؛ لا توجد فرصة دخول مؤكدة حالياً. الأفضل الانتظار.",manualPlan:"خطة يدوية حسب المستويات التي أدخلتها؛ هذه ليست إشارة آلية."},
@@ -5497,8 +5600,26 @@ const analysisDecisionI18n={
 };
 function adt(key){const words=analysisDecisionI18n[language]||analysisDecisionI18n.en;return words[key]||analysisDecisionI18n.en[key]||key;}
 
+const cryptoPairValidationI18n={
+ar:{cryptoPairRequired:'أدخل زوج العملة الرقمية أولاً.',cryptoPairQuoteUnsupported:'حالياً ندعم أزواج USDT فقط في هذا القسم.',cryptoPairAmbiguous:'لم أتمكن من تحديد زوج واحد بشكل آمن. اكتب الرمز الكامل مثل BTC/USDT.',cryptoPairUnsupported:'هذا الزوج غير موجود ضمن أزواج Binance Spot USDT المتاحة حالياً.'},
+en:{cryptoPairRequired:'Enter a crypto trading pair first.',cryptoPairQuoteUnsupported:'Only USDT pairs are currently supported in this section.',cryptoPairAmbiguous:'I could not identify one unambiguous pair. Enter the full symbol, such as BTC/USDT.',cryptoPairUnsupported:'This pair is not among the currently available Binance Spot USDT pairs.'},
+fr:{cryptoPairRequired:'Saisissez d’abord une paire crypto.',cryptoPairQuoteUnsupported:'Seules les paires USDT sont prises en charge ici.',cryptoPairAmbiguous:'Impossible d’identifier une seule paire sans ambiguïté. Saisissez BTC/USDT.',cryptoPairUnsupported:'Cette paire ne figure pas parmi les paires Binance Spot USDT disponibles.'},
+tr:{cryptoPairRequired:'Önce bir kripto işlem çifti girin.',cryptoPairQuoteUnsupported:'Bu bölümde şu anda yalnızca USDT çiftleri desteklenir.',cryptoPairAmbiguous:'Tek ve kesin bir çift belirlenemedi. BTC/USDT gibi tam sembolü girin.',cryptoPairUnsupported:'Bu çift şu anda kullanılabilir Binance Spot USDT çiftleri arasında değil.'},
+de:{cryptoPairRequired:'Geben Sie zuerst ein Kryptopaar ein.',cryptoPairQuoteUnsupported:'In diesem Bereich werden derzeit nur USDT-Paare unterstützt.',cryptoPairAmbiguous:'Es konnte kein eindeutiges Paar erkannt werden. Geben Sie z. B. BTC/USDT vollständig ein.',cryptoPairUnsupported:'Dieses Paar ist derzeit nicht unter den verfügbaren Binance-Spot-USDT-Paaren.'},
+es:{cryptoPairRequired:'Introduce primero un par cripto.',cryptoPairQuoteUnsupported:'En esta sección solo se admiten pares USDT.',cryptoPairAmbiguous:'No se pudo identificar un único par. Introduce el símbolo completo, como BTC/USDT.',cryptoPairUnsupported:'Este par no está entre los pares Binance Spot USDT disponibles.'},
+pt:{cryptoPairRequired:'Insira primeiro um par de criptomoedas.',cryptoPairQuoteUnsupported:'Esta seção aceita atualmente apenas pares USDT.',cryptoPairAmbiguous:'Não foi possível identificar um único par. Insira o símbolo completo, como BTC/USDT.',cryptoPairUnsupported:'Este par não está entre os pares Binance Spot USDT disponíveis.'},
+it:{cryptoPairRequired:'Inserisci prima una coppia crypto.',cryptoPairQuoteUnsupported:'Questa sezione supporta attualmente solo coppie USDT.',cryptoPairAmbiguous:'Non è stato possibile identificare una coppia univoca. Inserisci il simbolo completo, ad esempio BTC/USDT.',cryptoPairUnsupported:'Questa coppia non è tra quelle Binance Spot USDT attualmente disponibili.'},
+ru:{cryptoPairRequired:'Сначала введите криптовалютную пару.',cryptoPairQuoteUnsupported:'В этом разделе пока поддерживаются только пары USDT.',cryptoPairAmbiguous:'Не удалось однозначно определить пару. Введите полный символ, например BTC/USDT.',cryptoPairUnsupported:'Этой пары нет среди доступных сейчас пар Binance Spot USDT.'},
+zh:{cryptoPairRequired:'请先输入加密货币交易对。',cryptoPairQuoteUnsupported:'此部分目前仅支持 USDT 交易对。',cryptoPairAmbiguous:'无法唯一确定交易对。请输入完整符号，例如 BTC/USDT。',cryptoPairUnsupported:'该交易对不在当前可用的 Binance Spot USDT 交易对中。'},
+ja:{cryptoPairRequired:'暗号資産ペアを入力してください。',cryptoPairQuoteUnsupported:'このセクションでは現在USDTペアのみ対応しています。',cryptoPairAmbiguous:'ペアを一意に特定できません。BTC/USDTのように完全なシンボルを入力してください。',cryptoPairUnsupported:'このペアは現在利用可能なBinance Spot USDTペアにありません。'},
+ko:{cryptoPairRequired:'암호화폐 거래쌍을 먼저 입력하세요.',cryptoPairQuoteUnsupported:'이 섹션은 현재 USDT 거래쌍만 지원합니다.',cryptoPairAmbiguous:'거래쌍을 하나로 특정할 수 없습니다. BTC/USDT처럼 전체 심볼을 입력하세요.',cryptoPairUnsupported:'이 거래쌍은 현재 사용 가능한 Binance Spot USDT 목록에 없습니다.'},
+hi:{cryptoPairRequired:'पहले क्रिप्टो ट्रेडिंग पेयर दर्ज करें।',cryptoPairQuoteUnsupported:'इस अनुभाग में अभी केवल USDT पेयर समर्थित हैं।',cryptoPairAmbiguous:'एक निश्चित पेयर की पहचान नहीं हो सकी। BTC/USDT जैसा पूरा सिंबल दर्ज करें।',cryptoPairUnsupported:'यह पेयर उपलब्ध Binance Spot USDT पेयर में नहीं है।'},
+id:{cryptoPairRequired:'Masukkan pasangan kripto terlebih dahulu.',cryptoPairQuoteUnsupported:'Bagian ini saat ini hanya mendukung pasangan USDT.',cryptoPairAmbiguous:'Satu pasangan yang pasti tidak dapat dikenali. Masukkan simbol lengkap seperti BTC/USDT.',cryptoPairUnsupported:'Pasangan ini tidak tersedia dalam daftar Binance Spot USDT saat ini.'},
+nl:{cryptoPairRequired:'Voer eerst een crypto-handels paar in.',cryptoPairQuoteUnsupported:'Deze sectie ondersteunt momenteel alleen USDT-paren.',cryptoPairAmbiguous:'Er kon geen eenduidig paar worden bepaald. Voer het volledige symbool in, zoals BTC/USDT.',cryptoPairUnsupported:'Dit paar staat niet tussen de momenteel beschikbare Binance Spot USDT-paren.'},
+};
 function at(key){const words=analysisI18n[language]||analysisI18n.en;return words[key]||analysisI18n.en[key]||key;}
-function translateAnalysisCards(){document.querySelectorAll("[data-analysis-i18n]").forEach(el=>{el.textContent=at(el.dataset.analysisI18n);});}
+function cryptoPairMessage(key){const words=cryptoPairValidationI18n[language]||cryptoPairValidationI18n.en;return words[key]||cryptoPairValidationI18n.en[key]||key;}
+function translateAnalysisCards(){document.querySelectorAll("[data-analysis-i18n]").forEach(el=>{el.textContent=at(el.dataset.analysisI18n);});document.querySelectorAll("[data-analysis-placeholder]").forEach(el=>{el.placeholder=at(el.dataset.analysisPlaceholder);});}
 
 function translateInterface(){
   translateAnalysisCards();
@@ -5569,13 +5690,38 @@ function nexfxNormalizeTime(value){
   return digits.length>2?digits.slice(0,2)+":"+digits.slice(2):digits;
 }
 function nexfxParseManualDate(value){
-  const v=nexfxLatin(value).trim();
-  const m=v.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
-  if(!m)return null;
-  const [y,mo,d,hh,mm]=m.slice(1).map(Number);
+  // Accept Arabic/Persian/Latin digits, flexible date separators and either date/time order.
+  const raw=String(value||"").trim();
+  const v=nexfxLatin(raw).replace(/[،,]/g," ").replace(/[Tt]/g," ").replace(/\s+/g," ").trim();
+  const timeMatch=v.match(/(\d{1,2})\s*:\s*(\d{2})(?:\s*:\s*\d{2})?/);
+  if(!timeMatch)return null;
+  // Remove the time first so formats such as 8:38.2026/12/05 are parsed correctly.
+  const dateText=(v.slice(0,timeMatch.index)+" "+v.slice(timeMatch.index+timeMatch[0].length)).trim();
+  const dateMatch=dateText.match(/(\d{1,4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,4})/);
+  if(!dateMatch)return null;
+  let a=Number(dateMatch[1]),b=Number(dateMatch[2]),c=Number(dateMatch[3]);
+  let y,mo,d;
+  if(dateMatch[1].length===4){y=a;mo=b;d=c;}
+  else if(dateMatch[3].length===4){d=a;mo=b;y=c;}
+  else return null;
   const date=new Date(Date.UTC(y,mo-1,d));
-  if(date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d||hh>23||mm>59)return null;
-  return {date,time:`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`};
+  if(date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d)return null;
+  const markerText=v.toLowerCase();
+  const hasAM=/(?:\b am\b|\ba\.m\.?\b|صباح(?:اً|ا)?|(?:^|\s)ص(?:$|\s))/i.test(markerText);
+  const hasPM=/(?:\b pm\b|\bp\.m\.?\b|مساء(?:ً|ا)?|(?:^|\s)م(?:$|\s))/i.test(markerText);
+  if(hasAM&&hasPM)return null;
+  let hh=Number(timeMatch[1]),mm=Number(timeMatch[2]);
+  if(mm>59||hh>23)return null;
+  let ambiguous=false;
+  if(hasAM||hasPM){
+    if(hh<1||hh>12)return null;
+    if(hasPM)hh=hh===12?12:hh+12;
+    else hh=hh===12?0:hh;
+  }else if(hh>=1&&hh<=12){
+    // A 1-12 hour without AM/PM is accepted as text, but its period is unknown.
+    ambiguous=true;
+  }
+  return {date,time:`${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`,ambiguous};
 }
 function nexfxDateTimeIsFuture(date,time){
   if(!(date instanceof Date)||!Number.isFinite(date.getTime()))return true;
@@ -5641,30 +5787,33 @@ function nexfxToggleCalendar(force){
   }
 }
 function nexfxInitSignalDatePicker(){
-  const trigger=$("signalCalendarTrigger");if(!trigger)return;
-  const calendarPopup=$("signalCalendarPopup");
-  // Keep the popup as a direct child of body so fixed centering is relative to the real viewport,
-  // not to a transformed/overflowing form or dashboard container.
-  if(calendarPopup && calendarPopup.parentElement!==document.body) document.body.appendChild(calendarPopup);
-  $("signalIssuedAtDisplay").placeholder="YYYY-MM-DD HH:MM";
-  if(!trigger.dataset.ready){
-    trigger.dataset.ready="1";
-    $("signalIssuedAtDisplay").addEventListener("click",()=>nexfxToggleCalendar(true));
-    trigger.addEventListener("click",()=>nexfxToggleCalendar());
-    $("signalCalendarPrev").addEventListener("click",()=>{nexfxCalendarView.setUTCMonth(nexfxCalendarView.getUTCMonth()-1);nexfxRenderCalendar()});
-    $("signalCalendarNext").addEventListener("click",()=>{const next=new Date(Date.UTC(nexfxCalendarView.getUTCFullYear(),nexfxCalendarView.getUTCMonth()+1,1));const now=nexfxIstanbulParts();const currentMonth=new Date(Date.UTC(now.year,now.month-1,1));if(next<=currentMonth){nexfxCalendarView=next;nexfxRenderCalendar()}});
-    $("signalCalendarSymbols").addEventListener("click",e=>{const button=e.target.closest("[data-calendar-symbol]");if(!button)return;const field=$("signalIssuedAtDisplay"),symbol=button.dataset.calendarSymbol;const start=field.selectionStart??field.value.length,end=field.selectionEnd??field.value.length;field.value=field.value.slice(0,start)+symbol+field.value.slice(end);const caret=start+symbol.length;field.focus();field.setSelectionRange(caret,caret);field.dispatchEvent(new Event("input",{bubbles:true}));});
-    $("signalCalendarTime").addEventListener("input",e=>{const v=nexfxNormalizeTime(e.target.value);e.target.value=v;if(v.length===5&&Number(v.slice(0,2))<=23&&Number(v.slice(3))<=59)nexfxUpdateIssuedValue()});
-    $("signalCalendarTime").addEventListener("change",e=>{const v=nexfxNormalizeTime(e.target.value);let valid=v.length===5&&Number(v.slice(0,2))<=23&&Number(v.slice(3))<=59;if(valid&&nexfxSelectedDate&&nexfxDateTimeIsFuture(nexfxSelectedDate,v)){valid=false;alert(nexfxFutureDateMessage())}e.target.value=valid?v:"12:00";nexfxUpdateIssuedValue()});
-    $("signalIssuedAtDisplay").addEventListener("input",e=>{e.target.value=nexfxLatin(e.target.value).replace(/[^0-9\- :.,!?/]/g,"").slice(0,24)});
-    $("signalIssuedAtDisplay").addEventListener("change",e=>{const parsed=nexfxParseManualDate(e.target.value);if(!parsed){e.target.setCustomValidity("Use YYYY-MM-DD HH:MM");e.target.reportValidity();return}if(nexfxDateTimeIsFuture(parsed.date,parsed.time)){e.target.setCustomValidity(nexfxFutureDateMessage());e.target.reportValidity();return}e.target.setCustomValidity("");nexfxSelectedDate=parsed.date;$("signalCalendarTime").value=parsed.time;nexfxCalendarView=new Date(Date.UTC(parsed.date.getUTCFullYear(),parsed.date.getUTCMonth(),1));nexfxUpdateIssuedValue();nexfxRenderCalendar()});
-    $("signalCalendarApply").addEventListener("click",()=>{if(!nexfxSelectedDate)return;const time=nexfxNormalizeTime($("signalCalendarTime").value)||"12:00";if(nexfxDateTimeIsFuture(nexfxSelectedDate,time)){alert(nexfxFutureDateMessage());return}$("signalIssuedAtDisplay").setCustomValidity("");nexfxUpdateIssuedValue();nexfxToggleCalendar(false)});
-    document.addEventListener("click",e=>{if(!e.target.closest("#signalDatePicker")&&!e.target.closest("#signalCalendarPopup"))nexfxToggleCalendar(false)});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")nexfxToggleCalendar(false)});
-  }
+  const display=$("signalIssuedAtDisplay"),hidden=$("signalIssuedAt");
+  if(!display||!hidden)return;
+  display.placeholder="YYYY-MM-DD HH:MM";
+  display.removeAttribute("aria-haspopup");
+  display.setAttribute("autocomplete","off");
+  if(display.dataset.manualOnlyReady)return;
+  display.dataset.manualOnlyReady="1";
+  display.addEventListener("input",e=>{
+    // Keep AM/PM and Arabic صباحاً/مساءً markers instead of stripping them.
+    e.target.value=e.target.value.replace(/[٠-٩۰-۹]/g,ch=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(ch)%10)).slice(0,64);
+    hidden.value="";
+    e.target.setCustomValidity("");
+  });
+  display.addEventListener("change",e=>{
+    const parsed=nexfxParseManualDate(e.target.value);
+    if(!parsed){hidden.value="";e.target.setCustomValidity("Use a valid date and time, e.g. YYYY/MM/DD HH:MM");e.target.reportValidity();return;}
+    if(parsed.ambiguous){hidden.value="";e.target.setCustomValidity("");return;}
+    if(nexfxDateTimeIsFuture(parsed.date,parsed.time)){hidden.value="";e.target.setCustomValidity(nexfxFutureDateMessage());e.target.reportValidity();return;}
+    e.target.setCustomValidity("");
+    const [y,m,d]=nexfxDateParts(parsed.date),[hh,mm]=parsed.time.split(":").map(Number);
+    const stamp=nexfxIstanbulTimestamp(Number(y),Number(m),Number(d),hh,mm);
+    if(!Number.isFinite(stamp)){hidden.value="";return;}
+    hidden.value=String(stamp);
+    e.target.value=`${y}-${m}-${d} ${parsed.time}`;
+  });
   const label=document.querySelector('[data-signal-issued-label]');
   if(label)label.textContent=({ar:"وقت صدور التوصية",en:"Signal issue date and time",tr:"Sinyal yayınlanma tarihi ve saati",fr:"Date et heure du signal",de:"Datum und Uhrzeit des Signals",es:"Fecha y hora de la señal",pt:"Data e hora do sinal",it:"Data e ora del segnale",ru:"Дата и время сигнала",zh:"信号发布时间",ja:"シグナル発行日時",ko:"신호 발행 날짜 및 시간",hi:"सिग्नल जारी करने की तिथि और समय",id:"Tanggal dan waktu sinyal",nl:"Signaaldatum en -tijd"}[language]||"Signal issue date and time");
-  nexfxRenderCalendar();
 }
 
 function setLanguage(lang){
@@ -5681,6 +5830,7 @@ function setLanguage(lang){
   // Re-render the analysis output using the newly selected language.
   // This covers the empty state and previously saved analysis results.
   displaySavedAnalysis();
+  renderTradeApproval();
   saveState();
   renderChart();
 }
@@ -6370,7 +6520,7 @@ function renderAutomaticVisual(data){
   }
 }
 function displaySavedAnalysis(){
-  if(lastAnalysis && lastAnalysis.pair!==selected[0])lastAnalysis=null;
+  if(lastAnalysis && lastAnalysis.mode==="technical" && lastAnalysis.pair!==selected[0])lastAnalysis=null;
   syncAnalysisResultMode(lastAnalysis?.mode||$("analysisMode").value);
   if(!lastAnalysis){
     renderAutomaticVisual(null);
@@ -6408,8 +6558,8 @@ function displaySavedAnalysis(){
   const savedLevels=lastAnalysis.levels||{};
   $("outSupport").textContent=savedLevels.support==null?"—":formatMarketPrice(savedLevels.support);
   $("outResistance").textContent=savedLevels.resistance==null?"—":formatMarketPrice(savedLevels.resistance);
-  $("outResultTimeframe").textContent=$("timeframe").selectedOptions[0]?.textContent||lastAnalysis.timeframe||"—";
-  $("outResultUpdated").textContent=lastAnalysis.asOf?nexfxFormatIstanbulDateTime(lastAnalysis.asOf):"—";
+  $("outResultTimeframe").textContent=lastAnalysis.mode==="manual"?(lastAnalysis.timeframe||"—"):( $("timeframe").selectedOptions[0]?.textContent||lastAnalysis.timeframe||"—");
+  $("outResultUpdated").textContent=(lastAnalysis.asOf||lastAnalysis.issuedAt)?nexfxFormatIstanbulDateTime(lastAnalysis.asOf||lastAnalysis.issuedAt):"—";
   $("outResultSource").textContent=lastAnalysis.source||"—";
   renderAutomaticVisual(lastAnalysis);
 }
@@ -6420,12 +6570,34 @@ function parseManualPrice(raw){
   value=value
     .replace(/[٠-٩]/g,ch=>String("٠١٢٣٤٥٦٧٨٩".indexOf(ch)))
     .replace(/[۰-۹]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(ch)))
-    .replace(/٫/g,".")
-    .replace(/[٬\s]/g,"");
-  // Accept a comma as a decimal separator when no dot is present.
-  if(value.includes(",")&&!value.includes("."))value=value.replace(",",".");
-  else value=value.replace(/,/g,"");
-  return Number(value);
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"")
+    .replace(/[\s\u00a0\u202f']/g,"")
+    .replace(/[٫]/g,".")
+    .replace(/[٬]/g,",");
+  // Accept either decimal convention: 43,755.91 or 43.755,91.
+  const dot=value.lastIndexOf("."),comma=value.lastIndexOf(",");
+  if(dot>=0&&comma>=0){
+    if(comma>dot)value=value.replace(/\./g,"").replace(",",".").replace(/,/g,"");
+    else value=value.replace(/,/g,"");
+  }else if(comma>=0){
+    const pieces=value.split(",");
+    if(pieces.length===2&&/^\d{1,2}$/.test(pieces[1]))value=pieces[0]+"."+pieces[1];
+    else value=value.replace(/,/g,"");
+  }else if(dot>=0){
+    const pieces=value.split(".");
+    if(pieces.length>2){
+      const decimal=pieces.pop();
+      if(decimal.length<=2)value=pieces.join("")+"."+decimal;
+      else value=pieces.join("")+decimal;
+    }else if(pieces.length===2 && /^\d{1,3}$/.test(pieces[0]) && /^\d{3}$/.test(pieces[1]) && Number(pieces[0])>=1){
+      // Accept European-style thousands grouping such as 43.900 as 43900.
+      // A leading zero remains a decimal fraction (for example 0.125).
+      value=pieces.join("");
+    }
+  }
+  if(!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))return NaN;
+  const parsed=Number(value);
+  return Number.isFinite(parsed)&&parsed>0?parsed:NaN;
 }
 
 async function fetchManualSignalHistory(symbol,issuedAt){
@@ -6520,18 +6692,40 @@ async function runAnalysis(){
   if(!valid){
     alert(at("levels"));return;
   }
+  const timeframe=$("manualSignalTimeframe")?.value||"";
+  if(!timeframe){
+    $("manualSignalTimeframe")?.reportValidity();
+    return;
+  }
   const issuedAtValue=$("signalIssuedAt").value;
   const issuedAt=issuedAtValue?Number(issuedAtValue):NaN;
   if(!Number.isFinite(issuedAt)||issuedAt<=0||issuedAt>Date.now()+60000){
-    $("signalIssuedAt").focus();
-    alert(reportText("future"));
+    const typedDate=$("signalIssuedAtDisplay").value;
+    const parsedDate=nexfxParseManualDate(typedDate);
+    $("signalIssuedAtDisplay").focus();
+    if(parsedDate&&parsedDate.ambiguous){
+      alert(({ar:"تم قبول التاريخ والوقت، لكن يلزم تحديد صباحاً أو مساءً (AM/PM) لأن الساعة وحدها لا تحدد الفترة بدقة.",en:"The date and time are accepted, but please specify AM or PM because the hour alone is ambiguous.",tr:"Tarih ve saat kabul edildi; ancak saat tek başına belirsiz olduğundan AM veya PM belirtin."}[language]||"The date and time are accepted, but please specify AM or PM because the hour alone is ambiguous."));
+    }else alert(reportText("future"));
     return;
   }
-  const symbol=cryptoPairFromTradingView(selected[2]);
-  if(market!=="crypto"||!symbol){
+  if(market!=="crypto"){
     alert(reportText("cryptoOnly"));
     return;
   }
+  const pairInput=$("manualCryptoPair")?.value||"";
+  let resolvedPair;
+  // Refresh Binance's full symbol catalogue in the background only.
+  // Manual verification must not wait for exchangeInfo: the selected pair is
+  // validated immediately by its own live ticker and historical kline requests.
+  syncCryptoAssetsWithBinance().catch(error=>console.warn("Binance catalogue refresh (manual analysis):",error));
+  try{resolvedPair=nexfxResolveCryptoPair(pairInput);}
+  catch(error){alert(reportText("priceFail"));return;}
+  if(resolvedPair.status!=="matched") {
+    const message=resolvedPair.status==="empty"?cryptoPairMessage("cryptoPairRequired"):resolvedPair.status==="unsupportedQuote"?cryptoPairMessage("cryptoPairQuoteUnsupported"):resolvedPair.status==="ambiguous"?cryptoPairMessage("cryptoPairAmbiguous"):cryptoPairMessage("cryptoPairUnsupported");
+    $("manualCryptoPair")?.focus();alert(message);return;
+  }
+  const symbol=resolvedPair.symbol;
+  const manualAsset=resolvedPair.item;
   let livePrice;
   try{
     const response=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+"/ticker/price?symbol="+encodeURIComponent(symbol),{cache:"no-store",headers:{Accept:"application/json"}},12000);
@@ -6542,24 +6736,23 @@ async function runAnalysis(){
     alert(reportText("priceFail"));
     return;
   }
-  const timeframe=$("timeframe").value;
-  const timeframeMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000}[timeframe]||3600000;
+  const timeframeMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000}[timeframe];
   const ageMs=Date.now()-issuedAt;
   const maxAgeMs=timeframeMs*3;
   const risk=Math.abs(entry-stop),reward1=Math.abs(tp1-entry),reward2=Math.abs(tp2-entry);
   const rr1=(reward1/risk).toFixed(2),rr2=(reward2/risk).toFixed(2);
   const title=direction==="buy"?t("buy"):t("sell");
-  const manualTimeframe=$("timeframe").selectedOptions[0]?.textContent||timeframe;
+  const manualTimeframe=$("manualSignalTimeframe").selectedOptions[0]?.textContent||timeframe;
   const issuedLocal=nexfxFormatIstanbulDateTime(issuedAt);
   let validity=reportText("within");
   let validityState="valid";
   let history=null;
-  if(ageMs>maxAgeMs){validity=reportText("stale");validityState="stale";}
+  // Expiry only blocks approval as a new trade; it must never skip historical
+  // verification. Always inspect completed Binance 1m candles from signal time.
+  try{history=await fetchManualSignalHistory(symbol,issuedAt);}
+  catch(error){alert(reportText("priceFail"));return;}
+  if(!history.complete){validity=manualUnverifiedText();validityState="unverified";}
   else{
-    try{history=await fetchManualSignalHistory(symbol,issuedAt);}
-    catch(error){alert(reportText("priceFail"));return;}
-    if(!history.complete){validity=manualUnverifiedText();validityState="unverified";}
-    else{
     let entered=false,terminalState=null,ambiguous=false;
     for(let i=0;i<history.candles.length;i++){
       const candle=history.candles[i];
@@ -6571,12 +6764,11 @@ async function runAnalysis(){
           // Entry and an exit level inside one 1m candle have no provable ordering from OHLC alone.
           if(stopTouched||targetTouched)ambiguous=true;
           else entered=true;
+        }else if(stopTouched||targetTouched){
+          // An exit level was reached before a provable entry: this setup cannot be approved.
+          terminalState="missed";
         }
-        // Never mark an entry as missed merely because the first completed
-        // one-minute candle opened beyond the entry. That price may already
-        // have been beyond the level when the signal was issued. Without a
-        // verified post-issue crossing, keep the signal pending/valid.
-        if(ambiguous)break;
+        if(ambiguous||terminalState)break;
         continue;
       }
       if(stopTouched&&targetTouched){ambiguous=true;break;}
@@ -6587,16 +6779,25 @@ async function runAnalysis(){
     else if(terminalState){validity=manualValidityText(terminalState);validityState=terminalState;}
     else if(entered&&((direction==="buy"&&livePrice<=stop)||(direction==="sell"&&livePrice>=stop))){validity=manualValidityText("stopped");validityState="stopped";}
     else if(entered&&((direction==="buy"&&livePrice>=tp1)||(direction==="sell"&&livePrice<=tp1))){validity=manualValidityText("target");validityState="target";}
-    else if(!entered){validity=reportText("within");validityState="valid";}
+    else if(!entered&&((direction==="buy"&&livePrice>=entry)||(direction==="sell"&&livePrice<=entry))){
+      // A live quote beyond entry does not prove when (or whether) entry was crossed.
+      // Keep the signal unverified unless the historical candles establish the sequence.
+      validity=manualUnverifiedText();validityState="unverified";
     }
+    else if(ageMs>maxAgeMs){
+      // No historical terminal event was proven: keep the recommendation expired,
+      // but only after the complete Binance history has been checked.
+      validity=reportText("stale");validityState="stale";
+    }
+    else if(!entered){validity=reportText("within");validityState="valid";}
   }
   const text=`${reportText("status")}: ${validity}\n${reportText("rewardRisk")}: TP1 ${rr1}R | TP2 ${rr2}R`;
   $("resultTitle").textContent=title; $("resultText").textContent=text; paintAnalysisDirection(validityState==="valid"?direction:"neutral");
-  $("outMode").textContent=t("manual"); $("outPair").textContent=selected[0];
+  $("outMode").textContent=t("manual"); $("outPair").textContent=manualAsset[0];
   $("outEntry").textContent=entry; $("outStop").textContent=stop; $("outTP1").textContent=tp1; $("outTP2").textContent=tp2;
   $("outSupport").textContent="—"; $("outResistance").textContent="—";
   $("outResultTimeframe").textContent=manualTimeframe; $("outResultUpdated").textContent=issuedLocal; $("outResultSource").textContent="—";
-  lastAnalysis={title,text,mode:"manual",pair:selected[0],entry,stop,tp1,tp2,direction,rewardRiskTP1:rr1,rewardRiskTP2:rr2,timeframe,issuedAt,livePrice,signalPrice:Number(livePrice),generatedAt:Date.now(),validityState};
+  lastAnalysis={title,text,mode:"manual",pair:manualAsset[0],symbol,entry,stop,tp1,tp2,direction,rewardRiskTP1:rr1,rewardRiskTP2:rr2,timeframe,issuedAt,asOf:issuedAt,livePrice,signalPrice:Number(livePrice),source:"Binance Spot",generatedAt:Date.now(),validityState};
   saveState();
   renderTradeApproval();
 }
@@ -6628,14 +6829,10 @@ $("showFav").addEventListener("click",()=>{
 });
 
 function applySelectedTimeframe(){
-  // A manual trade plan belongs to the timeframe on which it was created.
-  // Clear its inputs and displayed result whenever the timeframe changes.
-  $("direction").value="buy";
-  $("entry").value="";
-  $("stop").value="";
-  $("tp1").value="";
-  $("tp2").value="";
-  clearAnalysisOutput();
+  // Keep manually verified result tiles visible when the chart timeframe changes.
+  // The displayed result remains labelled with the timeframe on which it was calculated.
+  // Technical results are still cleared because they belong to the previous chart timeframe.
+  if(lastAnalysis?.mode!=="manual")clearAnalysisOutput();
   updateTimeframeButtons();
   updateSideInformation();
   renderChart();
@@ -6879,6 +7076,7 @@ $("executionConfirmBtn").addEventListener("click",()=>{
 });
 
 $("runAnalysis").addEventListener("click",runAnalysis);
+$("manualCryptoPair")?.addEventListener("input",()=>{if(lastAnalysis?.mode==="manual")renderTradeApproval();});
 $("analysisMode").addEventListener("change",()=>{syncAnalysisResultMode($("analysisMode").value);renderTradeApproval();});
 ["direction","entry","stop","tp1","tp2","signalIssuedAtDisplay"].forEach(id=>{
   const field=$(id);if(!field)return;
@@ -7653,12 +7851,14 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     }
     const fields=Array.from(firstColumn.querySelectorAll(":scope > .field"));
     const directionField=fields[1]||null; // Direction is shared by technical and manual modes.
+    const manualPairField=document.getElementById("manualCryptoPairField");
     const manualLevels=firstColumn.querySelector(":scope > .two-col"); // Entry, SL, TP1/2 and issue time.
     function applyMode(){
       const mode=select.value==="manual"?"manual":"technical";
       select.value=mode;
       root.dataset.mode=mode;
       if(directionField){directionField.hidden=false;directionField.removeAttribute("aria-hidden");}
+      if(manualPairField){manualPairField.hidden=mode!=="manual";manualPairField.setAttribute("aria-hidden",mode!=="manual"?"true":"false");}
       if(manualLevels){
         // Manual inputs belong permanently beneath the Manual card.
         // Keep them visible when Technical mode is selected; the mode value
@@ -7792,25 +7992,35 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     // Place each card immediately above the content belonging to that mode.
     manualCol.insertBefore(manualCard,manualCol.firstChild);
     technicalCol.insertBefore(technicalCard,technicalCol.firstChild);
-    const manualHeading=document.createElement("h3");
-    manualHeading.className="analysis-column-heading";
-    manualHeading.textContent="تفاصيل التحليل اليدوي";
+    // The manual card title already names this section; avoid a duplicate heading.
     const manualLevels=manualCol.querySelector(":scope > .two-col");
-    if(manualLevels) manualCol.insertBefore(manualHeading,manualLevels);
     const technicalHeading=technicalCol.querySelector(":scope > h3");
     if(technicalHeading){
       technicalHeading.classList.add("analysis-column-heading");
       technicalHeading.textContent="نتائج التحليل الفني";
     }
-    // The engine button is shared by both modes, so place one full-width action
-    // below both columns instead of duplicating its ID or its event handlers.
+    // Keep one engine button and move it to the bottom of the active analysis column.
+    // This preserves the existing event handler and avoids duplicate element IDs.
     const run=document.getElementById("runAnalysis");
-    if(run){
-      const row=document.createElement("div");
-      row.className="nexfx-run-row";
-      row.appendChild(run);
-      area.appendChild(row);
-    }
+    const runRow=document.createElement("div");
+    runRow.className="nexfx-run-row";
+    if(run) runRow.appendChild(run);
+    const clearManual=document.createElement("button");
+    clearManual.type="button";
+    clearManual.id="clearManualFields";
+    clearManual.className="secondary";
+    clearManual.textContent=({ar:"مسح الحقول",en:"Clear fields",tr:"Alanları temizle",fr:"Effacer les champs",de:"Felder löschen",es:"Borrar campos",it:"Cancella campi",pt:"Limpar campos",ru:"Очистить поля",zh:"清空字段",ja:"入力を消去",ko:"입력 지우기",hi:"फ़ील्ड साफ़ करें",id:"Hapus kolom",nl:"Velden wissen"})[document.documentElement.lang]||"Clear fields";
+    clearManual.setAttribute("aria-label",clearManual.textContent);
+    runRow.appendChild(clearManual);
+    clearManual.addEventListener("click",()=>{
+      ["manualCryptoPair","entry","stop","tp1","tp2","signalIssuedAtDisplay","signalIssuedAt"].forEach(id=>{const field=document.getElementById(id);if(field)field.value="";});
+      const time=document.getElementById("signalCalendarTime");if(time)time.value="12:00";
+      const direction=document.getElementById("direction");if(direction)direction.value="buy";
+      const popup=document.getElementById("signalCalendarPopup");if(popup)popup.classList.remove("open");
+      const trigger=document.getElementById("signalCalendarTrigger");if(trigger)trigger.setAttribute("aria-expanded","false");
+      clearAnalysisOutput(at("enterLevels"));
+      if(typeof renderTradeApproval==="function")renderTradeApproval();
+    });
     // The hidden select remains for backwards compatibility with the engine.
     const selector=document.getElementById("analysisMode");
     if(selector){
@@ -7824,9 +8034,9 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     const resultBox=technicalCol.querySelector(":scope > .signal-box");
     const modeSelect=document.getElementById("analysisMode");
     function placeResult(){
-      if(!resultBox) return;
       const destination=modeSelect && modeSelect.value==="manual" ? manualCol : technicalCol;
-      destination.appendChild(resultBox);
+      if(resultBox) destination.appendChild(resultBox);
+      if(run) destination.appendChild(runRow);
     }
     if(modeSelect) modeSelect.addEventListener("change",placeResult);
     placeResult();
@@ -7877,8 +8087,9 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
 }
 #analysis .nexfx-technical-column .signal-box{width:100%!important;margin:0!important}
-#analysis .nexfx-run-row{width:100%!important;margin:8px 0 0!important}
-#analysis .nexfx-run-row #runAnalysis{width:100%!important;min-height:38px!important}
+#analysis .nexfx-run-row{width:100%!important;margin:8px 0 0!important;display:flex!important;gap:6px!important}
+#analysis .nexfx-run-row #runAnalysis{width:auto!important;flex:1 1 auto!important;min-width:0!important;min-height:38px!important}
+#analysis .nexfx-run-row #clearManualFields{min-width:76px!important;min-height:38px!important;padding:6px 8px!important;font-size:11px!important}
 #analysis .analysis-mode-cards{display:none!important}
 /* Keep the two independent analysis columns side-by-side on phones as requested. */
 @media(max-width:760px){
@@ -7968,6 +8179,24 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
  const readerStatusTranslations={'ar': {'analysisOnly': 'تحليل فقط — ليست توصية تداول مكتملة', 'analysisOnlyReason': 'هذا النص يعرض معلومات تحليلية فقط. لا يوجد دخول ووقف خسارة وهدف أول مكتمل، لذلك لا يمكن تصنيفه كصفقة شغالة أو منتهية.', 'referencePrice': 'السعر المذكور في النص', 'priceUnavailable': 'تعذّر جلب سعر السوق المباشر؛ لم يتم تأكيد حالة التوصية.', 'tempHint': 'متابعة سعر السوق داخل هذه الصفحة فقط لمدة 10 دقائق؛ لا تُنشئ صفقة ولا تضيفها إلى سجل المراقبة.', 'tempActive': 'متابعة سعر السوق تعمل — الوقت المتبقي:'}, 'en': {'analysisOnly': 'Analysis only — not a complete trade signal', 'analysisOnlyReason': 'This text contains analysis data only. Entry, stop-loss and first target are not all present, so it cannot be classified as an active or expired trade.', 'referencePrice': 'Price stated in text', 'priceUnavailable': 'Could not fetch a live market price; recommendation status is unconfirmed.', 'tempHint': 'Live market price is checked on this page only for 10 minutes; no trade is created or added to monitoring.', 'tempActive': 'Live market-price check active — time remaining:'}, 'tr': {'analysisOnly': 'Yalnızca analiz — tamamlanmış işlem sinyali değil', 'analysisOnlyReason': 'Metin yalnızca analiz bilgisi içeriyor. Giriş, zarar durdur ve ilk hedef birlikte bulunmadığından aktif veya sona ermiş işlem olarak sınıflandırılamaz.', 'referencePrice': 'Metinde belirtilen fiyat', 'priceUnavailable': 'Canlı piyasa fiyatı alınamadı; sinyal durumu doğrulanmadı.', 'tempHint': 'Canlı piyasa fiyatı yalnızca bu sayfada 10 dakika kontrol edilir; işlem oluşturulmaz veya izleme kaydına eklenmez.', 'tempActive': 'Canlı fiyat kontrolü etkin — kalan süre:'}, 'fr': {'analysisOnly': 'Analyse uniquement — signal incomplet', 'analysisOnlyReason': 'Ce texte contient uniquement des données d’analyse. L’entrée, le stop-loss et le premier objectif ne sont pas tous présents.', 'referencePrice': 'Prix indiqué dans le texte', 'priceUnavailable': 'Impossible d’obtenir le prix du marché en direct ; statut non confirmé.', 'tempHint': 'Le prix du marché est vérifié sur cette page pendant 10 minutes uniquement ; aucune transaction n’est créée.', 'tempActive': 'Vérification du prix en direct — temps restant :'}, 'de': {'analysisOnly': 'Nur Analyse — kein vollständiges Handelssignal', 'analysisOnlyReason': 'Dieser Text enthält nur Analysedaten. Einstieg, Stop-Loss und erstes Ziel liegen nicht vollständig vor.', 'referencePrice': 'Im Text genannter Preis', 'priceUnavailable': 'Live-Marktpreis konnte nicht abgerufen werden; Status unbestätigt.', 'tempHint': 'Der Live-Marktpreis wird nur 10 Minuten auf dieser Seite geprüft; es wird kein Trade erstellt.', 'tempActive': 'Live-Preisprüfung aktiv — verbleibende Zeit:'}, 'es': {'analysisOnly': 'Solo análisis — señal de operación incompleta', 'analysisOnlyReason': 'Este texto solo contiene datos de análisis. No incluye conjuntamente entrada, stop-loss y primer objetivo.', 'referencePrice': 'Precio indicado en el texto', 'priceUnavailable': 'No se pudo obtener el precio en vivo; estado sin confirmar.', 'tempHint': 'El precio de mercado se comprueba solo en esta página durante 10 minutos; no se crea ninguna operación.', 'tempActive': 'Comprobación del precio en vivo activa — tiempo restante:'}, 'pt': {'analysisOnly': 'Apenas análise — sinal de operação incompleto', 'analysisOnlyReason': 'Este texto contém apenas dados de análise. Entrada, stop-loss e primeiro alvo não estão todos presentes.', 'referencePrice': 'Preço indicado no texto', 'priceUnavailable': 'Não foi possível obter o preço ao vivo; estado não confirmado.', 'tempHint': 'O preço de mercado é verificado apenas nesta página durante 10 minutos; nenhuma operação é criada.', 'tempActive': 'Verificação do preço ao vivo ativa — tempo restante:'}, 'it': {'analysisOnly': 'Solo analisi — segnale non completo', 'analysisOnlyReason': 'Questo testo contiene solo dati di analisi. Ingresso, stop-loss e primo obiettivo non sono tutti presenti.', 'referencePrice': 'Prezzo indicato nel testo', 'priceUnavailable': 'Impossibile ottenere il prezzo in tempo reale; stato non confermato.', 'tempHint': 'Il prezzo di mercato viene controllato solo in questa pagina per 10 minuti; non viene creata alcuna operazione.', 'tempActive': 'Controllo del prezzo live attivo — tempo rimanente:'}, 'ru': {'analysisOnly': 'Только анализ — неполный торговый сигнал', 'analysisOnlyReason': 'Текст содержит только аналитические данные. Нет полного набора: вход, стоп-лосс и первая цель.', 'referencePrice': 'Цена, указанная в тексте', 'priceUnavailable': 'Не удалось получить текущую рыночную цену; статус не подтверждён.', 'tempHint': 'Рыночная цена проверяется только на этой странице в течение 10 минут; сделка не создаётся.', 'tempActive': 'Проверка текущей цены активна — осталось:'}, 'zh': {'analysisOnly': '仅分析 — 不是完整交易信号', 'analysisOnlyReason': '文本仅包含分析信息，缺少完整的入场价、止损和第一目标，无法判定为进行中或已结束的交易。', 'referencePrice': '文本中注明的价格', 'priceUnavailable': '无法获取实时市场价格；状态未确认。', 'tempHint': '仅在此页面检查实时市场价格 10 分钟；不会创建或加入监控交易。', 'tempActive': '实时价格检查中 — 剩余时间：'}, 'ja': {'analysisOnly': '分析のみ — 完全な取引シグナルではありません', 'analysisOnlyReason': 'このテキストは分析情報のみです。エントリー、損切り、最初の目標が揃っていません。', 'referencePrice': 'テキストに記載された価格', 'priceUnavailable': 'リアルタイム市場価格を取得できません。状態は未確認です。', 'tempHint': 'このページでのみ10分間リアルタイム価格を確認します。取引は作成されません。', 'tempActive': 'リアルタイム価格確認中 — 残り時間：'}, 'ko': {'analysisOnly': '분석 전용 — 완전한 거래 신호가 아닙니다', 'analysisOnlyReason': '이 텍스트에는 분석 정보만 있습니다. 진입가, 손절가, 첫 번째 목표가가 모두 포함되어 있지 않습니다.', 'referencePrice': '텍스트에 표시된 가격', 'priceUnavailable': '실시간 시장 가격을 가져오지 못했습니다. 상태가 확인되지 않았습니다.', 'tempHint': '이 페이지에서만 10분 동안 실시간 시장 가격을 확인합니다. 거래는 생성되지 않습니다.', 'tempActive': '실시간 가격 확인 중 — 남은 시간:'}, 'hi': {'analysisOnly': 'केवल विश्लेषण — पूर्ण ट्रेड सिग्नल नहीं', 'analysisOnlyReason': 'इस टेक्स्ट में केवल विश्लेषण डेटा है। एंट्री, स्टॉप-लॉस और पहला लक्ष्य सभी मौजूद नहीं हैं।', 'referencePrice': 'टेक्स्ट में दिया गया मूल्य', 'priceUnavailable': 'लाइव बाजार मूल्य नहीं मिल सका; स्थिति की पुष्टि नहीं हुई।', 'tempHint': 'लाइव बाजार मूल्य केवल इसी पेज पर 10 मिनट तक जांचा जाता है; कोई ट्रेड नहीं बनाया जाता।', 'tempActive': 'लाइव मूल्य जांच सक्रिय — शेष समय:'}, 'id': {'analysisOnly': 'Hanya analisis — bukan sinyal trading lengkap', 'analysisOnlyReason': 'Teks ini hanya berisi data analisis. Entry, stop-loss, dan target pertama tidak semuanya tersedia.', 'referencePrice': 'Harga yang tercantum dalam teks', 'priceUnavailable': 'Harga pasar langsung tidak dapat diambil; status belum dikonfirmasi.', 'tempHint': 'Harga pasar langsung diperiksa hanya di halaman ini selama 10 menit; tidak ada transaksi yang dibuat.', 'tempActive': 'Pemeriksaan harga langsung aktif — waktu tersisa:'}, 'nl': {'analysisOnly': 'Alleen analyse — geen volledig handelssignaal', 'analysisOnlyReason': 'Deze tekst bevat alleen analysegegevens. Entry, stop-loss en eerste doel ontbreken als complete set.', 'referencePrice': 'Prijs vermeld in de tekst', 'priceUnavailable': 'Live marktprijs kon niet worden opgehaald; status is niet bevestigd.', 'tempHint': 'De live marktprijs wordt alleen 10 minuten op deze pagina gecontroleerd; er wordt geen transactie aangemaakt.', 'tempActive': 'Live prijscontrole actief — resterende tijd:'}};
  Object.keys(readerStatusTranslations).forEach(code=>Object.assign(readerWords[code],readerStatusTranslations[code]));
  const langCode=()=>typeof language==='string'&&readerWords[language]?language:'en';
+ const readerHistoryI18n={
+ar:{noIssueTime:'لا يوجد وقت موثوق لصدور التوصية؛ أضف تاريخ ووقت صدورها للتحقق التاريخي.',historyUnavailable:'تعذر تحميل شموع Binance التاريخية.',historyIncomplete:'التغطية التاريخية غير مكتملة؛ لا يمكن تأكيد الحالة.',candleAmbiguous:'لامست شمعة واحدة الدخول والهدف أو وقف الخسارة؛ ترتيب الأحداث غير مؤكد.'},
+en:{noIssueTime:'No reliable issue time was provided; add the recommendation date and time for historical verification.',historyUnavailable:'Could not load historical Binance candles.',historyIncomplete:'Historical coverage is incomplete; the status cannot be confirmed.',candleAmbiguous:'One candle touched entry and an exit level; event order is uncertain.'},
+fr:{noIssueTime:'Aucune heure fiable de publication ; ajoutez la date et l’heure pour vérifier l’historique.',historyUnavailable:'Impossible de charger les bougies historiques Binance.',historyIncomplete:'L’historique est incomplet ; le statut ne peut pas être confirmé.',candleAmbiguous:'Une bougie a touché l’entrée et une sortie ; l’ordre des événements est incertain.'},
+tr:{noIssueTime:'Güvenilir yayın zamanı yok; geçmiş doğrulama için tarih ve saat ekleyin.',historyUnavailable:'Binance geçmiş mumları yüklenemedi.',historyIncomplete:'Geçmiş veri eksik; durum doğrulanamıyor.',candleAmbiguous:'Tek mum giriş ve çıkış seviyesine dokundu; olay sırası belirsiz.'},
+de:{noIssueTime:'Keine verlässliche Ausgabezeit; Datum und Uhrzeit zur historischen Prüfung ergänzen.',historyUnavailable:'Historische Binance-Kerzen konnten nicht geladen werden.',historyIncomplete:'Historische Daten sind unvollständig; Status nicht bestätigbar.',candleAmbiguous:'Eine Kerze berührte Einstieg und Ausstieg; die Reihenfolge ist unklar.'},
+es:{noIssueTime:'No hay una hora de publicación fiable; añade fecha y hora para verificar el historial.',historyUnavailable:'No se pudieron cargar las velas históricas de Binance.',historyIncomplete:'El historial está incompleto; no se puede confirmar el estado.',candleAmbiguous:'Una vela tocó la entrada y una salida; el orden es incierto.'},
+pt:{noIssueTime:'Não há horário de publicação confiável; adicione data e hora para verificar o histórico.',historyUnavailable:'Não foi possível carregar os candles históricos da Binance.',historyIncomplete:'O histórico está incompleto; o estado não pode ser confirmado.',candleAmbiguous:'Um candle tocou a entrada e uma saída; a ordem é incerta.'},
+it:{noIssueTime:'Orario di pubblicazione non affidabile; aggiungi data e ora per la verifica storica.',historyUnavailable:'Impossibile caricare le candele storiche Binance.',historyIncomplete:'Lo storico è incompleto; lo stato non è confermabile.',candleAmbiguous:'Una candela ha toccato ingresso e uscita; l’ordine è incerto.'},
+ru:{noIssueTime:'Нет достоверного времени публикации; добавьте дату и время для проверки истории.',historyUnavailable:'Не удалось загрузить исторические свечи Binance.',historyIncomplete:'Исторические данные неполные; статус подтвердить нельзя.',candleAmbiguous:'Одна свеча коснулась входа и уровня выхода; порядок неизвестен.'},
+zh:{noIssueTime:'未提供可靠的发布时刻；请添加日期和时间以进行历史验证。',historyUnavailable:'无法加载 Binance 历史 K 线。',historyIncomplete:'历史数据不完整，无法确认状态。',candleAmbiguous:'同一根 K 线触及入场和退出价位，事件顺序无法确定。'},
+ja:{noIssueTime:'信頼できる配信時刻がありません。履歴確認のため日時を追加してください。',historyUnavailable:'Binanceの過去ローソク足を取得できませんでした。',historyIncomplete:'履歴データが不完全なため状態を確認できません。',candleAmbiguous:'同じローソク足がエントリーと決済水準に達し、順序を特定できません。'},
+ko:{noIssueTime:'신뢰할 수 있는 발행 시간이 없습니다. 과거 검증을 위해 날짜와 시간을 추가하세요.',historyUnavailable:'Binance 과거 캔들을 불러오지 못했습니다.',historyIncomplete:'과거 데이터가 불완전하여 상태를 확인할 수 없습니다.',candleAmbiguous:'하나의 캔들이 진입과 청산 수준에 모두 닿아 순서를 확인할 수 없습니다.'},
+hi:{noIssueTime:'विश्वसनीय जारी समय नहीं है; ऐतिहासिक जाँच के लिए तारीख और समय जोड़ें।',historyUnavailable:'Binance की ऐतिहासिक कैंडल लोड नहीं हो सकीं।',historyIncomplete:'ऐतिहासिक डेटा अधूरा है; स्थिति की पुष्टि नहीं हो सकती।',candleAmbiguous:'एक कैंडल ने एंट्री और निकास दोनों स्तर छुए; क्रम स्पष्ट नहीं है।'},
+id:{noIssueTime:'Waktu penerbitan tidak tersedia; tambahkan tanggal dan waktu untuk verifikasi historis.',historyUnavailable:'Tidak dapat memuat candle historis Binance.',historyIncomplete:'Data historis tidak lengkap; status tidak dapat dipastikan.',candleAmbiguous:'Satu candle menyentuh entry dan level keluar; urutannya tidak pasti.'},
+nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor historische controle.',historyUnavailable:'Historische Binance-kaarsen konden niet worden geladen.',historyIncomplete:'Historische gegevens zijn onvolledig; status kan niet worden bevestigd.',candleAmbiguous:'Eén kaars raakte zowel instap als uitstap; de volgorde is onzeker.'},
+ };
+ const readerHistoryText=k=>readerHistoryI18n[langCode()]?.[k]||readerHistoryI18n.en[k]||k;
  const tr=k=>readerWords[langCode()][k]||readerWords.en[k]||k;
  const localeMap={ar:'ar',en:'en-US',fr:'fr-FR',tr:'tr-TR',de:'de-DE',es:'es-ES',pt:'pt-PT',it:'it-IT',ru:'ru-RU',zh:'zh-CN',ja:'ja-JP',ko:'ko-KR',hi:'hi-IN',id:'id-ID',nl:'nl-NL'};
  let readerTempUntil=0,readerTempInterval=null,readerTempCountdown=null,readerRunBusy=false,readerLastParsed=null,readerLastVerification=null,readerTempExpired=false;
@@ -7997,6 +8226,8 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
  let manualAssetChoice=null;
  function populateCryptoChoices(){const select=$('externalSignalAssetSelect');if(!select||!Array.isArray(assets.crypto))return;const current=select.value;select.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=tr('selectAsset');select.appendChild(first);assets.crypto.forEach(item=>{const opt=document.createElement('option');opt.value=item[0];opt.textContent=item[0];select.appendChild(opt)});if(current&&[...select.options].some(o=>o.value===current))select.value=current;}
  function findAsset(text){
+  const resolvedCrypto=nexfxResolveCryptoPair(text);
+  if(resolvedCrypto.status==="matched")return {market:"crypto",item:resolvedCrypto.item};
   // Match complete symbols/names only. The previous substring check could
   // interpret a single-letter ticker (for example V) inside ordinary prose.
   const source=String(text||'').toUpperCase().replace(/[\u200b-\u200f\uFEFF]/g,'');
@@ -8124,6 +8355,42 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   if(r.errors.length)return {state:'review',label:tr('review'),reason:tr('incomplete'),price,source};
   if(missingTrade)return {state:'analysis-only',label:tr('analysisOnly'),reason:tr('analysisOnlyReason'),price,source};
   const entryLo=r.entryRange?r.entryRange[0]:r.entry,entryHi=r.entryRange?r.entryRange[1]:r.entry;
+  if(r.market==='crypto'){
+   // A live quote alone cannot prove whether an older recommendation already hit its entry, TP or SL.
+   if(!r.issuedAt)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('noIssueTime'),price,source};
+   let history;
+   try{history=await fetchManualSignalHistory(cryptoPairFromTradingView(r.asset[2]),r.issuedAt);}
+   catch(error){return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyUnavailable')+' '+String(error?.message||''),price,source};}
+   if(!history.complete)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyIncomplete'),price,source};
+   let entered=false,terminal=null,ambiguous=false;
+   for(const candle of history.candles){
+    const entryTouched=candle.low<=entryHi&&candle.high>=entryLo;
+    const stopTouched=r.direction==='buy'?candle.low<=r.stop:candle.high>=r.stop;
+    const targetTouched=r.direction==='buy'?candle.high>=r.tp1:candle.low<=r.tp1;
+    if(!entered){
+     if(entryTouched){if(stopTouched||targetTouched){ambiguous=true;break;}entered=true;continue;}
+     if(stopTouched){terminal='expired';break;}
+     if(targetTouched){terminal='passed-entry';break;}
+     continue;
+    }
+    if(stopTouched&&targetTouched){ambiguous=true;break;}
+    if(stopTouched){terminal='stopped';break;}
+    if(targetTouched){terminal='target';break;}
+   }
+   if(ambiguous)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('candleAmbiguous'),price,source};
+   if(terminal==='stopped')return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source};
+   if(terminal==='target')return {state:'target',label:tr('target'),reason:tr('targetReason'),price,source};
+   if(terminal==='expired')return {state:'expired',label:tr('expired'),reason:tr('expiredReason'),price,source};
+   if(terminal==='passed-entry')return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source};
+   if(entered){
+    if((r.direction==='buy'&&price<=r.stop)||(r.direction==='sell'&&price>=r.stop))return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source};
+    if((r.direction==='buy'&&price>=r.tp1)||(r.direction==='sell'&&price<=r.tp1))return {state:'target',label:tr('target'),reason:tr('targetReason'),price,source};
+    return {state:'entry-zone',label:tr('entryZone'),reason:tr('zoneReason'),price,source};
+   }
+   const stillPending=r.direction==='buy'?price<entryLo:price>entryHi;
+   if(!stillPending)return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source};
+   return {state:'pending',label:tr('pending'),reason:tr('pendingReason'),price,source};
+  }
   let state,label,reason;
   if(r.direction==='buy'){
    if(price<=r.stop){state='stopped';label=tr('stopped');reason=tr('stopReason');}
@@ -8160,7 +8427,18 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   if(r.issuedAt){$('signalIssuedAt').value=String(r.issuedAt);$('signalIssuedAtDisplay').value=new Date(r.issuedAt).toISOString().slice(0,16).replace('T',' ');}else{$('signalIssuedAt').value='';$('signalIssuedAtDisplay').value='';}
   if(r.timeframe){const tf=r.timeframe.toLowerCase();const el=$('timeframe');if(el&&[...el.options].some(o=>o.value.toLowerCase()===tf)){el.value=tf;el.dispatchEvent(new Event('change',{bubbles:true}));}}
   readerLastParsed=r;renderReaderTempWatch();
-  const approveWrap=$('externalSignalApproveWrap');if(approveWrap){const eligible=r.market==='crypto'&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);approveWrap.hidden=!eligible;if(eligible){lastAnalysis={mode:'external',pair:r.asset[0],entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||$('timeframe').value,issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true};}else if(lastAnalysis?.mode==='external')lastAnalysis=null;}
+  const approveWrap=$('externalSignalApproveWrap'),approveButton=$('approveExternalSignalBtn');if(approveWrap){
+   const eligible=r.market==='crypto'&&!!r.asset&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);
+   const canExplain=r.market==='crypto'&&!!r.asset&&!!r.direction&&r.entry!==null&&r.stop!==null&&r.tp1!==null&&!r.errors.length;
+   approveWrap.hidden=!canExplain;
+   if(approveButton&&canExplain){
+    approveButton.disabled=!eligible;
+    const stateKey=v.state==='target'?'target':v.state==='stopped'?'stopped':v.state==='expired'?'expired':v.state==='passed-entry'?'missed':v.state==='unverified'||v.state==='unavailable'?'unverified':r.missing.length||r.entryRange?'incomplete':'changed';
+    approveButton.textContent=eligible?tradeApprovalText('ready'):stateKey==='incomplete'?tr('incomplete'):tradeApprovalText(stateKey);
+   }
+   if(eligible){lastAnalysis={mode:'external',pair:r.asset[0],symbol:cryptoPairFromTradingView(r.asset[2]),entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||$('timeframe').value,issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true};}
+   else if(lastAnalysis?.mode==='external')lastAnalysis=null;
+  }
  }
  window.__nexfxReaderLastRender=()=>{const text=$('externalSignalText')?.value;if(text&&text.trim())run();};
  async function run(){if(readerRunBusy)return;readerRunBusy=true;try{const status=$('externalSignalParseStatus');status.textContent=tr('parsing');const approveWrap=$('externalSignalApproveWrap');if(approveWrap)approveWrap.hidden=true;if(lastAnalysis?.mode==='external')lastAnalysis=null;const r=parse();if(r.error){readerLastParsed=null;readerLastVerification=null;renderReaderTempWatch();status.textContent=tr(r.error);$('externalSignalParseDetails').hidden=true;return;}const v=await verify(r);show(r,v);}finally{readerRunBusy=false;}}
