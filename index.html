@@ -4802,7 +4802,7 @@ function nexfxCanApproveAnalysis(data=lastAnalysis){
 }
 function nexfxNormalizeTradeTimeframe(value){
   const raw=String(value||"").trim().toLowerCase().replace(/\s+/g,"");
-  const aliases={"1":"1m","2":"2m","3":"3m","5":"5m","15":"15m","30":"30m","60":"1h","120":"2h","240":"4h","360":"6h","720":"12h","1440":"1d"};
+  const aliases={"1":"1m","2":"2m","3":"3m","5":"5m","15":"15m","30":"30m","60":"1h","120":"2h","240":"4h","360":"6h","720":"12h","1440":"1d","1mo":"1M"};
   return aliases[raw]||raw||"unknown";
 }
 function nexfxBuildAnalysisKey(data){
@@ -6600,16 +6600,58 @@ function parseManualPrice(raw){
   return Number.isFinite(parsed)&&parsed>0?parsed:NaN;
 }
 
-async function fetchManualSignalHistory(symbol,issuedAt){
+function nexfxBinanceKlineBoundary(timestamp,interval){
+  const fixedMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000};
+  if(interval==="1w"){
+    const day=86400000, mondayOffset=4*day; // Binance weekly candles open Monday 00:00 UTC.
+    return Math.floor((timestamp-mondayOffset)/(7*day))*(7*day)+mondayOffset;
+  }
+  if(interval==="1M"){
+    const d=new Date(timestamp);
+    return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);
+  }
+  const size=fixedMs[interval];
+  if(!size)throw new Error("Unsupported Binance historical interval: "+interval);
+  return Math.floor(timestamp/size)*size;
+}
+function nexfxPreviousBinanceKlineBoundary(openTime,interval){
+  if(interval==="1M"){const d=new Date(openTime);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1);}
+  if(interval==="1w")return openTime-7*86400000;
+  const sizes={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000};
+  if(!sizes[interval])throw new Error("Unsupported Binance historical interval: "+interval);
+  return openTime-sizes[interval];
+}
+function nexfxNextBinanceKlineBoundary(openTime,interval){
+  if(interval==="1M"){
+    const d=new Date(openTime);
+    return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1);
+  }
+  if(interval==="1w")return openTime+7*86400000;
+  const sizes={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000};
+  const size=sizes[interval];
+  if(!size)throw new Error("Unsupported Binance historical interval: "+interval);
+  return openTime+size;
+}
+async function fetchManualSignalHistory(symbol,issuedAt,interval){
+  if(!binanceIntervals[interval])throw new Error("Unsupported Binance interval for manual history");
   const now=Date.now();
-  const firstFullMinute=Math.ceil(issuedAt/60000)*60000;
-  if(firstFullMinute>now-60000)return {complete:true,candles:[]};
+  const containingOpen=nexfxBinanceKlineBoundary(issuedAt,interval);
+  const firstFullOpen=containingOpen===issuedAt?containingOpen:nexfxNextBinanceKlineBoundary(containingOpen,interval);
+  const currentOpen=nexfxBinanceKlineBoundary(now,interval);
+  const completedLast=nexfxPreviousBinanceKlineBoundary(currentOpen,interval);
+  if(firstFullOpen>completedLast)return {complete:true,candles:[],interval};
   const maxCandles=30000;
-  if(now-firstFullMinute>maxCandles*60000)return {complete:false,candles:[]};
+  // Bound request volume using interval boundaries rather than assuming every candle is one minute.
+  let estimatedCount=0,cursorEstimate=firstFullOpen;
+  while(cursorEstimate<=completedLast&&estimatedCount<=maxCandles){
+    cursorEstimate=nexfxNextBinanceKlineBoundary(cursorEstimate,interval);
+    estimatedCount++;
+  }
+  if(estimatedCount>maxCandles)return {complete:false,candles:[],interval};
   const candles=[];
-  let cursor=firstFullMinute;
-  for(let page=0;page<31&&cursor<=now-60000;page++){
-    const params=new URLSearchParams({symbol,interval:"1m",startTime:String(cursor),endTime:String(now),limit:"1000"});
+  let cursor=firstFullOpen;
+  for(let page=0;page<31&&cursor<=completedLast;page++){
+    const params=new URLSearchParams({symbol,interval,startTime:String(cursor),endTime:String(now),limit:"1000"});
     const response=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+"/klines?"+params.toString(),{cache:"no-store",headers:{Accept:"application/json"}},15000);
     if(!response.ok)throw new Error("Binance historical klines HTTP "+response.status);
     const raw=await response.json();
@@ -6618,25 +6660,25 @@ async function fetchManualSignalHistory(symbol,issuedAt){
     for(const k of raw){
       if(!Array.isArray(k)||k.length<7)continue;
       const candle={time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),closeTime:Number(k[6])};
-      if([candle.time,candle.open,candle.high,candle.low,candle.close,candle.closeTime].every(Number.isFinite)&&candle.time>=firstFullMinute&&candle.time+60000<=now&&candle.open>0&&candle.high>=Math.max(candle.open,candle.close,candle.low)&&candle.low<=Math.min(candle.open,candle.close,candle.high))candles.push(candle);
+      if([candle.time,candle.open,candle.high,candle.low,candle.close,candle.closeTime].every(Number.isFinite)&&candle.time>=firstFullOpen&&candle.time<=completedLast&&candle.closeTime<now&&candle.open>0&&candle.high>=Math.max(candle.open,candle.close,candle.low)&&candle.low<=Math.min(candle.open,candle.close,candle.high))candles.push(candle);
     }
     const lastRaw=raw[raw.length-1];
     const lastTime=Number(lastRaw&&lastRaw[0]);
     if(!Number.isFinite(lastTime)||lastTime<cursor)break;
-    const next=lastTime+60000;
+    const next=lastTime+1;
     if(next<=cursor)break;
     cursor=next;
     if(raw.length<1000)break;
   }
   candles.sort((a,b)=>a.time-b.time);
   const unique=candles.filter((c,i)=>i===0||c.time!==candles[i-1].time);
-  const expectedLast=Math.floor((now-60000)/60000)*60000;
-  let complete=expectedLast<firstFullMinute;
-  if(expectedLast>=firstFullMinute&&unique.length){
-    complete=unique[0].time===firstFullMinute&&unique[unique.length-1].time===expectedLast;
-    if(complete){for(let i=1;i<unique.length;i++){if(unique[i].time-unique[i-1].time!==60000){complete=false;break;}}}
+  let complete=unique.length>0&&unique[0].time===firstFullOpen&&unique[unique.length-1].time===completedLast;
+  if(complete){
+    for(let i=1;i<unique.length;i++){
+      if(unique[i].time!==nexfxNextBinanceKlineBoundary(unique[i-1].time,interval)){complete=false;break;}
+    }
   }
-  return {complete,candles:unique};
+  return {complete,candles:unique,interval};
 }
 
 function syncAnalysisResultMode(mode=$("analysisMode")?.value||"technical"){
@@ -6748,8 +6790,8 @@ async function runAnalysis(){
   let validityState="valid";
   let history=null;
   // Expiry only blocks approval as a new trade; it must never skip historical
-  // verification. Always inspect completed Binance 1m candles from signal time.
-  try{history=await fetchManualSignalHistory(symbol,issuedAt);}
+  // verification. Always inspect completed Binance candles using the recommendation's selected original timeframe.
+  try{history=await fetchManualSignalHistory(symbol,issuedAt,timeframe);}
   catch(error){alert(reportText("priceFail"));return;}
   if(!history.complete){validity=manualUnverifiedText();validityState="unverified";}
   else{
@@ -6761,7 +6803,7 @@ async function runAnalysis(){
       const targetTouched=direction==="buy"?candle.high>=tp1:candle.low<=tp1;
       if(!entered){
         if(entryTouched){
-          // Entry and an exit level inside one 1m candle have no provable ordering from OHLC alone.
+          // Entry and an exit level inside one candle have no provable ordering from OHLC alone.
           if(stopTouched||targetTouched)ambiguous=true;
           else entered=true;
         }else if(stopTouched||targetTouched){
@@ -8180,21 +8222,21 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
  Object.keys(readerStatusTranslations).forEach(code=>Object.assign(readerWords[code],readerStatusTranslations[code]));
  const langCode=()=>typeof language==='string'&&readerWords[language]?language:'en';
  const readerHistoryI18n={
-ar:{noIssueTime:'لا يوجد وقت موثوق لصدور التوصية؛ أضف تاريخ ووقت صدورها للتحقق التاريخي.',historyUnavailable:'تعذر تحميل شموع Binance التاريخية.',historyIncomplete:'التغطية التاريخية غير مكتملة؛ لا يمكن تأكيد الحالة.',candleAmbiguous:'لامست شمعة واحدة الدخول والهدف أو وقف الخسارة؛ ترتيب الأحداث غير مؤكد.'},
-en:{noIssueTime:'No reliable issue time was provided; add the recommendation date and time for historical verification.',historyUnavailable:'Could not load historical Binance candles.',historyIncomplete:'Historical coverage is incomplete; the status cannot be confirmed.',candleAmbiguous:'One candle touched entry and an exit level; event order is uncertain.'},
-fr:{noIssueTime:'Aucune heure fiable de publication ; ajoutez la date et l’heure pour vérifier l’historique.',historyUnavailable:'Impossible de charger les bougies historiques Binance.',historyIncomplete:'L’historique est incomplet ; le statut ne peut pas être confirmé.',candleAmbiguous:'Une bougie a touché l’entrée et une sortie ; l’ordre des événements est incertain.'},
-tr:{noIssueTime:'Güvenilir yayın zamanı yok; geçmiş doğrulama için tarih ve saat ekleyin.',historyUnavailable:'Binance geçmiş mumları yüklenemedi.',historyIncomplete:'Geçmiş veri eksik; durum doğrulanamıyor.',candleAmbiguous:'Tek mum giriş ve çıkış seviyesine dokundu; olay sırası belirsiz.'},
-de:{noIssueTime:'Keine verlässliche Ausgabezeit; Datum und Uhrzeit zur historischen Prüfung ergänzen.',historyUnavailable:'Historische Binance-Kerzen konnten nicht geladen werden.',historyIncomplete:'Historische Daten sind unvollständig; Status nicht bestätigbar.',candleAmbiguous:'Eine Kerze berührte Einstieg und Ausstieg; die Reihenfolge ist unklar.'},
-es:{noIssueTime:'No hay una hora de publicación fiable; añade fecha y hora para verificar el historial.',historyUnavailable:'No se pudieron cargar las velas históricas de Binance.',historyIncomplete:'El historial está incompleto; no se puede confirmar el estado.',candleAmbiguous:'Una vela tocó la entrada y una salida; el orden es incierto.'},
-pt:{noIssueTime:'Não há horário de publicação confiável; adicione data e hora para verificar o histórico.',historyUnavailable:'Não foi possível carregar os candles históricos da Binance.',historyIncomplete:'O histórico está incompleto; o estado não pode ser confirmado.',candleAmbiguous:'Um candle tocou a entrada e uma saída; a ordem é incerta.'},
-it:{noIssueTime:'Orario di pubblicazione non affidabile; aggiungi data e ora per la verifica storica.',historyUnavailable:'Impossibile caricare le candele storiche Binance.',historyIncomplete:'Lo storico è incompleto; lo stato non è confermabile.',candleAmbiguous:'Una candela ha toccato ingresso e uscita; l’ordine è incerto.'},
-ru:{noIssueTime:'Нет достоверного времени публикации; добавьте дату и время для проверки истории.',historyUnavailable:'Не удалось загрузить исторические свечи Binance.',historyIncomplete:'Исторические данные неполные; статус подтвердить нельзя.',candleAmbiguous:'Одна свеча коснулась входа и уровня выхода; порядок неизвестен.'},
-zh:{noIssueTime:'未提供可靠的发布时刻；请添加日期和时间以进行历史验证。',historyUnavailable:'无法加载 Binance 历史 K 线。',historyIncomplete:'历史数据不完整，无法确认状态。',candleAmbiguous:'同一根 K 线触及入场和退出价位，事件顺序无法确定。'},
-ja:{noIssueTime:'信頼できる配信時刻がありません。履歴確認のため日時を追加してください。',historyUnavailable:'Binanceの過去ローソク足を取得できませんでした。',historyIncomplete:'履歴データが不完全なため状態を確認できません。',candleAmbiguous:'同じローソク足がエントリーと決済水準に達し、順序を特定できません。'},
-ko:{noIssueTime:'신뢰할 수 있는 발행 시간이 없습니다. 과거 검증을 위해 날짜와 시간을 추가하세요.',historyUnavailable:'Binance 과거 캔들을 불러오지 못했습니다.',historyIncomplete:'과거 데이터가 불완전하여 상태를 확인할 수 없습니다.',candleAmbiguous:'하나의 캔들이 진입과 청산 수준에 모두 닿아 순서를 확인할 수 없습니다.'},
-hi:{noIssueTime:'विश्वसनीय जारी समय नहीं है; ऐतिहासिक जाँच के लिए तारीख और समय जोड़ें।',historyUnavailable:'Binance की ऐतिहासिक कैंडल लोड नहीं हो सकीं।',historyIncomplete:'ऐतिहासिक डेटा अधूरा है; स्थिति की पुष्टि नहीं हो सकती।',candleAmbiguous:'एक कैंडल ने एंट्री और निकास दोनों स्तर छुए; क्रम स्पष्ट नहीं है।'},
-id:{noIssueTime:'Waktu penerbitan tidak tersedia; tambahkan tanggal dan waktu untuk verifikasi historis.',historyUnavailable:'Tidak dapat memuat candle historis Binance.',historyIncomplete:'Data historis tidak lengkap; status tidak dapat dipastikan.',candleAmbiguous:'Satu candle menyentuh entry dan level keluar; urutannya tidak pasti.'},
-nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor historische controle.',historyUnavailable:'Historische Binance-kaarsen konden niet worden geladen.',historyIncomplete:'Historische gegevens zijn onvolledig; status kan niet worden bevestigd.',candleAmbiguous:'Eén kaars raakte zowel instap als uitstap; de volgorde is onzeker.'},
+ar:{noIssueTime:'لا يوجد وقت موثوق لصدور التوصية؛ أضف تاريخ ووقت صدورها للتحقق التاريخي.',timeframeRequired:'لم يُحدَّد الفريم الأصلي للتوصية. اختر فريم التوصية من قائمة الإطار الزمني قبل التحقق التاريخي.',historyUnavailable:'تعذر تحميل شموع Binance التاريخية.',historyIncomplete:'التغطية التاريخية غير مكتملة؛ لا يمكن تأكيد الحالة.',candleAmbiguous:'لامست شمعة واحدة الدخول والهدف أو وقف الخسارة؛ ترتيب الأحداث غير مؤكد.'},
+en:{noIssueTime:'No reliable issue time was provided; add the recommendation date and time for historical verification.',timeframeRequired:'The recommendation timeframe is missing. Select its original timeframe in the recommendation timeframe list before historical verification.',historyUnavailable:'Could not load historical Binance candles.',historyIncomplete:'Historical coverage is incomplete; the status cannot be confirmed.',candleAmbiguous:'One candle touched entry and an exit level; event order is uncertain.'},
+fr:{noIssueTime:'Aucune heure fiable de publication ; ajoutez la date et l’heure pour vérifier l’historique.',timeframeRequired:'Le timeframe d’origine du signal manque. Sélectionnez-le dans la liste des périodes avant la vérification historique.',historyUnavailable:'Impossible de charger les bougies historiques Binance.',historyIncomplete:'L’historique est incomplet ; le statut ne peut pas être confirmé.',candleAmbiguous:'Une bougie a touché l’entrée et une sortie ; l’ordre des événements est incertain.'},
+tr:{noIssueTime:'Güvenilir yayın zamanı yok; geçmiş doğrulama için tarih ve saat ekleyin.',timeframeRequired:'Sinyalin özgün zaman aralığı eksik. Geçmiş doğrulamasından önce listeden sinyalin zaman aralığını seçin.',historyUnavailable:'Binance geçmiş mumları yüklenemedi.',historyIncomplete:'Geçmiş veri eksik; durum doğrulanamıyor.',candleAmbiguous:'Tek mum giriş ve çıkış seviyesine dokundu; olay sırası belirsiz.'},
+de:{noIssueTime:'Keine verlässliche Ausgabezeit; Datum und Uhrzeit zur historischen Prüfung ergänzen.',timeframeRequired:'Der ursprüngliche Zeitrahmen fehlt. Wählen Sie ihn vor der historischen Prüfung in der Zeitrahmenliste aus.',historyUnavailable:'Historische Binance-Kerzen konnten nicht geladen werden.',historyIncomplete:'Historische Daten sind unvollständig; Status nicht bestätigbar.',candleAmbiguous:'Eine Kerze berührte Einstieg und Ausstieg; die Reihenfolge ist unklar.'},
+es:{noIssueTime:'No hay una hora de publicación fiable; añade fecha y hora para verificar el historial.',timeframeRequired:'Falta el intervalo original de la señal. Selecciónalo en la lista antes de la verificación histórica.',historyUnavailable:'No se pudieron cargar las velas históricas de Binance.',historyIncomplete:'El historial está incompleto; no se puede confirmar el estado.',candleAmbiguous:'Una vela tocó la entrada y una salida; el orden es incierto.'},
+pt:{noIssueTime:'Não há horário de publicação confiável; adicione data e hora para verificar o histórico.',timeframeRequired:'Falta o intervalo original do sinal. Selecione-o na lista antes da verificação histórica.',historyUnavailable:'Não foi possível carregar os candles históricos da Binance.',historyIncomplete:'O histórico está incompleto; o estado não pode ser confirmado.',candleAmbiguous:'Um candle tocou a entrada e uma saída; a ordem é incerta.'},
+it:{noIssueTime:'Orario di pubblicazione non affidabile; aggiungi data e ora per la verifica storica.',timeframeRequired:'Manca l’intervallo originale del segnale. Selezionalo nell’elenco prima della verifica storica.',historyUnavailable:'Impossibile caricare le candele storiche Binance.',historyIncomplete:'Lo storico è incompleto; lo stato non è confermabile.',candleAmbiguous:'Una candela ha toccato ingresso e uscita; l’ordine è incerto.'},
+ru:{noIssueTime:'Нет достоверного времени публикации; добавьте дату и время для проверки истории.',timeframeRequired:'Не указан исходный таймфрейм сигнала. Выберите его в списке перед исторической проверкой.',historyUnavailable:'Не удалось загрузить исторические свечи Binance.',historyIncomplete:'Исторические данные неполные; статус подтвердить нельзя.',candleAmbiguous:'Одна свеча коснулась входа и уровня выхода; порядок неизвестен.'},
+zh:{noIssueTime:'未提供可靠的发布时刻；请添加日期和时间以进行历史验证。',timeframeRequired:'缺少信号的原始时间周期。请先在时间周期列表中选择，再进行历史验证。',historyUnavailable:'无法加载 Binance 历史 K 线。',historyIncomplete:'历史数据不完整，无法确认状态。',candleAmbiguous:'同一根 K 线触及入场和退出价位，事件顺序无法确定。'},
+ja:{noIssueTime:'信頼できる配信時刻がありません。履歴確認のため日時を追加してください。',timeframeRequired:'シグナルの元の時間足がありません。履歴を確認する前に時間足リストから選択してください。',historyUnavailable:'Binanceの過去ローソク足を取得できませんでした。',historyIncomplete:'履歴データが不完全なため状態を確認できません。',candleAmbiguous:'同じローソク足がエントリーと決済水準に達し、順序を特定できません。'},
+ko:{noIssueTime:'신뢰할 수 있는 발행 시간이 없습니다. 과거 검증을 위해 날짜와 시간을 추가하세요.',timeframeRequired:'신호의 원래 시간 프레임이 없습니다. 과거 검증 전에 목록에서 해당 시간 프레임을 선택하세요.',historyUnavailable:'Binance 과거 캔들을 불러오지 못했습니다.',historyIncomplete:'과거 데이터가 불완전하여 상태를 확인할 수 없습니다.',candleAmbiguous:'하나의 캔들이 진입과 청산 수준에 모두 닿아 순서를 확인할 수 없습니다.'},
+hi:{noIssueTime:'विश्वसनीय जारी समय नहीं है; ऐतिहासिक जाँच के लिए तारीख और समय जोड़ें।',timeframeRequired:'सिग्नल की मूल समय-सीमा उपलब्ध नहीं है। ऐतिहासिक सत्यापन से पहले सूची से समय-सीमा चुनें।',historyUnavailable:'Binance की ऐतिहासिक कैंडल लोड नहीं हो सकीं।',historyIncomplete:'ऐतिहासिक डेटा अधूरा है; स्थिति की पुष्टि नहीं हो सकती।',candleAmbiguous:'एक कैंडल ने एंट्री और निकास दोनों स्तर छुए; क्रम स्पष्ट नहीं है।'},
+id:{noIssueTime:'Waktu penerbitan tidak tersedia; tambahkan tanggal dan waktu untuk verifikasi historis.',timeframeRequired:'Kerangka waktu asli sinyal tidak tersedia. Pilih kerangka waktu dari daftar sebelum verifikasi historis.',historyUnavailable:'Tidak dapat memuat candle historis Binance.',historyIncomplete:'Data historis tidak lengkap; status tidak dapat dipastikan.',candleAmbiguous:'Satu candle menyentuh entry dan level keluar; urutannya tidak pasti.'},
+nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor historische controle.',timeframeRequired:'Het oorspronkelijke tijdsbestek van het signaal ontbreekt. Kies dit in de lijst vóór de historische controle.',historyUnavailable:'Historische Binance-kaarsen konden niet worden geladen.',historyIncomplete:'Historische gegevens zijn onvolledig; status kan niet worden bevestigd.',candleAmbiguous:'Eén kaars raakte zowel instap als uitstap; de volgorde is onzeker.'},
  };
  const readerHistoryText=k=>readerHistoryI18n[langCode()]?.[k]||readerHistoryI18n.en[k]||k;
  const tr=k=>readerWords[langCode()][k]||readerWords.en[k]||k;
@@ -8358,8 +8400,13 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   if(r.market==='crypto'){
    // A live quote alone cannot prove whether an older recommendation already hit its entry, TP or SL.
    if(!r.issuedAt)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('noIssueTime'),price,source};
+   // Historical verification must use the recommendation's original timeframe.
+   // If the imported text has no timeframe, use the explicit manual selector only;
+   // never silently fall back to the chart display timeframe.
+   const requestedTimeframe=nexfxNormalizeTradeTimeframe(r.timeframe||$('manualSignalTimeframe')?.value||'');
+   if(!binanceIntervals[requestedTimeframe])return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('timeframeRequired'),price,source};
    let history;
-   try{history=await fetchManualSignalHistory(cryptoPairFromTradingView(r.asset[2]),r.issuedAt);}
+   try{history=await fetchManualSignalHistory(cryptoPairFromTradingView(r.asset[2]),r.issuedAt,requestedTimeframe);}
    catch(error){return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyUnavailable')+' '+String(error?.message||''),price,source};}
    if(!history.complete)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyIncomplete'),price,source};
    let entered=false,terminal=null,ambiguous=false;
@@ -8425,7 +8472,13 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   if(r.entry!==null)$('entry').value=String(r.entry);else if(r.entryRange)$('entry').value='';
   if(r.stop!==null)$('stop').value=String(r.stop);if(r.tp1!==null)$('tp1').value=String(r.tp1);if(r.tp2!==null)$('tp2').value=String(r.tp2);
   if(r.issuedAt){$('signalIssuedAt').value=String(r.issuedAt);$('signalIssuedAtDisplay').value=new Date(r.issuedAt).toISOString().slice(0,16).replace('T',' ');}else{$('signalIssuedAt').value='';$('signalIssuedAtDisplay').value='';}
-  if(r.timeframe){const tf=r.timeframe.toLowerCase();const el=$('timeframe');if(el&&[...el.options].some(o=>o.value.toLowerCase()===tf)){el.value=tf;el.dispatchEvent(new Event('change',{bubbles:true}));}}
+  if(r.timeframe){
+   const normalizedTf=nexfxNormalizeTradeTimeframe(r.timeframe);
+   const manualTf=$('manualSignalTimeframe');
+   if(manualTf&&binanceIntervals[normalizedTf])manualTf.value=normalizedTf;
+   const el=$('timeframe');
+   if(el&&binanceIntervals[normalizedTf]&&[...el.options].some(o=>o.value===normalizedTf)){el.value=normalizedTf;el.dispatchEvent(new Event('change',{bubbles:true}));}
+  }
   readerLastParsed=r;renderReaderTempWatch();
   const approveWrap=$('externalSignalApproveWrap'),approveButton=$('approveExternalSignalBtn');if(approveWrap){
    const eligible=r.market==='crypto'&&!!r.asset&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);
