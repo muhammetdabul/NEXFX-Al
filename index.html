@@ -4323,6 +4323,7 @@ let nexfxCryptoReconnectAttempt=0;
 let nexfxCryptoLastWsTradeAt=0;
 let nexfxCryptoStreamCandles=new Map();
 let lastAnalysis=null;
+let externalSignalAnalysis=null;
 let analysisRunToken=0;
 // Set this to the deployed server.py service URL (no trailing slash).
 // Example: window.NEXFX_API_BASE = "https://your-service.example.com";
@@ -4792,14 +4793,18 @@ function nexfxCanApproveAnalysis(data=lastAnalysis){
   if(!data||market!=="crypto"||(!imported&&data.mode!==$("analysisMode").value)||!( ["technical","manual","external"].includes(data.mode))||!(data.direction==="buy"||data.direction==="sell"))return false;
   if(data.mode==="technical"&&data.pair!==selected[0])return false;
   if((data.mode==="manual"||imported)&&!data.symbol)return false;
-  // Imported recommendations are eligible only after the reader verified a single entry price and a safe pending/entry-zone state.
-  if(imported&&(data.validityState!=="valid"||data.entryRange||!data.readerVerified))return false;
-  // Imported and manual approvals are invalidated if the trader edits any extracted level.
-  if(imported||data.mode==="manual"){
+  // Imported recommendations are validated against their own reader snapshot, never the manual-analysis form.
+  if(imported){
+    if(data.validityState!=="valid"||data.entryRange||!data.readerVerified)return false;
+    const snapshot=window.__nexfxExternalSignalApprovalSnapshot;
+    if(!snapshot||snapshot.key!==data.approvalSnapshotKey||snapshot.direction!==data.direction||snapshot.entry!==Number(data.entry)||snapshot.stop!==Number(data.stop)||snapshot.tp1!==Number(data.tp1)||snapshot.tp2!==Number(data.tp2)||snapshot.issuedAt!==Number(data.issuedAt)||snapshot.symbol!==data.symbol)return false;
+  }
+  // Manual-analysis approvals remain tied only to the manual-analysis fields.
+  if(data.mode==="manual"){
     const current={direction:$("direction").value,entry:parseManualPrice($("entry").value),stop:parseManualPrice($("stop").value),tp1:parseManualPrice($("tp1").value),tp2:parseManualPrice($("tp2").value),issuedAt:Number($("signalIssuedAt").value),timeframe:$("manualSignalTimeframe")?.value||""};
     if(current.direction!==data.direction||current.entry!==Number(data.entry)||current.stop!==Number(data.stop)||current.tp1!==Number(data.tp1)||current.tp2!==Number(data.tp2)||current.issuedAt!==Number(data.issuedAt))return false;
-    if(data.mode==="manual"&&current.timeframe!==data.timeframe)return false;
-    if(data.mode==="manual"&&nexfxResolveCryptoPair($("manualCryptoPair")?.value||"").symbol!==data.symbol)return false;
+    if(current.timeframe!==data.timeframe)return false;
+    if(nexfxResolveCryptoPair($("manualCryptoPair")?.value||"").symbol!==data.symbol)return false;
   }
   if(data.mode==="manual"&&data.validityState!=="valid")return false;
   return [data.entry,data.stop,data.tp1,data.tp2].every(v=>nexfxParseMarketPrice(v)>0)&&(data.mode==="manual"||imported?!!data.symbol:!!cryptoPairFromTradingView(selected[2]));
@@ -4865,8 +4870,8 @@ function renderTradeApproval(){
   const exists=nexfxFindActiveDuplicate(lastAnalysis);
   button.disabled=!!exists;button.textContent=exists?"هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";
 }
-async function nexfxApproveCurrentTrade(){
-  const data=lastAnalysis;if(!nexfxCanApproveAnalysis(data))return;
+async function nexfxApproveCurrentTrade(data=lastAnalysis){
+  if(!nexfxCanApproveAnalysis(data))return;
   const symbol=data.symbol||(data.mode==="technical"?cryptoPairFromTradingView(selected[2]):null);if(!symbol)return;
   const analysisKey=nexfxBuildAnalysisKey(data);
   const existing=nexfxFindActiveDuplicate(data);if(existing){const shown=nexfxRevealTrade(existing);const status=$("tradeMonitorStatus");if(status)status.textContent=shown?"التوصية مسجلة مسبقاً؛ أظهرنا الصفقة الموجودة بدلاً من إنشاء نسخة ثانية":"عُثر على سجل يمنع التكرار لكنه لم يظهر كبطاقة؛ راجع حالة السجل أدناه قبل أي اعتماد جديد";renderTradeApproval();return;}
@@ -4892,7 +4897,7 @@ async function nexfxApproveCurrentTrade(){
     trade.updatedAt=now;latestTrades.unshift(trade);
     if(!nexfxWriteTrades(latestTrades))throw new Error("تعذر حفظ الصفقة");
     if(!nexfxReadTrades().some(item=>item&&item.id===trade.id))throw new Error("لم يظهر سجل الصفقة بعد الحفظ المحلي");
-    renderTradeMonitor();renderTradeApproval();nexfxEnsureTradePriceStreams();if(lastAnalysis&&lastAnalysis.mode==="external"&&$("externalSignalApproveWrap"))$("externalSignalApproveWrap").hidden=true;
+    renderTradeMonitor();renderTradeApproval();nexfxEnsureTradePriceStreams();if(data&&data.mode==="external"&&$("externalSignalApproveWrap"))$("externalSignalApproveWrap").hidden=true;
     const status=$("tradeMonitorStatus");if(status)status.textContent=invalidBeforeEntry?"أُلغيت التوصية فوراً: السعر تجاوز وقف الخسارة قبل تحقق الدخول؛ لم تُفتح الصفقة ولم تُسجّل خسارة":alreadyEntered?"تم اعتماد التوصية وتفعيل مراقبتها فوراً: سعر Binance يحقق شرط الدخول":"تمت إضافة الصفقة — بانتظار وصول السعر إلى نقطة الدخول";
   }catch(error){console.error("NEXFX trade approval:",error);alert("لم تتم إضافة الصفقة؛ تعذّر التحقق من سعر Binance أو حفظها. حاول مجدداً عند توفر الاتصال.");if(button){button.disabled=false;button.textContent="إضافة الصفقة إلى المراقبة";}}
 }
@@ -8650,18 +8655,8 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
   status.textContent=v.label+' — '+v.reason;
   if(matchBox){matchBox.hidden=!!r.asset;populateCryptoChoices();if(!r.asset&&r.pair&&$('externalSignalAssetSelect')){const guessed=String(r.pair).replace('/USDT','/USDT');const option=[...$('externalSignalAssetSelect').options].find(o=>o.value===guessed);if(option)$('externalSignalAssetSelect').value=guessed;}}
-  if(r.asset&&r.market==='crypto'&&typeof setMarket==='function'&&typeof selectAsset==='function'){setMarket('crypto');selectAsset(r.asset);}
-  if(r.direction)$('direction').value=r.direction;
-  if(r.entry!==null)$('entry').value=String(r.entry);else if(r.entryRange)$('entry').value='';
-  if(r.stop!==null)$('stop').value=String(r.stop);if(r.tp1!==null)$('tp1').value=String(r.tp1);if(r.tp2!==null)$('tp2').value=String(r.tp2);
-  if(r.issuedAt){$('signalIssuedAt').value=String(r.issuedAt);$('signalIssuedAtDisplay').value=new Date(r.issuedAt).toISOString().slice(0,16).replace('T',' ');}else{$('signalIssuedAt').value='';$('signalIssuedAtDisplay').value='';}
-  if(r.timeframe){
-   const normalizedTf=nexfxNormalizeTradeTimeframe(r.timeframe);
-   const manualTf=$('manualSignalTimeframe');
-   if(manualTf&&binanceIntervals[normalizedTf])manualTf.value=normalizedTf;
-   const el=$('timeframe');
-   if(el&&binanceIntervals[normalizedTf]&&[...el.options].some(o=>o.value===normalizedTf)){el.value=normalizedTf;el.dispatchEvent(new Event('change',{bubbles:true}));}
-  }
+  // Keep the imported recommendation entirely inside this reader; do not write into
+  // the manual-analysis inputs, market selector, asset selector, or chart timeframe.
   readerLastParsed=r;renderReaderTempWatch();
   const approveWrap=$('externalSignalApproveWrap'),approveButton=$('approveExternalSignalBtn');if(approveWrap){
    const eligible=r.market==='crypto'&&!!r.asset&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);
@@ -8672,22 +8667,26 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     const stateKey=(v.state==='target'||v.state==='target1'||v.state==='target2')?'target':v.state==='stopped'?'stopped':v.state==='expired'?'expired':v.state==='passed-entry'?'missed':v.state==='unverified'||v.state==='unavailable'?'unverified':r.missing.length||r.entryRange?'incomplete':'changed';
     approveButton.textContent=eligible?tradeApprovalText('ready'):stateKey==='incomplete'?tr('incomplete'):tradeApprovalText(stateKey);
    }
-   if(eligible){lastAnalysis={mode:'external',pair:r.asset[0],symbol:cryptoPairFromTradingView(r.asset[2]),entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||$('timeframe').value,issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true};}
-   else if(lastAnalysis?.mode==='external')lastAnalysis=null;
+   if(eligible){
+    const snapshot={key:'nexfx-ext-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),symbol:cryptoPairFromTradingView(r.asset[2]),direction:r.direction,entry:Number(r.entry),stop:Number(r.stop),tp1:Number(r.tp1),tp2:Number(r.tp2),issuedAt:Number(r.issuedAt)||0};
+    window.__nexfxExternalSignalApprovalSnapshot=snapshot;
+    externalSignalAnalysis={mode:'external',pair:r.asset[0],symbol:snapshot.symbol,entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||'unknown',issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true,approvalSnapshotKey:snapshot.key};
+   }
+   else {window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;}
   }
  }
  window.__nexfxReaderLastRender=()=>{const text=$('externalSignalText')?.value;if(text&&text.trim())run();};
- async function run(){if(readerRunBusy)return;readerRunBusy=true;try{const status=$('externalSignalParseStatus');status.textContent=tr('parsing');const approveWrap=$('externalSignalApproveWrap');if(approveWrap)approveWrap.hidden=true;if(lastAnalysis?.mode==='external')lastAnalysis=null;const r=parse();if(r.error){readerLastParsed=null;readerLastVerification=null;renderReaderTempWatch();status.textContent=tr(r.error);$('externalSignalParseDetails').hidden=true;return;}const v=await verify(r);show(r,v);}finally{readerRunBusy=false;}}
+ async function run(){if(readerRunBusy)return;readerRunBusy=true;try{const status=$('externalSignalParseStatus');status.textContent=tr('parsing');const approveWrap=$('externalSignalApproveWrap');if(approveWrap)approveWrap.hidden=true;externalSignalAnalysis=null;const r=parse();if(r.error){readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;renderReaderTempWatch();status.textContent=tr(r.error);$('externalSignalParseDetails').hidden=true;return;}const v=await verify(r);show(r,v);}finally{readerRunBusy=false;}}
  populateCryptoChoices();refreshReaderLanguage();
- $('externalSignalText')?.addEventListener('input',()=>{stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;renderReaderTempWatch();});
+ $('externalSignalText')?.addEventListener('input',()=>{stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;renderReaderTempWatch();});
  const applyManualAsset=()=>{const chosen=$('externalSignalAssetSelect')?.value;if(!chosen){$('externalSignalParseStatus').textContent=tr('selectAsset');return;}manualAssetChoice=chosen;run();};
  $('externalSignalApplyAssetBtn')?.addEventListener('click',applyManualAsset);
  $('externalSignalAssetSelect')?.addEventListener('change',()=>{if($('externalSignalAssetSelect').value)applyManualAsset();});
  $('parseExternalSignalBtn')?.addEventListener('click',run);
  $('startExternalSignalTempBtn')?.addEventListener('click',startReaderTempWatch);
  $('stopExternalSignalTempBtn')?.addEventListener('click',()=>stopReaderTempWatch(false));
- $('approveExternalSignalBtn')?.addEventListener('click',()=>{if(lastAnalysis?.mode==='external'&&nexfxCanApproveAnalysis(lastAnalysis))void nexfxApproveCurrentTrade();});
- $('clearExternalSignalBtn')?.addEventListener('click',()=>{stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;if(lastAnalysis?.mode==='external')lastAnalysis=null;if($('externalSignalApproveWrap'))$('externalSignalApproveWrap').hidden=true;if($('externalSignalText'))$('externalSignalText').value='';if($('externalSignalParseDetails')){$('externalSignalParseDetails').hidden=true;$('externalSignalParseDetails').replaceChildren();}manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;if($('externalSignalParseStatus'))$('externalSignalParseStatus').textContent=tr('cleared');renderReaderTempWatch();});
+ $('approveExternalSignalBtn')?.addEventListener('click',()=>{if(externalSignalAnalysis?.mode==='external'&&nexfxCanApproveAnalysis(externalSignalAnalysis))void nexfxApproveCurrentTrade(externalSignalAnalysis);});
+ $('clearExternalSignalBtn')?.addEventListener('click',()=>{stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;if($('externalSignalApproveWrap'))$('externalSignalApproveWrap').hidden=true;if($('externalSignalText'))$('externalSignalText').value='';if($('externalSignalParseDetails')){$('externalSignalParseDetails').hidden=true;$('externalSignalParseDetails').replaceChildren();}manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;if($('externalSignalParseStatus'))$('externalSignalParseStatus').textContent=tr('cleared');renderReaderTempWatch();});
 })();
 </script>
 
