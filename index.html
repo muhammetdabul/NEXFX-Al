@@ -1197,7 +1197,7 @@ button,input,select,textarea{
 /* NEXFX AI: localized Latin-digit signal date picker */
 .signal-date-picker{position:relative;width:100%}
 .signal-date-control{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:6px;direction:ltr}
-.signal-date-display{direction:ltr!important;text-align:left!important;font-variant-numeric:tabular-nums;cursor:pointer}
+.signal-date-display{direction:ltr!important;unicode-bidi:isolate!important;text-align:left!important;writing-mode:horizontal-tb!important;font-variant-numeric:tabular-nums;cursor:text;}
 .signal-calendar-trigger{display:grid;place-items:center;min-height:40px;border:1px solid #e0b84f;border-radius:8px;background:linear-gradient(145deg,#182d48,#071629);color:#ffe7a0;font-size:21px;box-shadow:0 0 9px #e0b84f35}
 .signal-calendar-trigger:hover,.signal-calendar-trigger:focus-visible{background:#243d5d;outline:2px solid #ffe7a0;outline-offset:2px}
 .signal-calendar-popup{display:none;position:fixed;z-index:2147483000;top:50vh;left:50vw;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(292px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;padding:9px;background:#071629;border:1px solid #e0b84f;border-radius:12px;box-shadow:0 14px 36px #000d;color:#f8f7f2;direction:ltr;box-sizing:border-box;margin:0}
@@ -2709,6 +2709,10 @@ img,svg,canvas,iframe{max-width:100%}
     min-width:0 !important;
     min-height:42px !important;
     box-sizing:border-box !important;
+    direction:ltr !important;
+    unicode-bidi:isolate !important;
+    text-align:left !important;
+    writing-mode:horizontal-tb !important;
     font-size:13px !important;
     letter-spacing:.15px !important;
     padding:9px 10px !important;
@@ -3117,7 +3121,7 @@ html.nx-skip #nx-cover{display:none!important}
           <label for="signalIssuedAtDisplay" data-signal-issued-label>وقت صدور التوصية</label>
           <div class="signal-date-picker" id="signalDatePicker">
             <div class="signal-date-control">
-              <input id="signalIssuedAtDisplay" class="signal-date-display" type="text" required placeholder="YYYY-MM-DD HH:MM" inputmode="numeric" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" spellcheck="false">
+              <input id="signalIssuedAtDisplay" class="signal-date-display" type="text" dir="ltr" lang="en" required placeholder="YYYY-MM-DD HH:MM" inputmode="numeric" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" spellcheck="false">
               <button class="signal-calendar-trigger" id="signalCalendarTrigger" type="button" aria-label="Open calendar" title="Open calendar">▦</button>
             </div>
             <input id="signalIssuedAt" type="hidden" value="">
@@ -4255,7 +4259,7 @@ function nexfxFormatIstanbulDateTime(value){
   return new Intl.DateTimeFormat((NEXFX_DATE_LOCALES[language]||"en-GB")+"-u-nu-latn",{timeZone:NEXFX_MARKET_TIME_ZONE,dateStyle:"medium",timeStyle:"short",numberingSystem:"latn"}).format(new Date(timestamp));
 }
 function manualUnverifiedText(){return ({ar:"تعذّر التأكد من ترتيب حركة السعر بعد صدور التوصية؛ لم يتم تأكيد وصول الهدف أو وقف الخسارة.",en:"Unable to verify the price sequence after the signal was issued; neither target nor stop is confirmed.",tr:"Sinyal verildikten sonraki fiyat sırası doğrulanamadı; hedef veya zarar durdurma teyit edilmedi.",fr:"Impossible de vérifier l’ordre des mouvements après le signal ; ni l’objectif ni le stop ne sont confirmés.",de:"Die Kursreihenfolge nach Signal-Ausgabe konnte nicht bestätigt werden; Ziel und Stop sind nicht bestätigt.",es:"No se pudo verificar la secuencia del precio tras la señal; no se confirma ni el objetivo ni el stop.",pt:"Não foi possível verificar a sequência do preço após o sinal; nem o alvo nem o stop foram confirmados.",it:"Impossibile verificare la sequenza dei prezzi dopo il segnale; né target né stop sono confermati.",ru:"Не удалось проверить последовательность цены после сигнала; цель и стоп не подтверждены.",zh:"无法核实信号发出后的价格顺序；目标和止损均未得到确认。",ja:"シグナル発行後の価格順序を確認できず、利確・損切りのいずれも確定できません。",ko:"신호 발행 후 가격 순서를 확인할 수 없어 목표가와 손절가를 확정하지 못했습니다.",hi:"सिग्नल जारी होने के बाद कीमतों का क्रम सत्यापित नहीं हो सका; लक्ष्य या स्टॉप की पुष्टि नहीं हुई।",id:"Urutan harga setelah sinyal diterbitkan tidak dapat diverifikasi; target maupun stop belum terkonfirmasi.",nl:"De prijsvolgorde na het signaal kon niet worden geverifieerd; doel en stop zijn niet bevestigd."}[language]||"Unable to verify the price sequence after the signal was issued.");}
-function manualValidityText(state){if(state==="unverified")return manualUnverifiedText();const key=({valid:"within",stale:"stale",stopped:"stopped",target:"target",missed:"missed"})[state]||"within";return reportText(key);}
+function manualValidityText(state){if(state==="unverified")return manualUnverifiedText();if(state==="target1")return reportText("target");if(state==="target2")return ({ar:"تم تحقيق الهدفين TP1 وTP2",en:"Both TP1 and TP2 reached",tr:"TP1 ve TP2 hedeflerine ulaşıldı",fr:"TP1 et TP2 atteints",de:"TP1 und TP2 erreicht",es:"TP1 y TP2 alcanzados",ru:"Достигнуты TP1 и TP2",zh:"已达到 TP1 和 TP2",ja:"TP1 と TP2 に到達",ko:"TP1 및 TP2 도달"}[String(language||"en").split("-")[0]]||"Both TP1 and TP2 reached");const key=({valid:"within",stale:"stale",stopped:"stopped",target:"target",missed:"missed"})[state]||"within";return reportText(key);}
 
 function safeRead(key,fallback=null){
   try{
@@ -4849,7 +4853,7 @@ function renderTradeApproval(){
     if(!eligible){
       button.disabled=true;
       const state=lastAnalysis.validityState;
-      const key=state==="target"?"target":state==="stopped"?"stopped":state==="stale"?"expired":state==="missed"?"missed":state==="unverified"?"unverified":"changed";
+      const key=(state==="target"||state==="target1"||state==="target2")?"target":state==="stopped"?"stopped":state==="stale"?"expired":state==="missed"?"missed":state==="unverified"?"unverified":"changed";
       button.textContent=tradeApprovalText(key);
       return;
     }
@@ -6636,10 +6640,26 @@ async function fetchManualSignalHistory(symbol,issuedAt,interval){
   if(!binanceIntervals[interval])throw new Error("Unsupported Binance interval for manual history");
   const now=Date.now();
   const containingOpen=nexfxBinanceKlineBoundary(issuedAt,interval);
-  const firstFullOpen=containingOpen===issuedAt?containingOpen:nexfxNextBinanceKlineBoundary(containingOpen,interval);
+  // DATE/TIME inputs are minute-precision. Even when issuedAt equals the candle
+  // open timestamp, the real publication may have occurred later in that minute.
+  // Exclude the entire containing candle and inspect it separately as ambiguous.
+  const firstFullOpen=nexfxNextBinanceKlineBoundary(containingOpen,interval);
   const currentOpen=nexfxBinanceKlineBoundary(now,interval);
   const completedLast=nexfxPreviousBinanceKlineBoundary(currentOpen,interval);
-  if(firstFullOpen>completedLast)return {complete:true,candles:[],interval};
+  // Preserve the candle containing the issue timestamp separately. Minute-precision
+  // issue times cannot prove the second of publication, so its OHLC may include
+  // pre-issue movement even when issuedAt equals the candle open timestamp.
+  let partialCandle=null;
+  if(containingOpen<=issuedAt){
+    const partialParams=new URLSearchParams({symbol,interval,startTime:String(containingOpen),endTime:String(firstFullOpen-1),limit:"1"});
+    const partialResponse=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+"/klines?"+partialParams.toString(),{cache:"no-store",headers:{Accept:"application/json"}},12000);
+    if(!partialResponse.ok)throw new Error("Binance issue-minute kline HTTP "+partialResponse.status);
+    const partialRaw=await partialResponse.json();
+    if(!Array.isArray(partialRaw))throw new Error("Invalid Binance issue-minute candle");
+    const k=partialRaw.find(x=>Array.isArray(x)&&Number(x[0])===containingOpen);
+    if(k){const c={time:Number(k[0]),open:Number(k[1]),high:Number(k[2]),low:Number(k[3]),close:Number(k[4]),closeTime:Number(k[6])};if([c.time,c.open,c.high,c.low,c.close,c.closeTime].every(Number.isFinite)&&c.open>0&&c.high>=Math.max(c.open,c.close,c.low)&&c.low<=Math.min(c.open,c.close,c.high))partialCandle=c;}
+  }
+  if(firstFullOpen>completedLast)return {complete:true,candles:[],interval,partialCandle};
   const maxCandles=30000;
   // Bound request volume using interval boundaries rather than assuming every candle is one minute.
   let estimatedCount=0,cursorEstimate=firstFullOpen;
@@ -6678,7 +6698,7 @@ async function fetchManualSignalHistory(symbol,issuedAt,interval){
       if(unique[i].time!==nexfxNextBinanceKlineBoundary(unique[i-1].time,interval)){complete=false;break;}
     }
   }
-  return {complete,candles:unique,interval};
+  return {complete,candles:unique,interval,partialCandle};
 }
 
 function syncAnalysisResultMode(mode=$("analysisMode")?.value||"technical"){
@@ -6791,36 +6811,41 @@ async function runAnalysis(){
   let history=null;
   // Expiry only blocks approval as a new trade; it must never skip historical
   // verification. Always inspect completed Binance candles using the recommendation's selected original timeframe.
-  try{history=await fetchManualSignalHistory(symbol,issuedAt,timeframe);}
+  // Use 1m candles for event chronology; the selected timeframe is descriptive only.
+  try{history=await fetchManualSignalHistory(symbol,issuedAt,"1m");}
   catch(error){alert(reportText("priceFail"));return;}
   if(!history.complete){validity=manualUnverifiedText();validityState="unverified";}
   else{
-    let entered=false,terminalState=null,ambiguous=false;
+    let entered=false,terminalState=null,ambiguous=false,tp1Reached=false,tp2Reached=false;
     for(let i=0;i<history.candles.length;i++){
       const candle=history.candles[i];
       const entryTouched=candle.low<=entry&&candle.high>=entry;
       const stopTouched=direction==="buy"?candle.low<=stop:candle.high>=stop;
-      const targetTouched=direction==="buy"?candle.high>=tp1:candle.low<=tp1;
+      const tp1Touched=direction==="buy"?candle.high>=tp1:candle.low<=tp1;
+      const tp2Touched=direction==="buy"?candle.high>=tp2:candle.low<=tp2;
       if(!entered){
         if(entryTouched){
-          // Entry and an exit level inside one candle have no provable ordering from OHLC alone.
-          if(stopTouched||targetTouched)ambiguous=true;
+          // OHLC cannot reveal whether entry or an exit level came first inside one candle.
+          if(stopTouched||tp1Touched||tp2Touched)ambiguous=true;
           else entered=true;
-        }else if(stopTouched||targetTouched){
-          // An exit level was reached before a provable entry: this setup cannot be approved.
+        }else if(stopTouched||tp1Touched||tp2Touched){
+          // An exit level before a provable entry means the recommendation was missed.
           terminalState="missed";
         }
         if(ambiguous||terminalState)break;
         continue;
       }
-      if(stopTouched&&targetTouched){ambiguous=true;break;}
+      // If stop and either target occur in one candle, their order is unknowable.
+      if(stopTouched&&(tp1Touched||tp2Touched)){ambiguous=true;break;}
+      if(tp2Touched){tp1Reached=true;tp2Reached=true;terminalState="target2";break;}
+      if(tp1Touched)tp1Reached=true;
       if(stopTouched){terminalState="stopped";break;}
-      if(targetTouched){terminalState="target";break;}
     }
     if(ambiguous){validity=manualUnverifiedText();validityState="unverified";}
     else if(terminalState){validity=manualValidityText(terminalState);validityState=terminalState;}
     else if(entered&&((direction==="buy"&&livePrice<=stop)||(direction==="sell"&&livePrice>=stop))){validity=manualValidityText("stopped");validityState="stopped";}
-    else if(entered&&((direction==="buy"&&livePrice>=tp1)||(direction==="sell"&&livePrice<=tp1))){validity=manualValidityText("target");validityState="target";}
+    else if(entered&&((direction==="buy"&&livePrice>=tp2)||(direction==="sell"&&livePrice<=tp2))){tp1Reached=true;tp2Reached=true;validity=manualValidityText("target2");validityState="target2";}
+    else if(entered&&((direction==="buy"&&livePrice>=tp1)||(direction==="sell"&&livePrice<=tp1))){tp1Reached=true;validity=manualValidityText("target1");validityState="target1";}
     else if(!entered&&((direction==="buy"&&livePrice>=entry)||(direction==="sell"&&livePrice<=entry))){
       // A live quote beyond entry does not prove when (or whether) entry was crossed.
       // Keep the signal unverified unless the historical candles establish the sequence.
@@ -6833,7 +6858,26 @@ async function runAnalysis(){
     }
     else if(!entered){validity=reportText("within");validityState="valid";}
   }
-  const text=`${reportText("status")}: ${validity}\n${reportText("rewardRisk")}: TP1 ${rr1}R | TP2 ${rr2}R`;
+  const milestoneText=(()=>{
+    const messages={
+      ar:{target1:"تم الوصول إلى TP1؛ لم يتأكد الوصول إلى TP2 بعد.",target2:"تم الوصول إلى TP1 وTP2؛ اكتملت الأهداف.",stoppedAfterTP1:"تم الوصول إلى TP1 ثم ضُرب وقف الخسارة لاحقاً."},
+      en:{target1:"TP1 reached; TP2 has not been confirmed yet.",target2:"Both TP1 and TP2 were reached; targets completed.",stoppedAfterTP1:"TP1 was reached before the stop loss was hit."},
+      tr:{target1:"TP1 ulaşıldı; TP2 henüz doğrulanmadı.",target2:"TP1 ve TP2 hedeflerine ulaşıldı.",stoppedAfterTP1:"Önce TP1'e, ardından zarar durdurmaya ulaşıldı."},
+      fr:{target1:"TP1 atteint ; TP2 n’est pas encore confirmé.",target2:"TP1 et TP2 ont été atteints.",stoppedAfterTP1:"TP1 a été atteint avant le stop-loss."},
+      de:{target1:"TP1 erreicht; TP2 ist noch nicht bestätigt.",target2:"TP1 und TP2 wurden erreicht.",stoppedAfterTP1:"TP1 wurde vor dem Stop-Loss erreicht."},
+      es:{target1:"TP1 alcanzado; TP2 aún no está confirmado.",target2:"Se alcanzaron TP1 y TP2.",stoppedAfterTP1:"Se alcanzó TP1 antes de que se activara el stop-loss."},
+      ru:{target1:"TP1 достигнут; TP2 пока не подтверждён.",target2:"Достигнуты обе цели TP1 и TP2.",stoppedAfterTP1:"Сначала достигнут TP1, затем сработал стоп-лосс."},
+      zh:{target1:"已达到 TP1；尚未确认达到 TP2。",target2:"TP1 和 TP2 均已达到。",stoppedAfterTP1:"先达到 TP1，之后触发止损。"},
+      ja:{target1:"TP1に到達しました。TP2はまだ確認されていません。",target2:"TP1とTP2の両方に到達しました。",stoppedAfterTP1:"TP1到達後にストップロスに到達しました。"},
+      ko:{target1:"TP1 도달; TP2는 아직 확인되지 않았습니다.",target2:"TP1과 TP2 모두 도달했습니다.",stoppedAfterTP1:"TP1 도달 후 손절가에 도달했습니다."}
+    };
+    const lang=String(language||"en").split("-")[0];const pack=messages[lang]||messages.en;
+    if(validityState==="target1"||validityState==="target")return pack.target1;
+    if(validityState==="target2")return pack.target2;
+    if(validityState==="stopped"&&tp1Reached)return pack.stoppedAfterTP1;
+    return "";
+  })();
+  const text=`${reportText("status")}: ${validity}${milestoneText?"\n"+milestoneText:""}\n${reportText("rewardRisk")}: TP1 ${rr1}R | TP2 ${rr2}R`;
   $("resultTitle").textContent=title; $("resultText").textContent=text; paintAnalysisDirection(validityState==="valid"?direction:"neutral");
   $("outMode").textContent=t("manual"); $("outPair").textContent=manualAsset[0];
   $("outEntry").textContent=entry; $("outStop").textContent=stop; $("outTP1").textContent=tp1; $("outTP2").textContent=tp2;
@@ -8239,9 +8283,27 @@ id:{noIssueTime:'Waktu penerbitan tidak tersedia; tambahkan tanggal dan waktu un
 nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor historische controle.',timeframeRequired:'Het oorspronkelijke tijdsbestek van het signaal ontbreekt. Kies dit in de lijst vóór de historische controle.',historyUnavailable:'Historische Binance-kaarsen konden niet worden geladen.',historyIncomplete:'Historische gegevens zijn onvolledig; status kan niet worden bevestigd.',candleAmbiguous:'Eén kaars raakte zowel instap als uitstap; de volgorde is onzeker.'},
  };
  const readerHistoryText=k=>readerHistoryI18n[langCode()]?.[k]||readerHistoryI18n.en[k]||k;
+ const readerMilestoneText=k=>({
+  ar:{target1:'تم الوصول إلى TP1؛ لم يتأكد الوصول إلى TP2 بعد.',target2:'تم الوصول إلى TP1 وTP2؛ اكتملت الأهداف.',stoppedAfterTP1:'تم الوصول إلى TP1 ثم ضُرب وقف الخسارة لاحقاً.'},
+  en:{target1:'TP1 reached; TP2 has not been confirmed yet.',target2:'Both TP1 and TP2 were reached; targets completed.',stoppedAfterTP1:'TP1 was reached before the stop loss was hit.'},
+  tr:{target1:'TP1 ulaşıldı; TP2 henüz doğrulanmadı.',target2:'TP1 ve TP2 hedeflerine ulaşıldı.',stoppedAfterTP1:'Önce TP1, ardından zarar durdurma seviyesine ulaşıldı.'},
+  fr:{target1:'TP1 atteint ; TP2 n’est pas encore confirmé.',target2:'TP1 et TP2 ont été atteints.',stoppedAfterTP1:'TP1 a été atteint avant le stop-loss.'},
+  de:{target1:'TP1 erreicht; TP2 ist noch nicht bestätigt.',target2:'TP1 und TP2 wurden erreicht.',stoppedAfterTP1:'TP1 wurde vor dem Stop-Loss erreicht.'},
+  es:{target1:'TP1 alcanzado; TP2 aún no está confirmado.',target2:'Se alcanzaron TP1 y TP2.',stoppedAfterTP1:'Se alcanzó TP1 antes del stop-loss.'},
+  pt:{target1:'TP1 atingido; TP2 ainda não foi confirmado.',target2:'TP1 e TP2 foram atingidos.',stoppedAfterTP1:'TP1 foi atingido antes do stop-loss.'},
+  it:{target1:'TP1 raggiunto; TP2 non è ancora confermato.',target2:'TP1 e TP2 sono stati raggiunti.',stoppedAfterTP1:'TP1 è stato raggiunto prima dello stop-loss.'},
+  ru:{target1:'Достигнут TP1; TP2 ещё не подтверждён.',target2:'Достигнуты TP1 и TP2.',stoppedAfterTP1:'Сначала достигнут TP1, затем сработал стоп-лосс.'},
+  zh:{target1:'已达到 TP1；尚未确认达到 TP2。',target2:'TP1 和 TP2 均已达到。',stoppedAfterTP1:'达到 TP1 后触发了止损。'},
+  ja:{target1:'TP1に到達しました。TP2は未確認です。',target2:'TP1とTP2の両方に到達しました。',stoppedAfterTP1:'TP1到達後に損切りとなりました。'},
+  ko:{target1:'TP1에 도달했으며 TP2는 아직 확인되지 않았습니다.',target2:'TP1과 TP2 모두 도달했습니다.',stoppedAfterTP1:'TP1 도달 후 손절되었습니다.'},
+  hi:{target1:'TP1 प्राप्त हुआ; TP2 की पुष्टि अभी नहीं हुई है।',target2:'TP1 और TP2 दोनों प्राप्त हुए।',stoppedAfterTP1:'TP1 के बाद स्टॉप-लॉस लगा।'},
+  id:{target1:'TP1 tercapai; TP2 belum dikonfirmasi.',target2:'TP1 dan TP2 tercapai.',stoppedAfterTP1:'TP1 tercapai sebelum stop-loss.'},
+  nl:{target1:'TP1 bereikt; TP2 is nog niet bevestigd.',target2:'TP1 en TP2 zijn beide bereikt.',stoppedAfterTP1:'TP1 werd bereikt voordat de stop-loss werd geraakt.'}
+ })[langCode()]?.[k]||({target1:'TP1 reached; TP2 is not confirmed.',target2:'TP1 and TP2 reached.',stoppedAfterTP1:'TP1 was reached before stop-loss.'}[k]||k);
+ const zoneReasonWithTp2=r=>tr('zoneReason')+(r?.missing?.includes('tp2Missing')?' '+tr('tp2Optional'):'');
  const tr=k=>readerWords[langCode()][k]||readerWords.en[k]||k;
  const localeMap={ar:'ar',en:'en-US',fr:'fr-FR',tr:'tr-TR',de:'de-DE',es:'es-ES',pt:'pt-PT',it:'it-IT',ru:'ru-RU',zh:'zh-CN',ja:'ja-JP',ko:'ko-KR',hi:'hi-IN',id:'id-ID',nl:'nl-NL'};
- let readerTempUntil=0,readerTempInterval=null,readerTempCountdown=null,readerRunBusy=false,readerLastParsed=null,readerLastVerification=null,readerTempExpired=false;
+ let readerTempUntil=0,readerTempInterval=null,readerTempCountdown=null,readerRunBusy=false,readerLastParsed=null,readerLastVerification=null,readerTempExpired=false,readerHistoryCacheKey="",readerHistoryCache=null;
  function renderReaderTempWatch(){
   const wrap=$('externalSignalTempWrap'),start=$('startExternalSignalTempBtn'),stop=$('stopExternalSignalTempBtn'),label=$('externalSignalTempStatus');if(!wrap||!start||!stop||!label)return;
   const active=readerTempUntil>Date.now(),available=!!(readerLastParsed&&readerLastParsed.market==='crypto'&&readerLastParsed.asset&&readerLastVerification&&Number.isFinite(readerLastVerification.price));
@@ -8261,9 +8323,43 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
  window.nexfxRefreshExternalSignalReaderLanguage=refreshReaderLanguage;
  const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const normalize=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬]/g,'').replace(/[٫]/g,'.').replace(/[，]/g,',');
- const num=v=>{if(v===null||v===undefined||v==='')return null;let z=normalize(v).trim().replace(/\s/g,'');if(z.includes(',')&&!z.includes('.'))z=z.replace(',','.');else z=z.replace(/,/g,'');const n=Number(z);return Number.isFinite(n)&&n>0?n:null;};
+ const num=v=>{
+  if(v===null||v===undefined||v==='')return null;
+  let z=normalize(v).trim().replace(/[\s\u00A0\u202F']/g,'');
+  if(!z)return null;
+  if(z.includes(',')&&z.includes('.')){
+   // The last separator is treated as the decimal mark; the other is grouping.
+   if(z.lastIndexOf(',')>z.lastIndexOf('.'))z=z.replace(/\./g,'').replace(',', '.');
+   else z=z.replace(/,/g,'');
+  }else if(z.includes(',')){
+   // A three-digit group after a comma is a thousands separator (65,000).
+   if(/^\d{1,3}(,\d{3})+$/.test(z))z=z.replace(/,/g,'');
+   else z=z.replace(',', '.');
+  }else if((z.match(/\./g)||[]).length>1&&/^\d{1,3}(\.\d{3})+$/.test(z)){
+   z=z.replace(/\./g,'');
+  }
+  const n=Number(z);return Number.isFinite(n)&&n>0?n:null;
+ };
  const pick=(text,patterns)=>{for(const p of patterns){const m=text.match(p);if(m&&m[1])return m[1].trim();}return null;};
- const parseDate=(v,endOfDay=false)=>{if(!v)return null;let x=String(v).trim().replace(/\//g,'-');let m=x.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/);if(!m)return null;const hasTime=!!m[4];const d=new Date(+m[1],+m[2]-1,+m[3],hasTime?+m[4]:(endOfDay?23:0),hasTime?+m[5]:(endOfDay?59:0),endOfDay&&!hasTime?59:0);return Number.isFinite(d.getTime())&&d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]?d.getTime():null;};
+ const parseDate=(v,endOfDay=false)=>{
+  if(!v)return null;
+  let x=normalize(v).trim().replace(/[،,]/g,' ').replace(/\s+/g,' ');
+  const m=x.match(/^(?:(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}))(?:[ T]+(\d{1,2}):(\d{2})(?:\s*(AM|PM|صباحا|صباحاً|مساء|مساءً))?)?$/i);
+  if(!m)return null;
+  const year=Number(m[1]||m[6]),month=Number(m[2]||m[5]),day=Number(m[3]||m[4]);
+  const hasTime=!!m[7];let hour=hasTime?Number(m[7]):(endOfDay?23:0),minute=hasTime?Number(m[8]):(endOfDay?59:0);
+  const meridiem=String(m[9]||'').toLowerCase();
+  if(meridiem==='pm'||meridiem==='مساء'||meridiem==='مساءً'){if(hour<12)hour+=12;}
+  else if(meridiem==='am'||meridiem==='صباحا'||meridiem==='صباحاً'){if(hour===12)hour=0;}
+  if(hour>23||minute>59)return null;
+  // Validate the calendar date independently of the device timezone.
+  const calendarDate=new Date(Date.UTC(year,month-1,day));
+  if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
+  // Signal timestamps are interpreted consistently in the platform's market timezone,
+  // not in whatever timezone happens to be configured on the user's device.
+  const stamp=nexfxIstanbulTimestamp(year,month,day,hour,minute);
+  return Number.isFinite(stamp)?stamp:null;
+ };
  const marketNames={crypto:tr('crypto'),forex:tr('forex'),metals:tr('metals'),stocks:tr('stocks')};
  let manualAssetChoice=null;
  function populateCryptoChoices(){const select=$('externalSignalAssetSelect');if(!select||!Array.isArray(assets.crypto))return;const current=select.value;select.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=tr('selectAsset');select.appendChild(first);assets.crypto.forEach(item=>{const opt=document.createElement('option');opt.value=item[0];opt.textContent=item[0];select.appendChild(opt)});if(current&&[...select.options].some(o=>o.value===current))select.value=current;}
@@ -8365,8 +8461,12 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const referencePrice=num(pick(t,[/(?:CURRENT\s*PRICE|MARKET\s*PRICE|REFERENCE\s*PRICE|السعر\s*الحالي|السعر\s*المسجل|السعر\s*المرجعي)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const tf=pick(t,[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم)\s*[:=@-]?\s*(1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W|1MO)/i]);
   const source=pick(raw,[/(?:SOURCE|المصدر)\s*[:=@-]?\s*([^\n]+)/i]);
-  const issueText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2}(?:[ T]\d{1,2}:\d{2})?)/i]);
-  const expiryText=pick(raw,[/(?:EXPIR(?:Y|ES|ATION)|VALID\s*UNTIL|EXPIRES\s*AT|انتهاء\s*الصلاحية|صالحة\s*حتى)\s*[:=@-]?\s*(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2}(?:[ T]\d{1,2}:\d{2})?)/i]);
+  const issueDateText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|DATE|التاريخ|تاريخ\s*التوصية|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)?)/i]);
+  // Many copied signals put DATE and TIME on separate lines. Combine them before
+  // parsing; otherwise DATE alone silently becomes midnight and admits pre-signal candles.
+  const issueTimeText=pick(raw,[/(?:^|\n)\s*(?:TIME\b|وقت\s*التوصية|وقت\s*الصدور)\s*[:=@-]?\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)/i]);
+  const issueText=issueDateText&&!/\d{1,2}:\d{2}/.test(issueDateText)&&issueTimeText?issueDateText+' '+issueTimeText:issueDateText;
+  const expiryText=pick(raw,[/(?:EXPIR(?:Y|ES|ATION)|VALID\s*UNTIL|EXPIRES\s*AT|انتهاء\s*الصلاحية|صالحة\s*حتى)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)?)/i]);
   const issuedAt=parseDate(issueText),expiresAt=parseDate(expiryText,true);
   const missing=[];if(!pair)missing.push('assetMissing');if(!found||!found.item)missing.push('matchMissing');if(!direction)missing.push('directionMissing');if(!entry&&!entryRange)missing.push('entryMissing');if(!stop)missing.push('stopMissing');if(!tp1)missing.push('tp1Missing');if(!tp2)missing.push('tp2Missing');
   const errors=[];if(entryRange&&entryRange[0]===entryRange[1])errors.push('badLevels');
@@ -8375,8 +8475,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   return {raw,pair,market:found?.market||null,asset:found?.item||null,direction,entry,entryRange,stop,tp1,tp2,targets,support,resistance,referencePrice,timeframe:tf,source,issuedAt,expiresAt,expiryText,missing,errors};
  }
  async function verify(r){
-  if(r.expiresAt&&Date.now()>r.expiresAt)return {state:'expired',label:tr('expired'),reason:tr('expiredReason')};
   if(!r.asset||!r.market)return {state:'unverified',label:tr('unverified'),reason:tr('noAsset')};
+  // Crypto recommendations must always be historically checked, even after an explicit expiry.
+  // Expiry may affect whether a new trade can be approved, but must not erase events already recorded.
+  if(r.market!=='crypto'&&r.expiresAt&&Date.now()>r.expiresAt)return {state:'expired',label:tr('expired'),reason:tr('expiredReason')};
   let price=null,source='';
   try{
    if(r.market==='crypto'){
@@ -8400,43 +8502,79 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   if(r.market==='crypto'){
    // A live quote alone cannot prove whether an older recommendation already hit its entry, TP or SL.
    if(!r.issuedAt)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('noIssueTime'),price,source};
-   // Historical verification must use the recommendation's original timeframe.
-   // If the imported text has no timeframe, use the explicit manual selector only;
-   // never silently fall back to the chart display timeframe.
-   const requestedTimeframe=nexfxNormalizeTradeTimeframe(r.timeframe||$('manualSignalTimeframe')?.value||'');
-   if(!binanceIntervals[requestedTimeframe])return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('timeframeRequired'),price,source};
+   // Verify event order from Binance's smallest supported Spot interval (1m),
+   // not from the signal/chart timeframe. A 1h OHLC candle can include price
+   // movement from before the signal was issued and cannot prove event order.
+   // fetchManualSignalHistory starts at the first FULL minute after issuedAt,
+   // deliberately excluding the partial minute that may contain pre-issue trades.
+   // The signal timeframe remains descriptive metadata; it is not an expiry timer.
    let history;
-   try{history=await fetchManualSignalHistory(cryptoPairFromTradingView(r.asset[2]),r.issuedAt,requestedTimeframe);}
+   const historySymbol=cryptoPairFromTradingView(r.asset[2]);
+   const historyInterval='1m';
+   const currentMinute=nexfxBinanceKlineBoundary(Date.now(),historyInterval);
+   const issueMinute=nexfxBinanceKlineBoundary(r.issuedAt,historyInterval);
+   const issueMinuteStillOpen=issueMinute===currentMinute;
+   const completedBoundary=nexfxPreviousBinanceKlineBoundary(currentMinute,historyInterval);
+   const historyCacheKey=[historySymbol,r.issuedAt,historyInterval,completedBoundary].join('|');
+   try{
+    if(!issueMinuteStillOpen&&readerHistoryCacheKey===historyCacheKey&&readerHistoryCache?.complete)history=readerHistoryCache;
+    else{
+     history=await fetchManualSignalHistory(historySymbol,r.issuedAt,historyInterval);
+     // While the issue minute is still forming, refresh its OHLC on every poll; it may
+     // contain post-issue touches that cannot be ordered safely from a single candle.
+     if(history.complete&&!issueMinuteStillOpen){readerHistoryCacheKey=historyCacheKey;readerHistoryCache=history;}
+    }
+   }
    catch(error){return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyUnavailable')+' '+String(error?.message||''),price,source};}
    if(!history.complete)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('historyIncomplete'),price,source};
-   let entered=false,terminal=null,ambiguous=false;
+   if(history.partialCandle){
+    const p=history.partialCandle;
+    const partialTouchesEntry=p.low<=entryHi&&p.high>=entryLo;
+    const partialTouchesStop=r.direction==='buy'?p.low<=r.stop:p.high>=r.stop;
+    const partialTouchesTP1=r.direction==='buy'?p.high>=r.tp1:p.low<=r.tp1;
+    const partialTouchesTP2=r.tp2!==null&&r.tp2!==undefined&&(r.direction==='buy'?p.high>=r.tp2:p.low<=r.tp2);
+    if(partialTouchesEntry||partialTouchesStop||partialTouchesTP1||partialTouchesTP2)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('candleAmbiguous'),price,source,history:{complete:true,ambiguous:true,partialCandle:p,candles:history.candles.slice(-10)}};
+   }
+   let entered=false,terminal=null,ambiguous=false,tp1Reached=false,tp2Reached=false;
+   let entryAt=null,tp1At=null,tp2At=null,stopAt=null;
    for(const candle of history.candles){
     const entryTouched=candle.low<=entryHi&&candle.high>=entryLo;
     const stopTouched=r.direction==='buy'?candle.low<=r.stop:candle.high>=r.stop;
-    const targetTouched=r.direction==='buy'?candle.high>=r.tp1:candle.low<=r.tp1;
+    const tp1Touched=r.direction==='buy'?candle.high>=r.tp1:candle.low<=r.tp1;
+    const tp2Touched=r.tp2!==null&&r.tp2!==undefined&&(r.direction==='buy'?candle.high>=r.tp2:candle.low<=r.tp2);
     if(!entered){
-     if(entryTouched){if(stopTouched||targetTouched){ambiguous=true;break;}entered=true;continue;}
-     if(stopTouched){terminal='expired';break;}
-     if(targetTouched){terminal='passed-entry';break;}
+     if(entryTouched){if(stopTouched||tp1Touched||tp2Touched){ambiguous=true;break;}entered=true;entryAt=candle.time;continue;}
+     // Before entry is confirmed, the stop-loss is not an executed trade exit.
+     // Keep the recommendation pending if price visits the stop area before entry;
+     // only classify SL after the entry has actually been reached. A target touched
+     // before entry still means the opportunity was missed/passed.
+     if(tp1Touched||tp2Touched){terminal='passed-entry';break;}
      continue;
     }
-    if(stopTouched&&targetTouched){ambiguous=true;break;}
-    if(stopTouched){terminal='stopped';break;}
-    if(targetTouched){terminal='target';break;}
+    // OHLC candles cannot establish whether a stop or a profit level came first
+    // when both are touched in the same candle.
+    if(stopTouched&&(tp1Touched||tp2Touched)){ambiguous=true;break;}
+    if(tp2Touched){tp1Reached=true;tp2Reached=true;if(!tp1At)tp1At=candle.time;tp2At=candle.time;terminal='target2';break;}
+    if(tp1Touched&&!tp1Reached){tp1Reached=true;tp1At=candle.time;}
+    if(stopTouched){stopAt=candle.time;terminal=tp1Reached?'stopped-after-tp1':'stopped';break;}
    }
-   if(ambiguous)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('candleAmbiguous'),price,source};
-   if(terminal==='stopped')return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source};
-   if(terminal==='target')return {state:'target',label:tr('target'),reason:tr('targetReason'),price,source};
+   if(ambiguous)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('candleAmbiguous'),price,source,history:{complete:true,ambiguous:true,candles:history.candles}};
+   const historyMeta={complete:true,entered,tp1Reached,tp2Reached,entryAt,tp1At,tp2At,stopAt,terminal,candles:history.candles.slice(-10)};
+   if(terminal==='stopped-after-tp1')return {state:'stopped',label:tr('stopped'),reason:readerMilestoneText('stoppedAfterTP1'),milestone:'TP1',price,source,history:historyMeta};
+   if(terminal==='stopped')return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source,history:historyMeta};
+   if(terminal==='target2')return {state:'target2',label:readerMilestoneText('target2'),reason:readerMilestoneText('target2'),milestone:'TP2',price,source,history:historyMeta};
    if(terminal==='expired')return {state:'expired',label:tr('expired'),reason:tr('expiredReason'),price,source};
-   if(terminal==='passed-entry')return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source};
+   if(terminal==='passed-entry')return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source,history:historyMeta};
+   if(!entered&&r.expiresAt&&Date.now()>r.expiresAt)return {state:'expired',label:tr('expired'),reason:tr('expiredReason'),price,source,history:historyMeta};
    if(entered){
-    if((r.direction==='buy'&&price<=r.stop)||(r.direction==='sell'&&price>=r.stop))return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source};
-    if((r.direction==='buy'&&price>=r.tp1)||(r.direction==='sell'&&price<=r.tp1))return {state:'target',label:tr('target'),reason:tr('targetReason'),price,source};
-    return {state:'entry-zone',label:tr('entryZone'),reason:tr('zoneReason'),price,source};
+    if((r.direction==='buy'&&price<=r.stop)||(r.direction==='sell'&&price>=r.stop))return {state:'stopped',label:tr('stopped'),reason:tp1Reached?readerMilestoneText('stoppedAfterTP1'):tr('stopReason'),milestone:tp1Reached?'TP1':null,price,source,history:historyMeta};
+    if(r.tp2!==null&&r.tp2!==undefined&&(r.direction==='buy'?price>=r.tp2:price<=r.tp2))return {state:'target2',label:readerMilestoneText('target2'),reason:readerMilestoneText('target2'),milestone:'TP2',price,source,history:historyMeta};
+    if(tp1Reached||(r.direction==='buy'?price>=r.tp1:price<=r.tp1))return {state:'target1',label:tr('target'),reason:readerMilestoneText('target1'),milestone:'TP1',price,source,history:historyMeta};
+    return {state:'entry-zone',label:tr('entryZone'),reason:zoneReasonWithTp2(r),price,source,history:historyMeta};
    }
    const stillPending=r.direction==='buy'?price<entryLo:price>entryHi;
-   if(!stillPending)return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source};
-   return {state:'pending',label:tr('pending'),reason:tr('pendingReason'),price,source};
+   if(!stillPending)return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source,history:historyMeta};
+   return {state:'pending',label:tr('pending'),reason:tr('pendingReason'),price,source,history:historyMeta};
   }
   let state,label,reason;
   if(r.direction==='buy'){
@@ -8455,6 +8593,50 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   if(r.missing.includes('tp2Missing'))reason+=' '+tr('tp2Optional');
   return {state,label,reason,price,source};
  }
+
+ function readerMovementNarrative(r,v){
+  if(r.market!=='crypto'||!v.history||!Array.isArray(v.history.candles))return '';
+  const h=v.history,cs=h.candles,dir=r.direction==='buy'?'buy':'sell';
+  const lang=(typeof langCode==='function'?langCode():'en');
+  const words={
+   ar:{entered:'تفعّلت الصفقة بعد وصول السعر إلى الدخول',tp1:'تم تحقيق TP1',tp2:'تم تحقيق TP2',sl:'تم ضرب وقف الخسارة SL',pull:'ثم تراجع السعر بعد الهدف الأول',between:'السعر حالياً يتحرك بين TP1 وTP2',pending:'لم يثبت تفعيل الصفقة بعد',missed:'وصل السعر إلى الهدف قبل تفعيل الدخول؛ فرصة الدخول فاتت',up:'يميل للصعود',down:'يميل للهبوط',side:'يتذبذب دون اتجاه واضح',now:'السعر الحالي',next:'المستوى التالي',distance:'المسافة إلى',noData:'لا تكفي الشموع المكتملة لوصف الاتجاه القصير بثقة'},
+   en:{entered:'The trade was activated after price reached entry',tp1:'TP1 was reached',tp2:'TP2 was reached',sl:'Stop loss (SL) was hit',pull:'Price then pulled back after TP1',between:'Price is currently moving between TP1 and TP2',pending:'Trade activation has not yet been confirmed',missed:'A target was reached before entry; the entry opportunity was missed',up:'showing an upward move',down:'showing a downward move',side:'moving sideways without a clear direction',now:'Current price',next:'Next level',distance:'Distance to',noData:'Not enough completed candles to determine the short-term direction'},
+   tr:{entered:'Fiyat giriş seviyesine ulaştı ve işlem etkinleşti',tp1:'TP1 hedefine ulaşıldı',tp2:'TP2 hedefine ulaşıldı',sl:'Zarar durdur (SL) tetiklendi',pull:'TP1 sonrasında fiyat geri çekildi',between:'Fiyat şu anda TP1 ile TP2 arasında hareket ediyor',pending:'İşlemin etkinleştiği henüz doğrulanmadı',missed:'Giriş etkinleşmeden hedefe ulaşıldı; giriş fırsatı kaçtı',up:'yukarı yönlü hareket ediyor',down:'aşağı yönlü hareket ediyor',side:'belirgin yön olmadan yatay hareket ediyor',now:'Güncel fiyat',next:'Sonraki seviye',distance:'Uzaklık',noData:'Kısa vadeli yönü belirlemek için yeterli tamamlanmış mum yok'},
+   fr:{entered:'Le prix a atteint l’entrée et la position a été activée',tp1:'TP1 a été atteint',tp2:'TP2 a été atteint',sl:'Le stop-loss (SL) a été touché',pull:'Le prix a ensuite reculé après TP1',between:'Le prix évolue actuellement entre TP1 et TP2',pending:'L’activation de la position n’est pas encore confirmée',missed:'Un objectif a été atteint avant l’entrée ; l’occasion est passée',up:'évolue à la hausse',down:'évolue à la baisse',side:'évolue latéralement sans direction claire',now:'Prix actuel',next:'Niveau suivant',distance:'Distance vers',noData:'Pas assez de bougies clôturées pour déterminer la tendance courte'},
+   de:{entered:'Der Kurs erreichte den Einstieg und der Trade wurde aktiviert',tp1:'TP1 wurde erreicht',tp2:'TP2 wurde erreicht',sl:'Der Stop-Loss (SL) wurde erreicht',pull:'Danach fiel der Kurs nach TP1 zurück',between:'Der Kurs bewegt sich derzeit zwischen TP1 und TP2',pending:'Die Aktivierung des Trades ist noch nicht bestätigt',missed:'Ein Ziel wurde vor dem Einstieg erreicht; die Einstiegschance ist vorbei',up:'bewegt sich aufwärts',down:'bewegt sich abwärts',side:'bewegt sich ohne klare Richtung seitwärts',now:'Aktueller Kurs',next:'Nächstes Niveau',distance:'Abstand zu',noData:'Nicht genügend abgeschlossene Kerzen für eine kurzfristige Richtung'},
+   es:{entered:'El precio alcanzó la entrada y la operación se activó',tp1:'Se alcanzó TP1',tp2:'Se alcanzó TP2',sl:'Se alcanzó el stop loss (SL)',pull:'Después el precio retrocedió tras TP1',between:'El precio se mueve actualmente entre TP1 y TP2',pending:'Aún no se ha confirmado la activación',missed:'Se alcanzó un objetivo antes de la entrada; se perdió la oportunidad',up:'muestra un movimiento alcista',down:'muestra un movimiento bajista',side:'se mueve lateralmente sin dirección clara',now:'Precio actual',next:'Siguiente nivel',distance:'Distancia a',noData:'No hay suficientes velas cerradas para determinar la dirección corta'},
+   pt:{entered:'O preço atingiu a entrada e a operação foi ativada',tp1:'TP1 foi atingido',tp2:'TP2 foi atingido',sl:'O stop loss (SL) foi acionado',pull:'Depois o preço recuou após TP1',between:'O preço está atualmente entre TP1 e TP2',pending:'A ativação da operação ainda não foi confirmada',missed:'Um alvo foi atingido antes da entrada; a oportunidade passou',up:'apresenta movimento de alta',down:'apresenta movimento de baixa',side:'move-se lateralmente sem direção clara',now:'Preço atual',next:'Próximo nível',distance:'Distância até',noData:'Não há velas fechadas suficientes para determinar a direção curta'},
+   it:{entered:'Il prezzo ha raggiunto l’ingresso e l’operazione è stata attivata',tp1:'TP1 è stato raggiunto',tp2:'TP2 è stato raggiunto',sl:'Lo stop loss (SL) è stato colpito',pull:'Poi il prezzo è arretrato dopo TP1',between:'Il prezzo si muove attualmente tra TP1 e TP2',pending:'L’attivazione dell’operazione non è ancora confermata',missed:'Un obiettivo è stato raggiunto prima dell’ingresso; l’occasione è persa',up:'mostra un movimento al rialzo',down:'mostra un movimento al ribasso',side:'si muove lateralmente senza una direzione chiara',now:'Prezzo attuale',next:'Livello successivo',distance:'Distanza da',noData:'Candele chiuse insufficienti per determinare la direzione a breve'},
+   ru:{entered:'Цена достигла входа, и сделка активировалась',tp1:'Достигнут TP1',tp2:'Достигнут TP2',sl:'Сработал стоп-лосс (SL)',pull:'Затем цена откатилась после TP1',between:'Сейчас цена движется между TP1 и TP2',pending:'Активация сделки пока не подтверждена',missed:'Цель достигнута до входа; возможность входа упущена',up:'движется вверх',down:'движется вниз',side:'движется в боковом направлении без ясного тренда',now:'Текущая цена',next:'Следующий уровень',distance:'Расстояние до',noData:'Недостаточно закрытых свечей для оценки краткосрочного направления'},
+   zh:{entered:'价格已到达入场位，交易已激活',tp1:'已达到 TP1',tp2:'已达到 TP2',sl:'已触发止损 SL',pull:'随后价格在 TP1 后回落',between:'价格目前在 TP1 和 TP2 之间波动',pending:'尚未确认交易已激活',missed:'入场前已触及目标，入场机会已错过',up:'短线呈上行',down:'短线呈下行',side:'短线横盘，方向不明确',now:'当前价格',next:'下一个价位',distance:'距离',noData:'已完成K线不足，无法判断短线方向'},
+   ja:{entered:'価格がエントリーに到達し、取引が有効になりました',tp1:'TP1に到達しました',tp2:'TP2に到達しました',sl:'ストップロス（SL）に到達しました',pull:'その後、TP1達成後に価格が反落しました',between:'現在、価格はTP1とTP2の間で推移しています',pending:'取引の有効化はまだ確認されていません',missed:'エントリー前に目標へ到達し、エントリー機会を逃しました',up:'短期的に上昇傾向です',down:'短期的に下落傾向です',side:'明確な方向感なく横ばいです',now:'現在価格',next:'次の水準',distance:'までの距離',noData:'短期方向の判断に十分な確定足がありません'},
+   ko:{entered:'가격이 진입가에 도달해 거래가 활성화되었습니다',tp1:'TP1에 도달했습니다',tp2:'TP2에 도달했습니다',sl:'손절가(SL)에 도달했습니다',pull:'이후 TP1 달성 뒤 가격이 되돌렸습니다',between:'현재 가격은 TP1과 TP2 사이에서 움직이고 있습니다',pending:'거래 활성화가 아직 확인되지 않았습니다',missed:'진입 전에 목표에 도달해 진입 기회를 놓쳤습니다',up:'단기 상승 흐름입니다',down:'단기 하락 흐름입니다',side:'뚜렷한 방향 없이 횡보 중입니다',now:'현재 가격',next:'다음 단계',distance:'까지 거리',noData:'단기 방향 판단에 필요한 완료 캔들이 부족합니다'},
+   hi:{entered:'कीमत एंट्री तक पहुँची और ट्रेड सक्रिय हुआ',tp1:'TP1 हासिल हुआ',tp2:'TP2 हासिल हुआ',sl:'स्टॉप लॉस (SL) लगा',pull:'इसके बाद TP1 के बाद कीमत नीचे लौटी',between:'कीमत अभी TP1 और TP2 के बीच चल रही है',pending:'ट्रेड सक्रिय होने की पुष्टि अभी नहीं हुई',missed:'एंट्री से पहले लक्ष्य छू गया; एंट्री का अवसर निकल गया',up:'ऊपर की ओर बढ़ रहा है',down:'नीचे की ओर बढ़ रहा है',side:'स्पष्ट दिशा के बिना स्थिर चल रहा है',now:'मौजूदा कीमत',next:'अगला स्तर',distance:'की दूरी',noData:'अल्पकालिक दिशा जानने के लिए पर्याप्त बंद कैंडल नहीं हैं'},
+   id:{entered:'Harga mencapai entry dan transaksi aktif',tp1:'TP1 tercapai',tp2:'TP2 tercapai',sl:'Stop loss (SL) tersentuh',pull:'Harga kemudian turun kembali setelah TP1',between:'Harga saat ini bergerak di antara TP1 dan TP2',pending:'Aktivasi transaksi belum terkonfirmasi',missed:'Target tercapai sebelum entry; peluang entry terlewat',up:'bergerak naik',down:'bergerak turun',side:'bergerak mendatar tanpa arah jelas',now:'Harga saat ini',next:'Level berikutnya',distance:'Jarak ke',noData:'Belum cukup candle tertutup untuk menentukan arah jangka pendek'},
+   nl:{entered:'De prijs bereikte de instap en de trade werd geactiveerd',tp1:'TP1 is bereikt',tp2:'TP2 is bereikt',sl:'De stop-loss (SL) is geraakt',pull:'Daarna zakte de prijs terug na TP1',between:'De prijs beweegt momenteel tussen TP1 en TP2',pending:'Activering van de trade is nog niet bevestigd',missed:'Een doel werd vóór de instap bereikt; de instapkans is voorbij',up:'beweegt opwaarts',down:'beweegt neerwaarts',side:'beweegt zijwaarts zonder duidelijke richting',now:'Huidige prijs',next:'Volgend niveau',distance:'Afstand tot',noData:'Onvoldoende gesloten candles om de korte richting te bepalen'}
+  };
+  const w=words[lang]||words.en;
+  if(h.ambiguous)return '';
+  const out=[];
+  const eventTime=stamp=>Number.isFinite(stamp)?' ('+(lang==='ar'?'ضمن شمعة الدقيقة: ':'1m candle: ')+nexfxFormatIstanbulDateTime(stamp)+')':'';
+  if(h.entered)out.push(w.entered+eventTime(h.entryAt));
+  if(h.tp2Reached||v.state==='target2')out.push(w.tp1+eventTime(h.tp1At),w.tp2+eventTime(h.tp2At));
+  else if(v.state==='stopped')out.push(h.tp1Reached?w.tp1+eventTime(h.tp1At)+'؛ '+w.sl+eventTime(h.stopAt):w.sl+eventTime(h.stopAt));
+  else if(h.tp1Reached){out.push(w.tp1+eventTime(h.tp1At));if((r.direction==='buy'&&v.price<r.tp1)||(r.direction==='sell'&&v.price>r.tp1))out.push(w.pull);else if(r.tp2!==null&&r.tp2!==undefined)out.push(w.between);}
+  if(!h.entered){out.push(v.state==='passed-entry'?w.missed:v.state==='expired'?tr('expired'):w.pending);}
+  const recent=cs.slice(-5);
+  let trend='';
+  if(recent.length>=4){const first=recent[0].close,last=recent[recent.length-1].close;const delta=(last-first)/first;
+   if(delta>0.001)trend=w.up;else if(delta< -0.001)trend=w.down;else trend=w.side;
+   out.push(trend);
+  }else out.push(w.noData);
+  const target=h.tp1Reached&&r.tp2!==null&&r.tp2!==undefined?r.tp2:r.tp1;
+  const targetName=target===r.tp2?'TP2':'TP1';
+  const dist=Math.abs(target-v.price),pct=target?dist/target*100:0;
+  out.push(w.now+': '+Number(v.price).toLocaleString(undefined,{maximumFractionDigits:8})+' · '+w.distance+' '+targetName+': '+dist.toLocaleString(undefined,{maximumFractionDigits:8})+' ('+pct.toFixed(2)+'%)');
+  return out.join(' — ');
+ }
+
  function show(r,v){
   readerLastVerification=v;
   const status=$('externalSignalParseStatus'),details=$('externalSignalParseDetails'),matchBox=$('externalSignalAssetMatch');
@@ -8462,8 +8644,9 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const fieldRows=[['market',r.market?tr(r.market):null,'market'],['asset',r.pair,'asset'],['direction',r.direction?tr(r.direction):null,r.direction==='buy'?'direction-buy':r.direction==='sell'?'direction-sell':''],['entry',r.entryRange?r.entryRange.join(' – '):r.entry,'entry'],['stop',r.stop,'stop'],['tp1',r.tp1,'tp'],['tp2',r.tp2,'tp'],['extra',Object.keys(r.targets||{}).filter(k=>+k>2).sort((a,b)=>a-b).map(k=>'TP'+k+': '+r.targets[k]).join(' · ')||null,'tp'],['support',r.support,'support'],['resistance',r.resistance,'resistance'],['referencePrice',r.referencePrice,'price'],['timeframe',r.timeframe,''],['source',r.source,''],['issued',r.issuedAt?new Date(r.issuedAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['expires',r.expiresAt?new Date(r.expiresAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['livePrice',v.price,'price'],['priceSource',v.source,''],['status',v.label,'status']];
   const essentialReaderFields=new Set(['asset','direction','entry','stop','tp1','tp2','timeframe','livePrice','status']);
   details.innerHTML=fieldRows.filter(x=>essentialReaderFields.has(x[0])&&x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(val)+'</b></div>').join('');
-  const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):v.state==='target'?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
-  const notes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),v.reason,...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
+  const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):(v.state==='target'||v.state==='target1'||v.state==='target2')?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
+  const movement=readerMovementNarrative(r,v);
+  const notes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),v.reason,...(movement?[movement]:[]),...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
   status.textContent=v.label+' — '+v.reason;
   if(matchBox){matchBox.hidden=!!r.asset;populateCryptoChoices();if(!r.asset&&r.pair&&$('externalSignalAssetSelect')){const guessed=String(r.pair).replace('/USDT','/USDT');const option=[...$('externalSignalAssetSelect').options].find(o=>o.value===guessed);if(option)$('externalSignalAssetSelect').value=guessed;}}
@@ -8486,7 +8669,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
    approveWrap.hidden=!canExplain;
    if(approveButton&&canExplain){
     approveButton.disabled=!eligible;
-    const stateKey=v.state==='target'?'target':v.state==='stopped'?'stopped':v.state==='expired'?'expired':v.state==='passed-entry'?'missed':v.state==='unverified'||v.state==='unavailable'?'unverified':r.missing.length||r.entryRange?'incomplete':'changed';
+    const stateKey=(v.state==='target'||v.state==='target1'||v.state==='target2')?'target':v.state==='stopped'?'stopped':v.state==='expired'?'expired':v.state==='passed-entry'?'missed':v.state==='unverified'||v.state==='unavailable'?'unverified':r.missing.length||r.entryRange?'incomplete':'changed';
     approveButton.textContent=eligible?tradeApprovalText('ready'):stateKey==='incomplete'?tr('incomplete'):tradeApprovalText(stateKey);
    }
    if(eligible){lastAnalysis={mode:'external',pair:r.asset[0],symbol:cryptoPairFromTradingView(r.asset[2]),entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||$('timeframe').value,issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true};}
