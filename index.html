@@ -4237,7 +4237,8 @@ id:{support:"Support terdekat",resistance:"Resistance terdekat",unavailable:"Tid
 nl:{support:"Dichtstbijzijnde steun",resistance:"Dichtstbijzijnde weerstand",unavailable:"Niet beschikbaar",rewardRisk:"Rendement/risico",source:"Bron",timeframe:"Tijdsbestek",updated:"Laatst bijgewerkt",entry:"Instap",issued:"Signaaltijd",livePrice:"Huidige Binance-prijs",status:"Signaalstatus",within:"Het signaal valt binnen de toegestane geldigheidsduur.",stale:"Opnieuw beoordelen: het signaal is ouder; controleer de actuele prijs vóór instap.",stopped:"De huidige prijs staat op of voorbij de stop-loss; instap is ongeldig.",target:"TP1 lijkt bereikt of gepasseerd; stap niet in op basis van het oorspronkelijke signaal.",missed:"Instap waarschijnlijk gemist: de prijs is voorbij het instapniveau in de handelsrichting gegaan.",buy:"KOPEN",sell:"VERKOPEN",manualInvalid:"Voer een geldige prijs in voor {field}. Alle vier velden zijn verplicht.",future:"Voer een geldige signaaltijd in; deze mag niet in de toekomst liggen.",cryptoOnly:"Handmatige signaalcontrole ondersteunt momenteel alleen crypto via Binance. Andere markten vereisen een dataserver.",priceFail:"De huidige Binance-prijs kon niet worden gecontroleerd; het signaal is niet geaccepteerd."}
 };
 function reportText(key,values={}){const pack=analysisReportI18n[language]||analysisReportI18n.en;return (pack[key]||analysisReportI18n.en[key]||key).replace(/\{(\w+)\}/g,(_,k)=>String(values[k]??""));}
-const NEXFX_MARKET_TIME_ZONE="Europe/Istanbul";
+// Times are read and shown in the user's own device time zone unless the pasted text names one (UTC+2, GMT+3...).
+const NEXFX_MARKET_TIME_ZONE=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Istanbul";}catch(e){return "Europe/Istanbul";}})();
 function nexfxIstanbulParts(timestamp=Date.now()){
   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:NEXFX_MARKET_TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date(timestamp));
   const out={};parts.forEach(p=>{if(p.type!=="literal")out[p.type]=Number(p.value)});return out;
@@ -4558,6 +4559,21 @@ function paintAnalysisDirection(direction){
   title.classList.remove("signal-up","signal-down","signal-neutral");
   title.classList.add(direction==="buy"?"signal-up":direction==="sell"?"signal-down":"signal-neutral");
 }
+// Live entry price: the entry of an automatic crypto analysis is the real Binance Spot price at the
+// moment the analysis runs, not the close of the last completed candle. Indicators (EMA/RSI/MACD/ATR)
+// are still computed from completed candles only, so they never repaint.
+async function nexfxFetchLiveEntryPrice(marketName,asset){
+  if(marketName!=="crypto")return null;
+  try{
+    const symbol=cryptoPairFromTradingView(asset[2]);
+    if(!symbol)return null;
+    const response=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+"/ticker/price?symbol="+encodeURIComponent(symbol),{cache:"no-store",headers:{Accept:"application/json"}},8000);
+    if(!response.ok)return null;
+    const quote=await response.json();
+    const price=Number(quote&&quote.price);
+    return Number.isFinite(price)&&price>0?{price,at:Date.now(),source:"Binance Spot live price"}:null;
+  }catch(error){console.warn("NEXFX live entry price:",error);return null;}
+}
 async function runMarketAnalysis(mode){
   renderAutomaticVisual(null);
   syncAnalysisResultMode(mode);
@@ -4602,7 +4618,11 @@ async function runMarketAnalysis(mode){
     const bearish=bearishBias&&rsi14<=55&&rsi14>25;
     const direction=bullish?"buy":bearish?"sell":"neutral";
     const marketBias=bullishBias?"bull":bearishBias?"bear":"neutral";
-    const entry=last.close,distance=atr*1.5;
+    const liveEntry=await nexfxFetchLiveEntryPrice(marketName,asset);
+    if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
+    const entry=liveEntry?liveEntry.price:last.close,distance=atr*1.5;
+    const entryAt=liveEntry?liveEntry.at:(last.closeTime??last.time);
+    const entrySourceLabel=liveEntry?liveEntry.source:(marketName==="crypto"?"Binance Spot candle close (live price unavailable)":"Last completed candle close");
     const stop=direction==="buy"?entry-distance:direction==="sell"?entry+distance:null;
     const tp1=direction==="buy"?entry+distance:direction==="sell"?entry-distance:null;
     const tp2=direction==="buy"?entry+distance*2:direction==="sell"?entry-distance*2:null;
@@ -4635,19 +4655,19 @@ async function runMarketAnalysis(mode){
     $("outSupport").textContent=priceLevels.support===null?"—":fmt(priceLevels.support);
     $("outResistance").textContent=priceLevels.resistance===null?"—":fmt(priceLevels.resistance);
     $("outResultTimeframe").textContent=selectedTimeframeLabel;
-    $("outResultUpdated").textContent=analysisAsOfLocal;
-    $("outResultSource").textContent=source;
+    $("outResultUpdated").textContent=liveEntry?nexfxFormatIstanbulDateTime(liveEntry.at):analysisAsOfLocal;
+    $("outResultSource").textContent=liveEntry?source+" · "+liveEntry.source:source;
     const riskDistance=stop===null?null:Math.abs(entry-stop);
     const rr1=stop===null?null:(Math.abs(tp1-entry)/riskDistance);
     const rr2=stop===null?null:(Math.abs(tp2-entry)/riskDistance);
     const levelLine=`${reportText("support")}: ${priceLevels.support===null?reportText("unavailable"):fmt(priceLevels.support)} | ${reportText("resistance")}: ${priceLevels.resistance===null?reportText("unavailable"):fmt(priceLevels.resistance)}`;
     const rrLine=`${reportText("rewardRisk")}: TP1 ${rr1===null?"—":rr1.toFixed(2)}R | TP2 ${rr2===null?"—":rr2.toFixed(2)}R`;
     const indicatorLine=`EMA9: ${fmt(ema9)} | EMA21: ${fmt(ema21)} | EMA50: ${ema50===null?"—":fmt(ema50)} | RSI14: ${rsi14.toFixed(2)} | MACD: ${macdLine.toFixed(8)} | Signal: ${signal.toFixed(8)} | ATR14: ${fmt(atr)}`;
-    const closeLine=`${reportText("entry")}: ${fmt(last.close)} · Binance Spot candle close`;
+    const closeLine=`${reportText("entry")}: ${fmt(entry)} · ${entrySourceLabel}`;
     const analysisMeta=`${reportText("source")}: ${source} | ${reportText("timeframe")}: ${selectedTimeframeLabel} | ${reportText("updated")}: ${analysisAsOfLocal}`;
     const technicalResultText=direction==="neutral"?`${biasText}. ${neutralReason}`:`${biasText}. ${rrLine}`;
     status.textContent=technicalResultText;
-    lastAnalysis={title,text:technicalResultText,mode:mode,pair:asset[0],entry:fmt(entry),stop:direction==="neutral"?(waitStop||"—"):fmt(stop),tp1:direction==="neutral"?(waitTP1||"—"):fmt(tp1),tp2:direction==="neutral"?(waitTP2||"—"):fmt(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(last.close),candleClose:fmt(last.close)};
+    lastAnalysis={title,text:technicalResultText,mode:mode,pair:asset[0],entry:fmt(entry),stop:direction==="neutral"?(waitStop||"—"):fmt(stop),tp1:direction==="neutral"?(waitTP1||"—"):fmt(tp1),tp2:direction==="neutral"?(waitTP2||"—"):fmt(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(last.close)};
     saveState();
     renderTradeApproval();
     // Notify the copy control only after lastAnalysis has been populated.
@@ -5757,7 +5777,7 @@ function nexfxUpdateIssuedValue(){
 function nexfxRenderCalendar(){
   const popup=$("signalCalendarPopup");if(!popup)return;
   const locale=nexfxDateLocale(),year=nexfxCalendarView.getUTCFullYear(),month=nexfxCalendarView.getUTCMonth();
-  const fmtOpts={calendar:"gregory",numberingSystem:"latn",timeZone:NEXFX_MARKET_TIME_ZONE};
+  const fmtOpts={calendar:"gregory",numberingSystem:"latn",timeZone:"UTC"};
   $("signalCalendarMonth").textContent=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric",...fmtOpts}).format(new Date(Date.UTC(year,month,1)));
   const week=$("signalCalendarWeek"),grid=$("signalCalendarGrid");week.innerHTML="";grid.innerHTML="";
   const mondayFirst=[1,2,3,4,5,6,0];
@@ -7104,7 +7124,11 @@ async function runAutomaticCryptoAnalysis(){
     const actionable=!!pattern&&alignmentScore>=45&&highFrameAgreement&&hourlyAgreement&&opposingWeight===0;
     const direction=actionable?side:"neutral";
     const referenceSide=side||(frames["1H"].close>=frames["1H"].ema21?"buy":"sell");
-    const hourly=frames["1H"],entry=hourly.close;
+    const hourly=frames["1H"];
+    const liveEntry=await nexfxFetchLiveEntryPrice("crypto",asset);
+    if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
+    const entry=liveEntry?liveEntry.price:hourly.close;
+    const entrySourceLabel=liveEntry?liveEntry.source:"Binance Spot candle close (live price unavailable)";
     const atr=patternInfo?.atr||calculateAtr(hourly.candles,14);
     const levels=patternInfo||{support:findRecentPriceLevels(hourly.candles,80).support,resistance:findRecentPriceLevels(hourly.candles,80).resistance};
     const riskLevels=automaticRiskLevels(entry,actionable?direction:referenceSide,atr,levels.support??null,levels.resistance??null);
@@ -7147,10 +7171,10 @@ async function runAutomaticCryptoAnalysis(){
     const primaryCandle=hourly.candles[hourly.candles.length-1];
     const primaryCandleTime=primaryCandle.closeTime??primaryCandle.time;
     const analysisAsOf=new Date(primaryCandleTime).toISOString();
-    $("outResultUpdated").textContent=nexfxFormatIstanbulDateTime(primaryCandleTime);
+    $("outResultUpdated").textContent=nexfxFormatIstanbulDateTime(liveEntry?liveEntry.at:primaryCandleTime);
     $("outResultSource").textContent="Binance Spot API · Multi-timeframe";
     const risk=Math.abs(entry-riskLevels.stop);
-    lastAnalysis={title:titleText,text:explanation,mode:"auto",pair:asset[0],selectedTimeframe,selectedTimeframeLabel,patternTimeframe:"1H",entry:actionable?fmt(entry):"—",stop:actionable?fmt(riskLevels.stop):"—",tp1:actionable?fmt(riskLevels.tp1):"—",tp2:actionable?fmt(riskLevels.tp2):"—",direction,marketBias:frameBias,patternDirection:side||"neutral",waitSide:actionable?null:referenceSide,referenceLevels:actionable?null:{entry:fmt(entry),side:referenceSide,stop:fmt(riskLevels.stop),tp1:fmt(riskLevels.tp1),tp2:fmt(riskLevels.tp2)},pattern:pattern?.type||null,patternReason:pattern?.reason||null,gateChecks,score,alignmentScore,supportScore,oppositionScore,frameVotes:Object.fromEntries(opportunityFrames.map(frame=>[frame.label,frames[frame.label].vote])),indicators:{rsi14:hourly.rsi,ema9:hourly.ema9,ema21:hourly.ema21,atr},levels:{support:levels.support??null,resistance:levels.resistance??null},rewardRiskTP1:1.5,rewardRiskTP2:2.5,source:"Binance Spot API",timeframe:"5m,15m,1h,4h,1d",asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(primaryCandle.close),candleClose:fmt(entry)};
+    lastAnalysis={title:titleText,text:explanation,mode:"auto",pair:asset[0],selectedTimeframe,selectedTimeframeLabel,patternTimeframe:"1H",entry:actionable?fmt(entry):"—",stop:actionable?fmt(riskLevels.stop):"—",tp1:actionable?fmt(riskLevels.tp1):"—",tp2:actionable?fmt(riskLevels.tp2):"—",direction,marketBias:frameBias,patternDirection:side||"neutral",waitSide:actionable?null:referenceSide,referenceLevels:actionable?null:{entry:fmt(entry),side:referenceSide,stop:fmt(riskLevels.stop),tp1:fmt(riskLevels.tp1),tp2:fmt(riskLevels.tp2)},pattern:pattern?.type||null,patternReason:pattern?.reason||null,gateChecks,score,alignmentScore,supportScore,oppositionScore,frameVotes:Object.fromEntries(opportunityFrames.map(frame=>[frame.label,frames[frame.label].vote])),indicators:{rsi14:hourly.rsi,ema9:hourly.ema9,ema21:hourly.ema21,atr},levels:{support:levels.support??null,resistance:levels.resistance??null},rewardRiskTP1:1.5,rewardRiskTP2:2.5,source:"Binance Spot API",timeframe:"5m,15m,1h,4h,1d",asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt:liveEntry?liveEntry.at:primaryCandleTime,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(primaryCandle.close)};
     renderAutomaticVisual(lastAnalysis);
     saveState();
     renderTradeApproval();
@@ -8236,7 +8260,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 (()=>{
  const $=id=>document.getElementById(id);
  const readerWords={
- ar:{title:'قراءة / استيراد التوصيات الخارجية',intro:'انسخ التوصية من Telegram أو WhatsApp أو TradingView أو X أو Instagram أو أي مصدر آخر والصقها هنا. لا حاجة لربط الحسابات.',tag:'يدوي · بدون تنفيذ',textLabel:'نص التوصية',placeholder:'مثال: BTC/USDT BUY Entry: 65000 SL: 64200 TP1: 66200 TP2: 67000 TF: 4H',parse:'استخراج بيانات التوصية',clear:'مسح النص',idle:'لم يتم استخراج توصية بعد.',parsing:'جارٍ قراءة التوصية ومطابقة العملة والتحقق من السعر المباشر…',cleared:'تم مسح النص.',selectAsset:'لم أتعرف على العملة الرقمية. اختر العملة الصحيحة من قائمة المنصة:',applyAsset:'مطابقة العملة',market:'السوق',asset:'الأصل / الرمز',direction:'الاتجاه',entry:'سعر الدخول',stop:'وقف الخسارة SL',tp1:'الهدف الأول TP1',tp2:'الهدف الثاني TP2',extra:'أهداف إضافية',support:'الدعم',resistance:'المقاومة',timeframe:'الإطار الزمني',source:'المصدر المذكور',issued:'وقت إصدار التوصية',expires:'انتهاء الصلاحية',livePrice:'السعر الحالي المتحقق منه',priceSource:'مصدر السعر',status:'حالة التوصية',missing:'الحقول الناقصة',assetMissing:'الأصل / الرمز',matchMissing:'مطابقة الرمز مع قائمة أصول المنصة',directionMissing:'الاتجاه BUY / SELL',entryMissing:'سعر الدخول',stopMissing:'وقف الخسارة SL',tp1Missing:'الهدف TP1',tp2Missing:'الهدف TP2',incomplete:'توجد معلومات ناقصة أو مستويات غير متناسقة. راجع الحقول قبل الاعتماد.',noAsset:'لم يتم العثور على الرمز ضمن أصول المنصة؛ اختر العملة الرقمية يدوياً.',expired:'منتهية الصلاحية',expiredReason:'انتهى الوقت المحدد صراحةً في نص التوصية.',review:'تحتاج مراجعة',unverified:'تعذّر التحقق من الأصل',pending:'بانتظار الدخول',entryZone:'السعر داخل منطقة الدخول',passed:'السعر تجاوز مستوى الدخول',target:'السعر وصل إلى TP1 أو تجاوزه',stopped:'السعر عند وقف الخسارة أو تجاوزه',noText:'الصق نص التوصية أولاً.',badLevels:'ترتيب مستويات الصفقة غير منطقي.',badTP2:'ترتيب TP2 غير منطقي بالنسبة إلى TP1.',future:'وقت إصدار التوصية في المستقبل.',badExpiry:'تعذر قراءة وقت انتهاء الصلاحية.',unavailable:'السعر المباشر غير متاح أو غير صالح؛ لم يتم تأكيد الحالة.',binance:'Binance Spot',pendingReason:'السعر الحالي لم يصل بعد إلى منطقة الدخول.',zoneReason:'السعر الحالي داخل نطاق الدخول المحدد.',passedReason:'السعر تجاوز الدخول؛ لا يمكن إثبات توقيت لمس الدخول من السعر الحالي وحده.',targetReason:'لا تعتمد الدخول الأصلي بعد وصول السعر إلى TP1.',stopReason:'السعر الحالي عند مستوى وقف الخسارة أو تجاوزه.',buy:'شراء / BUY',sell:'بيع / SELL',extraNote:'تم التحقق من السعر، لكن متابعة هذا السوق غير مفعلة في سجل الصفقات الحالي.',manualOnly:'لم تتم إضافة الصفقة إلى المراقبة. الاعتماد يبقى بيدك.',crypto:'العملات الرقمية',forex:'الفوركس',metals:'الذهب والمعادن',stocks:'الأسهم',copySource:'لم يتم العثور على سعر سوق موثوق.'},
+ ar:{title:'قراءة / استيراد التوصيات الخارجية',intro:'انسخ التوصية من Telegram أو WhatsApp أو TradingView أو X أو Instagram أو أي مصدر آخر والصقها هنا. لا حاجة لربط الحسابات.',tag:'يدوي · بدون تنفيذ',textLabel:'نص التوصية',placeholder:'مثال: BTC/USDT BUY Entry: 65000 SL: 64200 TP1: 66200 TP2: 67000 TF: 4H',parse:'استخراج بيانات التوصية',clear:'مسح النص',idle:'لم يتم استخراج توصية بعد.',parsing:'جارٍ قراءة التوصية ومطابقة العملة والتحقق من السعر المباشر…',cleared:'تم مسح النص.',selectAsset:'لم أتعرف على العملة الرقمية. اختر العملة الصحيحة من قائمة المنصة:',applyAsset:'مطابقة العملة',market:'السوق',asset:'الأصل / الرمز',direction:'الاتجاه',entry:'سعر الدخول',stop:'وقف الخسارة SL',tp1:'الهدف الأول TP1',tp2:'الهدف الثاني TP2',extra:'أهداف إضافية',support:'الدعم',resistance:'المقاومة',timeframe:'الإطار الزمني',source:'المصدر المذكور',issued:'وقت إصدار التوصية',expires:'انتهاء الصلاحية',livePrice:'السعر الحالي المتحقق منه',priceSource:'مصدر السعر',status:'حالة التوصية',missing:'الحقول الناقصة',assetMissing:'الأصل / الرمز',matchMissing:'مطابقة الرمز مع قائمة أصول المنصة',directionMissing:'الاتجاه BUY / SELL',entryMissing:'سعر الدخول',stopMissing:'وقف الخسارة SL',tp1Missing:'الهدف TP1',tp2Missing:'الهدف TP2',incomplete:'توجد معلومات ناقصة أو مستويات غير متناسقة. راجع الحقول قبل الاعتماد.',noAsset:'لم يتم العثور على الرمز ضمن أصول المنصة؛ اختر العملة الرقمية يدوياً.',expired:'منتهية الصلاحية',expiredReason:'انتهى الوقت المحدد صراحةً في نص التوصية.',review:'تحتاج مراجعة',unverified:'تعذّر التحقق من الأصل',pending:'بانتظار الدخول',entryZone:'السعر داخل منطقة الدخول',passed:'السعر تجاوز مستوى الدخول',target:'السعر وصل إلى TP1 أو تجاوزه',stopped:'السعر عند وقف الخسارة أو تجاوزه',noText:'الصق نص التوصية أولاً.',badLevels:'ترتيب مستويات الصفقة غير منطقي.',badTP2:'ترتيب TP2 غير منطقي بالنسبة إلى TP1.',future:'وقت إصدار التوصية في المستقبل؛ إن كان بتوقيت دولة أخرى فأضف المنطقة الزمنية بجانب الوقت مثل UTC+2.',badExpiry:'تعذر قراءة وقت انتهاء الصلاحية.',unavailable:'السعر المباشر غير متاح أو غير صالح؛ لم يتم تأكيد الحالة.',binance:'Binance Spot',pendingReason:'السعر الحالي لم يصل بعد إلى منطقة الدخول.',zoneReason:'السعر الحالي داخل نطاق الدخول المحدد.',passedReason:'السعر تجاوز الدخول؛ لا يمكن إثبات توقيت لمس الدخول من السعر الحالي وحده.',targetReason:'لا تعتمد الدخول الأصلي بعد وصول السعر إلى TP1.',stopReason:'السعر الحالي عند مستوى وقف الخسارة أو تجاوزه.',buy:'شراء / BUY',sell:'بيع / SELL',extraNote:'تم التحقق من السعر، لكن متابعة هذا السوق غير مفعلة في سجل الصفقات الحالي.',manualOnly:'لم تتم إضافة الصفقة إلى المراقبة. الاعتماد يبقى بيدك.',crypto:'العملات الرقمية',forex:'الفوركس',metals:'الذهب والمعادن',stocks:'الأسهم',copySource:'لم يتم العثور على سعر سوق موثوق.'},
  en:{title:'External signal reader / import',intro:'Paste a copied signal from Telegram, WhatsApp, TradingView, X, Instagram, or another source. No account connection is required.',tag:'Manual · No execution',textLabel:'Signal text',placeholder:'Example: BTC/USDT BUY Entry: 65000 SL: 64200 TP1: 66200 TP2: 67000 TF: 4H',parse:'Read signal',clear:'Clear text',idle:'No signal has been read yet.',parsing:'Reading signal, matching asset and checking live price…',cleared:'Text cleared.',selectAsset:'Asset not recognized. Choose the correct crypto asset from the platform list:',applyAsset:'Match asset',market:'Market',asset:'Asset / symbol',direction:'Direction',entry:'Entry price',stop:'Stop loss (SL)',tp1:'Target 1 (TP1)',tp2:'Target 2 (TP2)',extra:'Additional targets',support:'Support',resistance:'Resistance',timeframe:'Timeframe',source:'Mentioned source',issued:'Signal issue time',expires:'Expiry',livePrice:'Verified current price',priceSource:'Price source',status:'Signal status',missing:'Missing fields',assetMissing:'Asset / symbol',matchMissing:'Match symbol to platform assets',directionMissing:'BUY / SELL direction',entryMissing:'Entry price',stopMissing:'Stop loss (SL)',tp1Missing:'Target TP1',tp2Missing:'Target TP2',incomplete:'Some information is missing or the levels are inconsistent. Review the fields before approval.',noAsset:'The symbol is not in the platform asset list. Choose the crypto asset manually.',expired:'Expired',expiredReason:'The explicit expiry time in the signal has passed.',review:'Needs review',unverified:'Asset not verified',pending:'Waiting for entry',entryZone:'Price is in the entry zone',passed:'Price has passed the entry',target:'Price reached or passed TP1',stopped:'Price reached or passed the stop loss',noText:'Paste the signal text first.',badLevels:'Trade levels are not in a valid order.',badTP2:'TP2 is not correctly ordered relative to TP1.',future:'Signal issue time is in the future.',badExpiry:'Could not read the expiry time.',unavailable:'Live price is unavailable or invalid; status was not confirmed.',binance:'Binance Spot',pendingReason:'Current price has not reached the entry zone.',zoneReason:'Current price is inside the specified entry zone.',passedReason:'Price has passed entry; the current price alone cannot prove when entry was touched.',targetReason:'The original entry should not be approved after price has reached TP1.',stopReason:'Current price is at or beyond the stop-loss level.',buy:'BUY',sell:'SELL',extraNote:'Price was checked, but monitoring this market is not enabled in the current trade log.',manualOnly:'The trade was not added to monitoring. Approval remains under your control.',crypto:'Crypto',forex:'Forex',metals:'Gold & metals',stocks:'Stocks',copySource:'No reliable market price was found.'},
  tr:{title:'Harici sinyal okuyucu / içe aktar',intro:'Telegram, WhatsApp, TradingView, X, Instagram veya başka bir kaynaktan kopyaladığınız sinyali buraya yapıştırın.',tag:'Manuel · Emir göndermez',textLabel:'Sinyal metni',placeholder:'Örnek: BTC/USDT BUY Entry: 65000 SL: 64200 TP1: 66200 TP2: 67000 TF: 4H',parse:'Sinyali oku',clear:'Metni temizle',idle:'Henüz sinyal okunmadı.',parsing:'Sinyal okunuyor, varlık eşleştiriliyor ve canlı fiyat kontrol ediliyor…',cleared:'Metin temizlendi.',selectAsset:'Varlık tanınmadı. Listeden doğru kripto varlığını seçin:',applyAsset:'Varlığı eşleştir',market:'Piyasa',asset:'Varlık / sembol',direction:'Yön',entry:'Giriş fiyatı',stop:'Zarar durdur (SL)',tp1:'Hedef 1 (TP1)',tp2:'Hedef 2 (TP2)',extra:'Ek hedefler',support:'Destek',resistance:'Direnç',timeframe:'Zaman dilimi',source:'Belirtilen kaynak',issued:'Sinyal zamanı',expires:'Son kullanma',livePrice:'Doğrulanan güncel fiyat',priceSource:'Fiyat kaynağı',status:'Sinyal durumu',missing:'Eksik alanlar',assetMissing:'Varlık / sembol',matchMissing:'Sembolü platform varlıklarıyla eşleştir',directionMissing:'BUY / SELL yönü',entryMissing:'Giriş fiyatı',stopMissing:'Zarar durdur (SL)',tp1Missing:'TP1 hedefi',tp2Missing:'TP2 hedefi',incomplete:'Bazı bilgiler eksik veya seviyeler tutarsız. Onaylamadan önce kontrol edin.',noAsset:'Sembol platform listesinde bulunamadı. Kripto varlığını manuel seçin.',expired:'Süresi doldu',expiredReason:'Sinyalde belirtilen son kullanma zamanı geçti.',review:'İnceleme gerekli',unverified:'Varlık doğrulanamadı',pending:'Giriş bekleniyor',entryZone:'Fiyat giriş bölgesinde',passed:'Fiyat giriş seviyesini geçti',target:'Fiyat TP1 seviyesine ulaştı',stopped:'Fiyat zarar durdur seviyesine ulaştı',noText:'Önce sinyal metnini yapıştırın.',badLevels:'İşlem seviyelerinin sırası geçersiz.',badTP2:'TP2, TP1’e göre doğru sırada değil.',future:'Sinyal zamanı gelecekte.',badExpiry:'Son kullanma zamanı okunamadı.',unavailable:'Canlı fiyat alınamadı veya geçersiz.',binance:'Binance Spot',pendingReason:'Güncel fiyat henüz giriş bölgesine ulaşmadı.',zoneReason:'Güncel fiyat belirtilen giriş bölgesinde.',passedReason:'Fiyat girişi geçti; yalnızca güncel fiyat temas zamanını kanıtlamaz.',targetReason:'Fiyat TP1’e ulaştıktan sonra ilk giriş onaylanmamalı.',stopReason:'Güncel fiyat zarar durdur seviyesinde veya ötesinde.',buy:'AL / BUY',sell:'SAT / SELL',extraNote:'Fiyat kontrol edildi ancak bu piyasanın takibi mevcut işlem günlüğünde etkin değil.',manualOnly:'İşlem izlemeye eklenmedi. Onay sizin kontrolünüzdedir.',crypto:'Kripto',forex:'Forex',metals:'Altın ve metaller',stocks:'Hisseler',copySource:'Güvenilir piyasa fiyatı bulunamadı.'},
  fr:{title:'Lecteur / importateur de signaux externes',intro:'Collez un signal copié depuis Telegram, WhatsApp, TradingView, X, Instagram ou une autre source.',tag:'Manuel · Sans exécution',textLabel:'Texte du signal',placeholder:'Exemple : BTC/USDT BUY Entry: 65000 SL: 64200 TP1: 66200 TP2: 67000 TF: 4H',parse:'Lire le signal',clear:'Effacer le texte',idle:'Aucun signal lu pour le moment.',parsing:'Lecture du signal, correspondance de l’actif et vérification du prix…',cleared:'Texte effacé.',selectAsset:'Actif non reconnu. Choisissez la crypto dans la liste :',applyAsset:'Associer l’actif',market:'Marché',asset:'Actif / symbole',direction:'Direction',entry:'Prix d’entrée',stop:'Stop loss (SL)',tp1:'Objectif 1 (TP1)',tp2:'Objectif 2 (TP2)',extra:'Objectifs supplémentaires',support:'Support',resistance:'Résistance',timeframe:'Unité de temps',source:'Source mentionnée',issued:'Date du signal',expires:'Expiration',livePrice:'Prix actuel vérifié',priceSource:'Source du prix',status:'État du signal',missing:'Champs manquants',assetMissing:'Actif / symbole',matchMissing:'Associer le symbole aux actifs',directionMissing:'Direction BUY / SELL',entryMissing:'Prix d’entrée',stopMissing:'Stop loss (SL)',tp1Missing:'Objectif TP1',tp2Missing:'Objectif TP2',incomplete:'Des informations manquent ou les niveaux sont incohérents.',noAsset:'Symbole absent de la liste. Choisissez la crypto manuellement.',expired:'Expiré',expiredReason:'La date d’expiration indiquée est dépassée.',review:'À vérifier',unverified:'Actif non vérifié',pending:'En attente d’entrée',entryZone:'Prix dans la zone d’entrée',passed:'Prix au-delà de l’entrée',target:'TP1 atteint ou dépassé',stopped:'Stop loss atteint ou dépassé',noText:'Collez d’abord le texte du signal.',badLevels:'Ordre des niveaux invalide.',badTP2:'TP2 est mal positionné par rapport à TP1.',future:'La date du signal est dans le futur.',badExpiry:'Expiration illisible.',unavailable:'Prix en direct indisponible ou invalide.',binance:'Binance Spot',pendingReason:'Le prix actuel n’a pas atteint la zone d’entrée.',zoneReason:'Le prix actuel se trouve dans la zone d’entrée.',passedReason:'Le prix a dépassé l’entrée; le prix seul ne prouve pas l’heure du contact.',targetReason:'Ne pas approuver l’entrée initiale après TP1.',stopReason:'Le prix actuel est au niveau du stop ou au-delà.',buy:'ACHAT / BUY',sell:'VENTE / SELL',extraNote:'Prix vérifié, mais le suivi de ce marché n’est pas activé.',manualOnly:'Aucun ajout au suivi. La décision reste la vôtre.',crypto:'Crypto',forex:'Forex',metals:'Or et métaux',stocks:'Actions',copySource:'Aucun prix de marché fiable.'},
@@ -8352,7 +8376,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
  const parseDate=(v,endOfDay=false)=>{
   if(!v)return null;
   let x=normalize(v).trim().replace(/[،,]/g,' ').replace(/\s+/g,' ');
-  const m=x.match(/^(?:(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}))(?:[ T]+(\d{1,2}):(\d{2})(?:\s*(AM|PM|صباحا|صباحاً|مساء|مساءً))?)?$/i);
+  const m=x.match(/^(?:(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})|(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2}))(?:[ T]+(\d{1,2}):(\d{2})(?:\s*(AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*([+\-−])\s*(\d{1,2})(?::?(\d{2}))?)?)?$/i);
   if(!m)return null;
   const year=Number(m[1]||m[6]),month=Number(m[2]||m[5]),day=Number(m[3]||m[4]);
   const hasTime=!!m[7];let hour=hasTime?Number(m[7]):(endOfDay?23:0),minute=hasTime?Number(m[8]):(endOfDay?59:0);
@@ -8363,9 +8387,11 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   // Validate the calendar date independently of the device timezone.
   const calendarDate=new Date(Date.UTC(year,month-1,day));
   if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
-  // Signal timestamps are interpreted consistently in the platform's market timezone,
-  // not in whatever timezone happens to be configured on the user's device.
-  const stamp=nexfxIstanbulTimestamp(year,month,day,hour,minute);
+  // Signal timestamps: explicit zone in the text first, else the user's device zone.
+    if(m[10]&&(Number(m[11])>14||Number(m[12]||0)>59))return null;
+  // Explicit zone in the text (UTC+2, GMT-5...) wins; otherwise use the user's device zone.
+  const tzSign=(m[10]==='-'||m[10]==='−')?-1:1;
+  const stamp=m[10]?Date.UTC(year,month-1,day,hour,minute)-tzSign*(Number(m[11])*60+Number(m[12]||0))*60000:nexfxIstanbulTimestamp(year,month,day,hour,minute);
   return Number.isFinite(stamp)?stamp:null;
  };
  const marketNames={crypto:tr('crypto'),forex:tr('forex'),metals:tr('metals'),stocks:tr('stocks')};
@@ -8469,13 +8495,15 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const referencePrice=num(pick(t,[/(?:CURRENT\s*PRICE|MARKET\s*PRICE|REFERENCE\s*PRICE|السعر\s*الحالي|السعر\s*المسجل|السعر\s*المرجعي)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const tf=pick(t,[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم)\s*[:=@-]?\s*(1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W|1MO)/i]);
   const source=pick(raw,[/(?:SOURCE|المصدر)\s*[:=@-]?\s*([^\n]+)/i]);
-  const issueDateText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|DATE|التاريخ|تاريخ\s*التوصية|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)?)/i]);
+  const issueDateText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|DATE|التاريخ|تاريخ\s*التوصية|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?)?)?)/i]);
   // Many copied signals put DATE and TIME on separate lines. Combine them before
   // parsing; otherwise DATE alone silently becomes midnight and admits pre-signal candles.
-  const issueTimeText=pick(raw,[/(?:^|\n)\s*(?:TIME\b|وقت\s*التوصية|وقت\s*الصدور)\s*[:=@-]?\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)/i]);
+  const issueTimeText=pick(raw,[/(?:^|\n)\s*(?:TIME\b|وقت\s*التوصية|وقت\s*الصدور)\s*[:=@-]?\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?)?)/i]);
   const issueText=issueDateText&&!/\d{1,2}:\d{2}/.test(issueDateText)&&issueTimeText?issueDateText+' '+issueTimeText:issueDateText;
-  const expiryText=pick(raw,[/(?:EXPIR(?:Y|ES|ATION)|VALID\s*UNTIL|EXPIRES\s*AT|انتهاء\s*الصلاحية|صالحة\s*حتى)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?)?)/i]);
-  const issuedAt=parseDate(issueText),expiresAt=parseDate(expiryText,true);
+  const expiryText=pick(raw,[/(?:EXPIR(?:Y|ES|ATION)|VALID\s*UNTIL|EXPIRES\s*AT|انتهاء\s*الصلاحية|صالحة\s*حتى)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?)?)?)/i]);
+  const tzAny=(raw.match(/(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?/i)||[])[0];
+  const withTz=t=>t&&tzAny&&!/UTC|GMT/i.test(t)&&/\d{1,2}:\d{2}/.test(t)?t+' '+tzAny:t;
+  const issuedAt=parseDate(withTz(issueText)),expiresAt=parseDate(withTz(expiryText),true);
   const missing=[];if(!pair)missing.push('assetMissing');if(!found||!found.item)missing.push('matchMissing');if(!direction)missing.push('directionMissing');if(!entry&&!entryRange)missing.push('entryMissing');if(!stop)missing.push('stopMissing');if(!tp1)missing.push('tp1Missing');if(!tp2)missing.push('tp2Missing');
   const errors=[];if(entryRange&&entryRange[0]===entryRange[1])errors.push('badLevels');
   const base=entryRange?entryRange[0]:entry;if(direction&&base&&stop&&tp1){if(direction==='buy'&&!(stop<base&&tp1>base))errors.push('badLevels');if(direction==='sell'&&!(stop>base&&tp1<base))errors.push('badLevels');if(tp2&&(direction==='buy'?tp2<=tp1:tp2>=tp1))errors.push('badTP2');}
@@ -8626,8 +8654,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const w=words[lang]||words.en;
   if(h.ambiguous)return '';
   const out=[];
+  const extra=lang==='ar'?{beyond:'السعر تجاوز',by:'بمقدار',noTarget:'لم يتحقق أي هدف بعد'}:{beyond:'Price is already beyond',by:'by',noTarget:'No target reached yet'};
   const eventTime=stamp=>Number.isFinite(stamp)?' ('+(lang==='ar'?'ضمن شمعة الدقيقة: ':'1m candle: ')+nexfxFormatIstanbulDateTime(stamp)+')':'';
   if(h.entered)out.push(w.entered+eventTime(h.entryAt));
+  if(v.state==='entry-zone'&&!h.tp1Reached&&!h.tp2Reached)out.push(extra.noTarget);
   if(h.tp2Reached||v.state==='target2')out.push(w.tp1+eventTime(h.tp1At),w.tp2+eventTime(h.tp2At));
   else if(v.state==='stopped')out.push(h.tp1Reached?w.tp1+eventTime(h.tp1At)+'؛ '+w.sl+eventTime(h.stopAt):w.sl+eventTime(h.stopAt));
   else if(h.tp1Reached){out.push(w.tp1+eventTime(h.tp1At));if((r.direction==='buy'&&v.price<r.tp1)||(r.direction==='sell'&&v.price>r.tp1))out.push(w.pull);else if(r.tp2!==null&&r.tp2!==undefined)out.push(w.between);}
@@ -8638,10 +8668,20 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
    if(delta>0.001)trend=w.up;else if(delta< -0.001)trend=w.down;else trend=w.side;
    out.push(trend);
   }else out.push(w.noData);
-  const target=h.tp1Reached&&r.tp2!==null&&r.tp2!==undefined?r.tp2:r.tp1;
-  const targetName=target===r.tp2?'TP2':'TP1';
-  const dist=Math.abs(target-v.price),pct=target?dist/target*100:0;
-  out.push(w.now+': '+Number(v.price).toLocaleString(undefined,{maximumFractionDigits:8})+' · '+w.distance+' '+targetName+': '+dist.toLocaleString(undefined,{maximumFractionDigits:8})+' ('+pct.toFixed(2)+'%)');
+  // Distance is shown only toward a target that has NOT been reached yet. Once price is beyond the
+  // target (or the target was already achieved / the trade is closed) a "distance to" line is misleading.
+  const nextIsTP2=h.tp1Reached&&r.tp2!==null&&r.tp2!==undefined;
+  const target=nextIsTP2?r.tp2:r.tp1;
+  const targetName=nextIsTP2?'TP2':'TP1';
+  const closedOut=v.state==='stopped'||v.state==='target2'||(h.tp1Reached&&!nextIsTP2);
+  if(!closedOut){
+   const fmtNum=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:8});
+   // Signed remaining distance in the trade direction: > 0 means the target is still ahead of price.
+   const remaining=dir==='buy'?target-v.price:v.price-target;
+   const pct=n=>target?(Math.abs(n)/target*100).toFixed(2):'0.00';
+   if(remaining>0)out.push(w.now+': '+fmtNum(v.price)+' · '+w.distance+' '+targetName+': '+fmtNum(remaining)+' ('+pct(remaining)+'%)');
+   else out.push(w.now+': '+fmtNum(v.price)+' · '+extra.beyond+' '+targetName+' '+extra.by+' '+fmtNum(-remaining)+' ('+pct(remaining)+'%)');
+  }else out.push(w.now+': '+Number(v.price).toLocaleString(undefined,{maximumFractionDigits:8}));
   return out.join(' — ');
  }
 
@@ -8654,7 +8694,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   details.innerHTML=fieldRows.filter(x=>essentialReaderFields.has(x[0])&&x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(val)+'</b></div>').join('');
   const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):(v.state==='target'||v.state==='target1'||v.state==='target2')?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
   const movement=readerMovementNarrative(r,v);
-  const notes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),v.reason,...(movement?[movement]:[]),...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
+  // v.reason is already shown in the status line above; never repeat the same sentence in the notes.
+  const rawNotes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),...(movement?[movement]:[]),...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
+  const notes=[],seenNotes=new Set([String(v.reason||'').trim()]);
+  for(const n of rawNotes){const k=String(n||'').trim();if(!k||seenNotes.has(k))continue;seenNotes.add(k);notes.push(n);}
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
   status.textContent=v.label+' — '+v.reason;
   if(matchBox){matchBox.hidden=!!r.asset;populateCryptoChoices();if(!r.asset&&r.pair&&$('externalSignalAssetSelect')){const guessed=String(r.pair).replace('/USDT','/USDT');const option=[...$('externalSignalAssetSelect').options].find(o=>o.value===guessed);if(option)$('externalSignalAssetSelect').value=guessed;}}
