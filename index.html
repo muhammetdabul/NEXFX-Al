@@ -1,4 +1,5 @@
-<!-- NEXFX AI crypto live-quote and candle-readability patch: 2026-11-25 -->\n<!-- NEXFX AI V27 mobile asset-list visibility repair: 2026-12-01 -->
+<!-- NEXFX AI crypto live-quote and candle-readability patch: 2026-11-25 -->
+<!-- NEXFX AI V27 mobile asset-list visibility repair: 2026-12-01 -->
 <!DOCTYPE html>
 <!-- NEXFX AI V19: entry-state recovery and stop-loss classification repair; based on V18. -->
 <html lang="ar" dir="rtl">
@@ -2913,6 +2914,7 @@ img,svg,canvas,iframe{max-width:100%}
 #signalDatePicker .signal-date-control{display:block!important}
 #signalIssuedAtDisplay{width:100%!important;max-width:100%!important}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;700;800&display=swap">
 </head>
 
 <body data-nexfx-skin="classic">
@@ -2920,7 +2922,7 @@ img,svg,canvas,iframe{max-width:100%}
 <style>
 #nx-cover{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0,#0a2540 0,#020817 65%);animation:nxc-off 0s 9s forwards}
 #nx-cover b{font:900 clamp(34px,10vw,64px) "Segoe UI",Tahoma,"Noto Sans",sans-serif;letter-spacing:5px;direction:ltr;color:#fff;opacity:.85;animation:nxc-p 1.6s ease-in-out infinite}
-#nx-cover i{font-style:normal;color:#22d3ee}
+#nx-cover i{font-style:normal;color:#D4AF37}
 @keyframes nxc-p{50%{opacity:.4}}
 @keyframes nxc-off{to{visibility:hidden;opacity:0;pointer-events:none}}
 html.nx-skip #nx-cover{display:none!important}
@@ -2928,7 +2930,7 @@ html.nx-skip #nx-cover{display:none!important}
 <div id="nx-cover" aria-hidden="true"><b>NEXFX <i>AI</i></b></div>
 <header class="topbar" role="banner">
   <div class="brand" aria-label="NEXFX AI">
-    <span class="logo" aria-hidden="true">📈</span>
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M9 7v18M16 4v22M23 10v15" stroke="#f3d98b" stroke-width="2.2" stroke-linecap="round"/><rect x="6.5" y="12" width="5" height="8" rx="1.2" fill="#d4af37"/><rect x="13.5" y="8" width="5" height="11" rx="1.2" fill="#f3d98b"/><rect x="20.5" y="14" width="5" height="7" rx="1.2" fill="#d4af37"/></svg></span>
     <span class="brand-name">NEXFX <span style="color:#fff;-webkit-text-fill-color:#fff">AI</span><small>SMART TRADING • SMARTER DECISIONS</small></span>
   </div>
   <nav class="navlinks navlinks-top" aria-label="القائمة الرئيسية">
@@ -2943,7 +2945,7 @@ html.nx-skip #nx-cover{display:none!important}
   <div class="header-actions">
     <div class="language-wrap">
       <button class="language-trigger" id="languageTrigger" type="button" aria-expanded="false">
-        <span aria-hidden="true">🌐</span>
+        <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
         <img id="currentFlag" src="https://flagcdn.com/w40/sa.png" alt="علم اللغة المختارة">
         <span id="currentLanguageName">العربية</span>
         <span aria-hidden="true">⌄</span>
@@ -2955,7 +2957,7 @@ html.nx-skip #nx-cover{display:none!important}
     </div>
     <div class="user-badge" id="userBadge">
       <button class="account-trigger" id="accountTrigger" type="button" aria-expanded="false" onclick="toggleAccountMenu()">
-        <span class="account-avatar" aria-hidden="true">👤</span>
+        <span class="account-avatar" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>
         <span class="account-dot" aria-hidden="true"></span>
         <span class="account-label" data-account-label>حسابي</span>
         <span aria-hidden="true">⌄</span>
@@ -3070,12 +3072,12 @@ html.nx-skip #nx-cover{display:none!important}
 
   <div class="analysis-mode-cards" role="group" aria-label="اختيار نوع التحليل">
     <button class="analysis-mode-card" type="button" data-analysis-card="technical" aria-pressed="true">
-      <span class="analysis-mode-icon" aria-hidden="true">📊</span>
+      <span class="analysis-mode-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>
       <strong data-analysis-i18n="technicalTitle">التحليل الفني</strong>
       <small data-analysis-i18n="technicalDesc">تحليل يعتمد على بيانات السوق والمؤشرات الفنية عند ربط المصدر</small>
     </button>
     <button class="analysis-mode-card" type="button" data-analysis-card="manual" aria-pressed="false">
-      <span class="analysis-mode-icon" aria-hidden="true">✍️</span>
+      <span class="analysis-mode-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/></svg></span>
       <strong data-analysis-i18n="manualTitle">التحليل اليدوي</strong>
       <small data-analysis-i18n="manualDesc">إدخال مستويات الدخول ووقف الخسارة والأهداف يدوياً</small>
     </button>
@@ -3155,14 +3157,14 @@ html.nx-skip #nx-cover{display:none!important}
         <div class="nexfx-result-copy-row"><button type="button" class="secondary" id="copyAnalysisRecommendation" disabled>نسخ التوصية</button><small id="copyAnalysisRecommendationStatus" aria-live="polite">انسخ تفاصيل التحليل كاملة للاحتفاظ بها أو مشاركتها.</small></div>
 
         <div class="signal-grid nexfx-result-grid">
-          <div class="signal-cell result-support"><small><span aria-hidden="true">📈</span> <span data-t="support">أقرب دعم</span></small><b id="outSupport">—</b></div>
-          <div class="signal-cell result-resistance"><small><span aria-hidden="true">🚩</span> <span data-t="resistance">أقرب مقاومة</span></small><b id="outResistance">—</b></div>
-          <div class="signal-cell result-entry"><small><span aria-hidden="true">🎯</span> <span data-t="entry">سعر الدخول</span></small><b id="outEntry">—</b></div>
-          <div class="signal-cell result-stop"><small><span aria-hidden="true">🛑</span> <span data-t="stop">وقف الخسارة SL</span></small><b id="outStop">—</b></div>
-          <div class="signal-cell result-tp1"><small><span aria-hidden="true">🏁</span> TP1</small><b id="outTP1">—</b></div>
-          <div class="signal-cell result-tp2"><small><span aria-hidden="true">🏆</span> TP2</small><b id="outTP2">—</b></div>
+          <div class="signal-cell result-support"><small><i class="nx-dot s" aria-hidden="true"></i> <span data-t="support">أقرب دعم</span></small><b id="outSupport">—</b></div>
+          <div class="signal-cell result-resistance"><small><i class="nx-dot r" aria-hidden="true"></i> <span data-t="resistance">أقرب مقاومة</span></small><b id="outResistance">—</b></div>
+          <div class="signal-cell result-entry"><small><i class="nx-dot " aria-hidden="true"></i> <span data-t="entry">سعر الدخول</span></small><b id="outEntry">—</b></div>
+          <div class="signal-cell result-stop"><small><i class="nx-dot sl" aria-hidden="true"></i> <span data-t="stop">وقف الخسارة SL</span></small><b id="outStop">—</b></div>
+          <div class="signal-cell result-tp1"><small><i class="nx-dot tp" aria-hidden="true"></i> TP1</small><b id="outTP1">—</b></div>
+          <div class="signal-cell result-tp2"><small><i class="nx-dot tp" aria-hidden="true"></i> TP2</small><b id="outTP2">—</b></div>
         </div>
-        <div class="result-meta"><span>⏱️ <span data-t="timeframe">الفريم</span>: <b id="outResultTimeframe">—</b></span><span>🕒 <span data-t="updated">وقت التحديث</span>: <b id="outResultUpdated">—</b></span><span>🔷 <span data-t="source">المصدر</span>: <b id="outResultSource">—</b></span></div>
+        <div class="result-meta"><span><span data-t="timeframe">الفريم</span>: <b id="outResultTimeframe">—</b></span><span><span data-t="updated">وقت التحديث</span>: <b id="outResultUpdated">—</b></span><span><span data-t="source">المصدر</span>: <b id="outResultSource">—</b></span></div>
         <div id="tradeApprovalWrap" class="trade-approval-wrap" hidden><button type="button" id="approveTradeBtn" class="primary trade-approval-btn">إضافة الصفقة إلى المراقبة</button><small>لن تُسجّل نتيجة الانتظار. يلزم تأكيدك قبل إضافة أي توصية إلى سجل الصفقات.</small></div>
         <div class="result-legacy-values" aria-hidden="true"><span id="outMode">—</span><span id="outPair">—</span></div>
       </div>
@@ -5626,7 +5628,7 @@ hi:{cryptoPairRequired:'पहले क्रिप्टो ट्रेडि
 id:{cryptoPairRequired:'Masukkan pasangan kripto terlebih dahulu.',cryptoPairQuoteUnsupported:'Bagian ini saat ini hanya mendukung pasangan USDT.',cryptoPairAmbiguous:'Satu pasangan yang pasti tidak dapat dikenali. Masukkan simbol lengkap seperti BTC/USDT.',cryptoPairUnsupported:'Pasangan ini tidak tersedia dalam daftar Binance Spot USDT saat ini.'},
 nl:{cryptoPairRequired:'Voer eerst een crypto-handels paar in.',cryptoPairQuoteUnsupported:'Deze sectie ondersteunt momenteel alleen USDT-paren.',cryptoPairAmbiguous:'Er kon geen eenduidig paar worden bepaald. Voer het volledige symbool in, zoals BTC/USDT.',cryptoPairUnsupported:'Dit paar staat niet tussen de momenteel beschikbare Binance Spot USDT-paren.'},
 };
-function at(key){const words=analysisI18n[language]||analysisI18n.en;return words[key]||analysisI18n.en[key]||key;}
+function at(key){const words=analysisI18n[language]||analysisI18n.en;const main=(typeof translations!=="undefined"&&(translations[language]||translations.en))||{};return words[key]||analysisI18n.en[key]||main[key]||(typeof translations!=="undefined"&&translations.en&&translations.en[key])||key;}
 function cryptoPairMessage(key){const words=cryptoPairValidationI18n[language]||cryptoPairValidationI18n.en;return words[key]||cryptoPairValidationI18n.en[key]||key;}
 function translateAnalysisCards(){document.querySelectorAll("[data-analysis-i18n]").forEach(el=>{el.textContent=at(el.dataset.analysisI18n);});document.querySelectorAll("[data-analysis-placeholder]").forEach(el=>{el.placeholder=at(el.dataset.analysisPlaceholder);});}
 
@@ -5921,7 +5923,7 @@ function renderAssets(){
     const row=document.createElement("div");
     row.className="asset-row"+(selected[2]===item[2]?" active":"");
     const icon=document.createElement("span");
-    icon.className="asset-icon";icon.textContent=item[1];
+    icon.className="asset-icon";icon.textContent=(({BTC:"₿",ETH:"Ξ",SOL:"◎",DOGE:"Ð",LTC:"Ł",EUR:"€",GBP:"£",JPY:"¥",USD:"$"})[String(item[0]).split(/[\/\s]/)[0]]||String(item[0]).charAt(0));
     const name=document.createElement("span");name.textContent=item[0];
     row.append(icon,name);
     const star=document.createElement("button");
@@ -5952,7 +5954,7 @@ function renderFavorites(){
   list.forEach(item=>{
     const row=document.createElement("div");
     row.className="asset-row";
-    const icon=document.createElement("span");icon.className="asset-icon";icon.textContent=item[1];
+    const icon=document.createElement("span");icon.className="asset-icon";icon.textContent=(({BTC:"₿",ETH:"Ξ",SOL:"◎",DOGE:"Ð",LTC:"Ł",EUR:"€",GBP:"£",JPY:"¥",USD:"$"})[String(item[0]).split(/[\/\s]/)[0]]||String(item[0]).charAt(0));
     const name=document.createElement("span");name.textContent=item[0];
     const star=document.createElement("button");
     star.type="button";star.className="asset-favorite";star.textContent="★";
@@ -6813,7 +6815,7 @@ async function runAnalysis(){
   const issuedLocal=nexfxFormatIstanbulDateTime(issuedAt);
   let validity=reportText("within");
   let validityState="valid";
-  let history=null;
+  let history=null,tp1Reached=false,tp2Reached=false;
   // Expiry only blocks approval as a new trade; it must never skip historical
   // verification. Always inspect completed Binance candles using the recommendation's selected original timeframe.
   // Use 1m candles for event chronology; the selected timeframe is descriptive only.
@@ -6821,7 +6823,7 @@ async function runAnalysis(){
   catch(error){alert(reportText("priceFail"));return;}
   if(!history.complete){validity=manualUnverifiedText();validityState="unverified";}
   else{
-    let entered=false,terminalState=null,ambiguous=false,tp1Reached=false,tp2Reached=false;
+    let entered=false,terminalState=null,ambiguous=false;
     for(let i=0;i<history.candles.length;i++){
       const candle=history.candles[i];
       const entryTouched=candle.low<=entry&&candle.high>=entry;
@@ -6851,6 +6853,7 @@ async function runAnalysis(){
     else if(entered&&((direction==="buy"&&livePrice<=stop)||(direction==="sell"&&livePrice>=stop))){validity=manualValidityText("stopped");validityState="stopped";}
     else if(entered&&((direction==="buy"&&livePrice>=tp2)||(direction==="sell"&&livePrice<=tp2))){tp1Reached=true;tp2Reached=true;validity=manualValidityText("target2");validityState="target2";}
     else if(entered&&((direction==="buy"&&livePrice>=tp1)||(direction==="sell"&&livePrice<=tp1))){tp1Reached=true;validity=manualValidityText("target1");validityState="target1";}
+    else if(entered&&tp1Reached){validity=manualValidityText("target1");validityState="target1";}
     else if(!entered&&((direction==="buy"&&livePrice>=entry)||(direction==="sell"&&livePrice<=entry))){
       // A live quote beyond entry does not prove when (or whether) entry was crossed.
       // Keep the signal unverified unless the historical candles establish the sequence.
@@ -7702,7 +7705,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 
 <!-- Intro overlay continues inside the document body. -->
 <style>
-:root{--a:#22d3ee;--b:#22c55e}
+:root{--a:#D4AF37;--b:#F3D98B}
 #nx{font-family:"Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif;color:#eaf4ff}
 #nx *{box-sizing:border-box}
 /* ===== NEXFX CINEMATIC INTRO (انسخ من هنا) ===== */
@@ -7781,8 +7784,8 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     <div class="ch rv" style="--d:.5s">
       <svg viewBox="0 0 360 190">
         <g font-size="10" font-family="monospace" direction="ltr">
-          <line class="ln" style="--d:2.6s" x1="0" x2="300" y1="48" y2="48" stroke="#22c55e" stroke-dasharray="4 4"/><text class="ln" style="--d:2.6s" x="305" y="51" fill="#22c55e">TP2</text>
-          <line class="ln" style="--d:2.4s" x1="0" x2="300" y1="78" y2="78" stroke="#22c55e" stroke-dasharray="4 4"/><text class="ln" style="--d:2.4s" x="305" y="81" fill="#22c55e">TP1</text>
+          <line class="ln" style="--d:2.6s" x1="0" x2="300" y1="48" y2="48" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.6s" x="305" y="51" fill="#F3D98B">TP2</text>
+          <line class="ln" style="--d:2.4s" x1="0" x2="300" y1="78" y2="78" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.4s" x="305" y="81" fill="#F3D98B">TP1</text>
           <line class="ln" style="--d:2.2s" x1="0" x2="300" y1="125" y2="125" stroke="var(--a)" stroke-dasharray="4 4"/><text class="ln" style="--d:2.2s" x="305" y="128" fill="var(--a)">ENTRY</text>
           <line class="ln" style="--d:2.8s" x1="0" x2="300" y1="165" y2="165" stroke="#ef4444" stroke-dasharray="4 4"/><text class="ln" style="--d:2.8s" x="305" y="168" fill="#ef4444">SL</text>
         </g>
@@ -7858,7 +7861,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   function rs(){var r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);build()}
   rs();addEventListener('resize',rs);
   function col(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
-  var A0=col('--a')||'#22d3ee',B0=col('--b')||'#22c55e';
+  var A0=col('--a')||'#D4AF37',B0=col('--b')||'#F3D98B';
   function glow(c){var s=document.createElement('canvas');s.width=s.height=64;var g=s.getContext('2d');g.fillStyle=c;g.fillRect(0,0,64,64);g.globalCompositeOperation='destination-in';var r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.3,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return s}
   var GA=glow(A0),GB=glow(B0);
   var raf;(function lp(){
@@ -8949,6 +8952,171 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
 }
 </style>
 
+
+<!-- NEXFX AI app shell: one screen at a time + bottom tab bar (does not touch existing logic) -->
+<style id="nexfx-app-shell">
+body.nxapp[data-nx-screen="markets"] main#home>section:not(#markets):not(#marketDashboardPanel),
+body.nxapp[data-nx-screen="analysis"] main#home>section:not(#analysis),
+body.nxapp[data-nx-screen="trades"] main#home>section:not(#trades),
+body.nxapp[data-nx-screen="execution"] main#home>section:not(#smartTradeExecution),
+body.nxapp[data-nx-screen="more"] main#home>section:not(#recommendations):not(#subscriptions):not(#about){display:none!important}
+body.nxapp:not([data-nx-screen="markets"]) .site-banner{display:none!important}
+@keyframes nxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.nxapp main#home>section{animation:nxIn .35s ease both}
+.navlinks-top a.nx-on{color:var(--gold2);border-bottom:2px solid var(--gold);padding-bottom:3px}
+@media(max-width:899px){
+  .navlinks-top{display:none!important}
+  body.nxapp{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #nxTabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;direction:rtl;padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,27,48,.96);backdrop-filter:blur(14px);border-top:1px solid var(--gold);box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+  #nxTabs .nx-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:54px;background:none;border:0;color:#aab6c8;font:700 11px Tahoma,Arial,sans-serif;position:relative;transition:color .25s}
+  #nxTabs .nx-tab.on{color:#d4af37}
+  #nxTabs .nx-tab.on::before{content:"";position:absolute;top:-9px;width:28px;height:3px;border-radius:3px;background:linear-gradient(90deg,#bf953f,#fcf6ba,#b38728)}
+}
+</style>
+<nav id="nxTabs" aria-label="التنقل بين أقسام التطبيق"><button type="button" class="nx-tab" data-s="markets" aria-label="الأسواق"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg><span>الأسواق</span></button><button type="button" class="nx-tab" data-s="analysis" aria-label="التحليل"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 5.4L20 9l-4.5 3.8L17 19l-5-3-5 3 1.5-6.2L4 9l5.9-.6z"/></svg><span>التحليل</span></button><button type="button" class="nx-tab" data-s="trades" aria-label="الصفقات"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>الصفقات</span></button><button type="button" class="nx-tab" data-s="execution" aria-label="التنفيذ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>التنفيذ</span></button><button type="button" class="nx-tab" data-s="more" aria-label="المزيد"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>المزيد</span></button></nav>
+<script id="nexfx-app-shell-js">
+(function(){
+  var MAP={home:'markets',markets:'markets',marketdashboardpanel:'markets',analysis:'analysis',trades:'trades',smarttradeexecution:'execution',recommendations:'more',subscriptions:'more',about:'more'};
+  var HASH={markets:'markets',analysis:'analysis',trades:'trades',execution:'smartTradeExecution',more:'recommendations'};
+  var B=document.body;B.classList.add('nxapp');
+  var tabs=[].slice.call(document.querySelectorAll('#nxTabs .nx-tab'));
+  var tops=[].slice.call(document.querySelectorAll('.navlinks-top a'));
+  function set(s,id,fromTab){
+    B.setAttribute('data-nx-screen',s);
+    tabs.forEach(function(t){t.classList.toggle('on',t.getAttribute('data-s')===s)});
+    tops.forEach(function(a){var h=(a.getAttribute('href')||'').slice(1).toLowerCase();a.classList.toggle('nx-on',(MAP[h]||'')===s&&h!=='home')});
+    var el=id&&document.getElementById(id);
+    if(el&&el.offsetParent!==null&&s==='more'&&!fromTab){try{el.scrollIntoView()}catch(e){}}else{window.scrollTo(0,0)}
+    setTimeout(function(){window.dispatchEvent(new Event('resize'))},80);
+    setTimeout(function(){window.dispatchEvent(new Event('resize'))},400);
+  }
+  function fromHash(){var h=(location.hash||'').slice(1);var s=MAP[h.toLowerCase()];set(s||'markets',h,false)}
+  tabs.forEach(function(t){t.addEventListener('click',function(){var s=t.getAttribute('data-s');try{history.replaceState(null,'','#'+HASH[s])}catch(e){}set(s,HASH[s],true)})});
+  window.addEventListener('hashchange',fromHash);
+  fromHash();
+  window.addEventListener('load',fromHash);
+})();
+</script>
+<style id="nexfx-premium-layer">
+/* ===== NEXFX AI — Premium Navy & Gold layer ===== */
+body.nxapp{--nx-bg:#050b1a;--nx-bg2:#081230;--nx-card:#0a1632;--nx-card2:#0d1b3d;--nx-line:rgba(212,175,55,.16);--nx-line2:rgba(212,175,55,.38);--nx-gold:#d4af37;--nx-gold2:#f3d98b;--nx-text:#eef2fb;--nx-mute:#8b98b8;
+ background:radial-gradient(1200px 520px at 50% -140px,#10224a 0,transparent 70%),var(--nx-bg)!important;color:var(--nx-text)!important;font-family:Cairo,Inter,Tahoma,Arial,sans-serif!important;-webkit-font-smoothing:antialiased}
+body.nxapp .container{width:min(1280px,calc(100% - 28px))!important}
+/* top bar */
+body.nxapp .topbar{background:rgba(5,11,26,.88)!important;backdrop-filter:blur(16px)!important;border-bottom:1px solid var(--nx-line)!important;padding:10px 18px!important;gap:10px!important}
+body.nxapp .logo{width:40px!important;height:40px!important;border-radius:11px!important;background:linear-gradient(145deg,#12275a,#07122d)!important;border:1px solid var(--nx-line2)!important;box-shadow:0 0 18px rgba(212,175,55,.18);padding:0!important}
+body.nxapp .logo svg{width:24px;height:24px}
+body.nxapp .brand-name{font-weight:800!important;letter-spacing:.5px}
+body.nxapp .brand-name small{font-size:8.5px!important;letter-spacing:1.6px!important;color:var(--nx-mute)!important}
+body.nxapp .btn-auth,body.nxapp .language-trigger,body.nxapp .account-trigger{background:transparent!important;color:var(--nx-gold2)!important;border:1px solid var(--nx-line2)!important;border-radius:999px!important;padding:7px 14px!important;font-weight:700!important;transition:.25s}
+body.nxapp .btn-auth:hover,body.nxapp .language-trigger:hover{background:var(--nx-gold)!important;color:#07122d!important}
+body.nxapp .language-trigger svg,body.nxapp .account-avatar svg{width:15px;height:15px;vertical-align:-3px}
+body.nxapp .navlinks-top a{color:var(--nx-mute)!important;font-weight:700;font-size:13px!important;padding:6px 10px;transition:.2s}
+body.nxapp .navlinks-top a:hover,body.nxapp .navlinks-top a.nx-on{color:var(--nx-gold2)!important}
+/* hero banner */
+body.nxapp .site-banner{position:relative;max-height:150px;overflow:hidden;border-bottom:1px solid var(--nx-line)}
+body.nxapp .site-banner img{width:100%;height:150px;object-fit:cover;opacity:.85}
+body.nxapp .site-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,11,26,.15),var(--nx-bg))}
+/* panels */
+body.nxapp .panel,body.nxapp #markets{background:linear-gradient(180deg,var(--nx-card),var(--nx-bg2))!important;border:1px solid var(--nx-line)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.35)!important;padding:18px!important}
+body.nxapp #markets{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important}
+body.nxapp .inner{background:var(--nx-card)!important;border:1px solid var(--nx-line)!important;border-radius:14px!important;box-shadow:none!important}
+body.nxapp .section-title h2,body.nxapp .panel>h2,body.nxapp .section-heading-with-info h2{color:var(--nx-text)!important;font-size:19px!important;font-weight:800!important;margin:0 0 12px!important;position:relative;padding-inline-start:14px}
+body.nxapp .section-title h2::before,body.nxapp .panel>h2::before,body.nxapp .section-heading-with-info h2::before{content:"";position:absolute;inset-inline-start:0;top:15%;height:70%;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--nx-gold2),var(--nx-gold))}
+body.nxapp h3{color:var(--nx-gold2)!important;font-weight:700!important}
+body.nxapp .muted,body.nxapp .disclaimer,body.nxapp .execution-note{color:var(--nx-mute)!important}
+/* market category tabs (no illustrated icons) */
+body.nxapp .categories{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
+body.nxapp .category{display:flex!important;align-items:center;justify-content:center;min-height:46px;padding:10px 6px!important;background:var(--nx-card)!important;border:1px solid var(--nx-line)!important;border-radius:12px!important;color:var(--nx-mute)!important;box-shadow:none!important;transition:.25s}
+body.nxapp .category .category-icon{display:none!important}
+body.nxapp .category b{font-size:13px!important;font-weight:800!important;color:inherit!important;text-align:center}
+body.nxapp .category.active{background:linear-gradient(135deg,#d4af37,#f3d98b)!important;color:#07122d!important;border-color:transparent!important;box-shadow:0 8px 24px rgba(212,175,55,.28)!important}
+/* buttons */
+body.nxapp button.primary,body.nxapp .primary{background:linear-gradient(135deg,#c79a2a,#f3d98b 55%,#d4af37)!important;color:#07122d!important;border:0!important;border-radius:12px!important;font-weight:800!important;padding:13px 18px!important;box-shadow:0 8px 22px rgba(212,175,55,.25)!important;transition:.2s}
+body.nxapp .primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+body.nxapp button.secondary,body.nxapp .secondary,body.nxapp .small-btn{background:transparent!important;color:var(--nx-gold2)!important;border:1px solid var(--nx-line2)!important;border-radius:10px!important;font-weight:700!important;transition:.2s}
+body.nxapp .small-btn.active,body.nxapp .secondary:hover,body.nxapp .chart-timeframe-buttons button.active{background:var(--nx-gold)!important;color:#07122d!important;border-color:var(--nx-gold)!important}
+body.nxapp .chart-timeframe-buttons button{background:var(--nx-card2)!important;color:var(--nx-mute)!important;border:1px solid var(--nx-line)!important;border-radius:9px!important}
+/* fields */
+body.nxapp input,body.nxapp select,body.nxapp textarea{background:#060f26!important;color:var(--nx-text)!important;border:1px solid var(--nx-line)!important;border-radius:11px!important;transition:.2s}
+body.nxapp input:focus,body.nxapp select:focus,body.nxapp textarea:focus{outline:0!important;border-color:var(--nx-gold)!important;box-shadow:0 0 0 3px rgba(212,175,55,.16)!important}
+body.nxapp label{color:var(--nx-mute)!important;font-weight:600}
+/* asset list */
+body.nxapp .asset-row{background:var(--nx-card2)!important;border:1px solid var(--nx-line)!important;border-radius:12px!important;color:var(--nx-text)!important;transition:.2s;gap:10px}
+body.nxapp .asset-row:hover{border-color:var(--nx-line2)!important}
+body.nxapp .asset-row.active{background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.04))!important;border-color:var(--nx-gold)!important}
+body.nxapp .asset-icon{min-width:42px;height:26px;padding:0 8px;border-radius:7px;display:inline-grid!important;place-items:center;font:800 10.5px Inter,Cairo,sans-serif!important;letter-spacing:.4px;color:var(--nx-gold2)!important;background:rgba(212,175,55,.1)!important;border:1px solid var(--nx-line2)!important}
+body.nxapp .asset-favorite{color:var(--nx-gold)!important;background:none!important;border:0!important}
+body.nxapp .tradingview-box,body.nxapp .chart-placeholder{background:#060f26!important;border:1px solid var(--nx-line)!important;border-radius:14px!important}
+/* analysis */
+body.nxapp .analysis-mode-cards{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+body.nxapp .analysis-mode-card{background:var(--nx-card2)!important;border:1px solid var(--nx-line)!important;border-radius:14px!important;color:var(--nx-text)!important;text-align:start;padding:14px!important;transition:.2s}
+body.nxapp .analysis-mode-card[aria-pressed="true"]{border-color:var(--nx-gold)!important;background:linear-gradient(135deg,rgba(212,175,55,.18),rgba(212,175,55,.04))!important}
+body.nxapp .analysis-mode-icon{display:inline-grid!important;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(212,175,55,.12);border:1px solid var(--nx-line2);color:var(--nx-gold2);margin-bottom:6px}
+body.nxapp .analysis-mode-icon svg{width:18px;height:18px}
+body.nxapp .analysis-form-area>.two-col{display:grid!important;grid-template-columns:1fr 1fr;gap:14px!important}
+body.nxapp .signal-box,body.nxapp .nexfx-signal-import{background:var(--nx-card2)!important;border:1px solid var(--nx-line)!important;border-radius:14px!important}
+body.nxapp .signal-cell{background:#060f26!important;border:1px solid var(--nx-line)!important;border-radius:12px!important}
+body.nxapp .signal-cell small{color:var(--nx-mute)!important;display:flex;align-items:center;gap:6px}
+body.nxapp .signal-cell b{color:var(--nx-text)!important}
+body.nxapp .nx-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--nx-gold);box-shadow:0 0 8px currentColor;color:var(--nx-gold)}
+body.nxapp .nx-dot.s{background:#6f8fe0;color:#6f8fe0}body.nxapp .nx-dot.r{background:#e5a24a;color:#e5a24a}body.nxapp .nx-dot.sl{background:#ef5b6c;color:#ef5b6c}body.nxapp .nx-dot.tp{background:#3ddc97;color:#3ddc97}
+/* trades + execution */
+body.nxapp .nexfx-trade-stats>div,body.nxapp .nexfx-points-stats>div,body.nxapp .nexfx-performance-panel,body.nxapp .nexfx-trade-empty{background:var(--nx-card2)!important;border:1px solid var(--nx-line)!important;border-radius:14px!important}
+body.nxapp .execution-card,body.nxapp .autopilot-platform-row,body.nxapp .autopilot-safety,body.nxapp .execution-status{background:var(--nx-card2)!important;border:1px solid var(--nx-line)!important;border-radius:14px!important}
+body.nxapp .execution-footer{border-top:1px solid var(--nx-line)!important}
+body.nxapp .info-trigger{background:transparent!important;color:var(--nx-gold2)!important;border:1px solid var(--nx-line2)!important}
+/* footer */
+body.nxapp .nexfx-brand-footer{background:transparent!important;border-top:1px solid var(--nx-line)!important;margin-top:24px}
+/* bottom tab bar */
+@media(max-width:899px){
+  body.nxapp .container{width:calc(100% - 20px)!important}
+  body.nxapp .categories{grid-template-columns:repeat(2,1fr)!important}
+  body.nxapp .analysis-form-area>.two-col{grid-template-columns:1fr!important}
+  body.nxapp .topbar{padding:8px 12px!important}
+  #nxTabs{background:rgba(5,11,26,.94)!important;border-top:1px solid var(--nx-line2)!important}
+  #nxTabs .nx-tab{color:#7f8cab!important}#nxTabs .nx-tab.on{color:#f3d98b!important}
+  #nxTabs .nx-tab.on svg{filter:drop-shadow(0 0 6px rgba(212,175,55,.6))}
+}
+
+body.nxapp .topbar{position:sticky!important;top:0;z-index:70}
+#nxTabs .nx-tab{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+@media(max-width:899px){
+  body.nxapp .topbar{flex-wrap:nowrap!important;justify-content:space-between!important;gap:8px!important}
+  body.nxapp .brand{min-width:0;flex:1 1 auto;justify-content:flex-end;gap:8px!important}
+  body.nxapp .logo{width:34px!important;height:34px!important;flex:none}
+  body.nxapp .brand-name{font-size:18px!important}
+  body.nxapp .brand-name small{font-size:6.5px!important;letter-spacing:.7px!important;white-space:nowrap}
+  body.nxapp .header-actions{flex:none;gap:6px!important;flex-wrap:nowrap!important}
+  body.nxapp .btn-auth{padding:6px 10px!important;font-size:11px!important}
+  body.nxapp .language-trigger{padding:6px 9px!important}
+  body.nxapp #currentLanguageName{display:none!important}
+}
+
+@media(max-width:899px){
+  body.nxapp #analysis .analysis-form-area>.two-col{display:flex!important;flex-direction:column!important;gap:14px!important}
+  body.nxapp #analysis .analysis-form-area>.two-col>.nexfx-analysis-column{flex:none!important}
+  body.nxapp #analysis .nexfx-analysis-column{width:100%!important;min-width:0!important}
+}
+
+/* tab bar on every screen size (phone, desktop-mode phone, desktop) */
+body.nxapp{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+#nxTabs{display:flex!important;position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:820px;z-index:60;direction:rtl;padding:9px 8px calc(11px + env(safe-area-inset-bottom,0px));background:rgba(5,11,26,.95)!important;backdrop-filter:blur(14px);border:1px solid var(--nx-line2,rgba(212,175,55,.38))!important;border-bottom:0!important;border-radius:20px 20px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.5)}
+#nxTabs .nx-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:54px;color:#7f8cab!important;font:700 11px Cairo,Tahoma,Arial,sans-serif;position:relative;transition:color .25s;cursor:pointer}
+#nxTabs .nx-tab.on{color:#f3d98b!important}
+#nxTabs .nx-tab.on::before{content:"";position:absolute;top:-10px;width:30px;height:3px;border-radius:3px;background:linear-gradient(90deg,#bf953f,#fcf6ba,#b38728)}
+#nxTabs .nx-tab.on svg{filter:drop-shadow(0 0 6px rgba(212,175,55,.6))}
+@media(min-width:900px){
+  body.nxapp{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+  #nxTabs .nx-tab{min-height:64px;font-size:13px}
+  #nxTabs .nx-tab svg{width:26px;height:26px}
+}
+
+/* coin symbol: one gold round badge, no repeated name; hide the gold scrollbar thumb */
+body.nxapp .asset-icon{min-width:30px!important;width:30px!important;height:30px!important;padding:0!important;border-radius:50%!important;font:800 14px Inter,Cairo,sans-serif!important;letter-spacing:0!important;flex:none}
+body.nxapp .asset-list,body.nxapp #assetList,body.nxapp #favoriteList{scrollbar-width:none!important;-ms-overflow-style:none!important}
+body.nxapp .asset-list::-webkit-scrollbar,body.nxapp #assetList::-webkit-scrollbar,body.nxapp #favoriteList::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+</style>
 </body>
 </html>
 
