@@ -5452,8 +5452,17 @@ function resetRiskControlsToDefaults(){
     const el=document.getElementById(id);
     if(el && el.defaultValue!==undefined)el.value=el.defaultValue;
   }
-  const budget=document.getElementById("autopilotRiskBudget");
-  if(budget)budget.textContent="—";
+  // Recalculate the risk budget from the restored defaults (it used to stay as a dash).
+  const wasApplying=nexfxApplyingRemoteState;
+  nexfxApplyingRemoteState=true;
+  try{
+    ["autopilotBalance","executionRisk"].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el)el.dispatchEvent(new Event("input",{bubbles:true}));
+    });
+  }finally{
+    nexfxApplyingRemoteState=wasApplying;
+  }
 }
 function loadRiskSettingsForUser(uid){
   if(uid!==AuthController.getActiveUID())return;
