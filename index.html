@@ -1191,6 +1191,16 @@ button,input,select,textarea{
 .autopilot-safety{margin-top:12px;padding:12px;border:1px solid rgba(255,82,101,.35);border-radius:10px;background:rgba(255,82,101,.055);color:var(--muted);line-height:1.65;font-size:.86rem}
 .autopilot-status{margin-top:10px;color:var(--muted);font-size:.86rem;line-height:1.55}
 @media(max-width:600px){.autopilot-extra{grid-template-columns:minmax(0,1fr)}.autopilot-fields{grid-template-columns:minmax(0,1fr)}}
+.autopilot-subtitle{margin:16px 0 6px;color:var(--gold2);font-size:.92rem}
+.unit{color:var(--gold2);font-weight:700}
+body.nx-usd .nx-money::before{content:"$"}
+/* Sections not built yet are hidden. To show one again, delete the class nx-soon from its link and section. */
+.nx-soon{display:none!important}
+.field-hint{display:block;margin-top:5px;color:var(--muted);font-size:.78rem;line-height:1.5}
+.bot-test-card{margin-top:14px}
+.bot-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+.bot-stats-grid .autopilot-metric{margin-top:0}
+@media(max-width:600px){.bot-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
 #resultText{white-space:pre-line;}
@@ -2934,13 +2944,12 @@ html.nx-skip #nx-cover{display:none!important}
     <span class="brand-name">NEXFX <span style="color:#fff;-webkit-text-fill-color:#fff">AI</span><small>SMART TRADING • SMARTER DECISIONS</small></span>
   </div>
   <nav class="navlinks navlinks-top" aria-label="القائمة الرئيسية">
-    <a href="#home" data-t="home">الرئيسية</a>
     <a href="#markets" data-t="markets">الأسواق</a>
     <a href="#analysis" data-t="analysis">التحليل الذكي</a>
     <a href="#trades" data-t="trades">الصفقات</a>
-    <a href="#recommendations" data-t="recommendationsNav">التوصيات</a>
+    <a class="nx-soon" href="#recommendations" data-t="recommendationsNav">التوصيات</a>
     <a href="#smartTradeExecution" data-t="smartExecutionNav">التنفيذ الذكي</a>
-    <a href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
+    <a class="nx-soon" href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
   </nav>
   <div class="header-actions">
     <div class="language-wrap">
@@ -3235,7 +3244,7 @@ html.nx-skip #nx-cover{display:none!important}
   <p class="nexfx-trade-footnote">السجل محفوظ على هذا الجهاز وحساب المستخدم. تحديث أسعار الصفقات يتم لحظياً عبر Binance aggTrade مع فحص شموع احتياطي لاستعادة الفترات المنقطعة، ويعمل أثناء بقاء الصفحة مفتوحة فقط. لا يتم إرسال أوامر تداول حقيقية.</p>
 </section>
 
-<section aria-labelledby="recommendationsTitle" class="panel recommendations-placeholder" id="recommendations">
+<section aria-labelledby="recommendationsTitle" class="panel recommendations-placeholder nx-soon" id="recommendations">
   <div class="section-title">
     <h2 data-t="recommendationsTitle" id="recommendationsTitle">التوصيات</h2>
     <span class="recommendations-status" data-t="recommendationsStatus">قيد التجهيز</span>
@@ -3283,10 +3292,9 @@ html.nx-skip #nx-cover{display:none!important}
 
     <div class="execution-card">
       <h3 data-t="executionRiskTitle">إعدادات إدارة المخاطر</h3>
-      <label for="executionSize" data-t="executionSize">حجم الصفقة (للمراجعة فقط)</label>
-      <input id="executionSize" type="number" min="0" step="any" value="0.01">
       <label for="executionRisk" data-t="executionRisk">المخاطرة القصوى لكل صفقة (%)</label>
       <input id="executionRisk" type="number" min="0.1" max="5" step="0.1" value="1">
+      <small class="field-hint" data-t="hintRisk">نسبة من رصيدك تخاطر بها في الصفقة الواحدة. مثال: 1% من 100$ = 1$.</small>
       <p class="execution-note" data-t="executionRiskHint">القيم هنا إعدادات واجهة فقط ولا تحسب حجم مركز فعلياً قبل ربط بيانات الحساب والعقد.</p>
       <div class="nexfx-risk-calculator"><h4>حاسبة حجم المركز التقديري</h4><p>تقدير تعليمي = مبلغ المخاطرة ÷ المسافة بين الدخول ووقف الخسارة. لا يحسب اللوت أو قيمة العقد أو الرافعة.</p><button class="secondary" id="calculatePositionRiskBtn" type="button">احسب حجم المركز</button><div id="positionRiskResult" role="status" aria-live="polite">أدخل الدخول ووقف الخسارة ثم احسب.</div></div>
       <p class="execution-note" id="executionRiskWarning" role="status" aria-live="polite" hidden></p>
@@ -3298,25 +3306,52 @@ html.nx-skip #nx-cover{display:none!important}
       <h3 data-t="autopilotRiskTitle">ميزانية الحساب التجريبي وحدود المخاطرة</h3>
       <div class="autopilot-fields">
         <div>
-          <label for="autopilotBalance" data-t="autopilotBalance">رصيد تجريبي افتراضي</label>
-          <input id="autopilotBalance" type="number" min="1" step="any" value="10000" inputmode="decimal">
+          <label for="autopilotBalance"><span data-t="autopilotBalance">رصيد تجريبي افتراضي</span> <span class="unit">$</span></label>
+          <input id="autopilotBalance" type="number" min="1" step="any" value="100" inputmode="decimal">
+          <small class="field-hint" data-t="hintBalance">المبلغ الافتراضي الذي يبدأ به الحساب التجريبي.</small>
         </div>
-        <div>
+        <div hidden>
           <label for="autopilotDailyLoss" data-t="autopilotDailyLoss">أقصى خسارة يومية (%)</label>
-          <input id="autopilotDailyLoss" type="number" min="0.1" max="10" step="0.1" value="3" inputmode="decimal">
+          <input id="autopilotDailyLoss" type="number" min="0" max="10" step="0.1" value="0" inputmode="decimal">
         </div>
         <div>
           <label for="autopilotMaxTrades" data-t="autopilotMaxTrades">أقصى صفقات مفتوحة</label>
           <input id="autopilotMaxTrades" type="number" min="1" max="20" step="1" value="3" inputmode="numeric">
+          <small class="field-hint" data-t="hintMaxTrades">عدد الصفقات المسموح أن تبقى مفتوحة في نفس الوقت.</small>
         </div>
-        <div>
+        <div hidden>
           <label for="autopilotMaxSpread" data-t="autopilotMaxSpread">حد السبريد (للمراجعة)</label>
           <input id="autopilotMaxSpread" type="number" min="0" step="any" value="0" inputmode="decimal">
         </div>
       </div>
+      <h4 class="autopilot-subtitle" data-t="botLimitsTitle">حدود الإيقاف التلقائي (بالدولار)</h4>
+      <p class="execution-note" data-t="botLimitsHint">اكتب 0 لتعطيل أي حد. عند وصول البوت لأي حد يوقف نفسه ويسكّر الصفقات المفتوحة. الحد الفعلي يتم فرضه على الخادم عند الربط.</p>
+      <div class="autopilot-fields">
+        <div>
+          <label for="autopilotDailyLossUsd"><span data-t="botDailyLossUsd">أقصى خسارة يومية</span> <span class="unit">$</span></label>
+          <input id="autopilotDailyLossUsd" type="number" min="0" step="any" value="3" inputmode="decimal">
+          <small class="field-hint" data-t="hintDailyLoss">إذا خسر البوت هذا المبلغ في يوم واحد، يتوقف حتى اليوم التالي.</small>
+        </div>
+        <div>
+          <label for="autopilotTotalLossUsd"><span data-t="botTotalLossUsd">أقصى خسارة إجمالية</span> <span class="unit">$</span></label>
+          <input id="autopilotTotalLossUsd" type="number" min="0" step="any" value="10" inputmode="decimal">
+          <small class="field-hint" data-t="hintTotalLoss">إذا وصلت خسارتك الكلية لهذا المبلغ، يتوقف البوت حتى تعيد تفعيله بنفسك.</small>
+        </div>
+        <div>
+          <label for="autopilotDailyProfitUsd"><span data-t="botDailyProfitUsd">هدف ربح يومي</span> <span class="unit">$</span></label>
+          <input id="autopilotDailyProfitUsd" type="number" min="0" step="any" value="0" inputmode="decimal">
+          <small class="field-hint" data-t="hintDailyProfit">إذا ربح البوت هذا المبلغ في يوم واحد، يتوقف ويحتفظ بالربح.</small>
+        </div>
+        <div>
+          <label for="autopilotTotalProfitUsd"><span data-t="botTotalProfitUsd">هدف ربح إجمالي</span> <span class="unit">$</span></label>
+          <input id="autopilotTotalProfitUsd" type="number" min="0" step="any" value="0" inputmode="decimal">
+          <small class="field-hint" data-t="hintTotalProfit">إذا وصل ربحك الكلي لهذا المبلغ، يتوقف البوت.</small>
+        </div>
+      </div>
+      <p class="execution-note" id="autopilotLimitWarning" role="status" aria-live="polite" hidden></p>
       <div class="autopilot-metric">
         <span data-t="autopilotRiskBudgetLabel">مبلغ المخاطرة المسموح لكل صفقة حسب الإعداد الحالي</span>
-        <strong id="autopilotRiskBudget">100.00</strong>
+        <strong id="autopilotRiskBudget">$1.00</strong>
         <p class="execution-note" data-t="autopilotRiskBudgetNote">حساب توضيحي فقط = الرصيد × نسبة المخاطرة. لا يحسب حجم اللوت أو قيمة النقطة قبل معرفة مواصفات العقد من المنصة.</p>
       </div>
       <div class="autopilot-actions">
@@ -3339,6 +3374,34 @@ html.nx-skip #nx-cover{display:none!important}
     </div>
   </div>
 
+  <div class="execution-card bot-test-card" id="botTestCard">
+    <h3 data-t="botTestTitle">اختبار البوت (Demo)</h3>
+    <div class="autopilot-platform-list">
+      <div class="autopilot-platform-row"><strong data-t="botStatusLabel">حالة البوت</strong><span class="autopilot-locked" id="botStatusValue" data-t="botStatusStopped">متوقف — لا يوجد ربط بخادم</span></div>
+      <div class="autopilot-platform-row"><strong data-t="botStopReasonLabel">سبب آخر إيقاف</strong><span id="botStopReason">—</span></div>
+    </div>
+    <div class="bot-stats-grid">
+      <div class="autopilot-metric"><span data-t="botStatBalance">الرصيد التجريبي</span><strong id="botStatBalance">—</strong></div>
+      <div class="autopilot-metric"><span data-t="botStatToday">ربح/خسارة اليوم</span><strong id="botStatToday">—</strong></div>
+      <div class="autopilot-metric"><span data-t="botStatWinRate">نسبة الربح</span><strong id="botStatWinRate">—</strong></div>
+      <div class="autopilot-metric"><span data-t="botStatDrawdown">أكبر خسارة (Drawdown)</span><strong id="botStatDrawdown">—</strong></div>
+    </div>
+    <h4 class="autopilot-subtitle" data-t="botActiveLimitsTitle">الحدود الفعّالة حالياً</h4>
+    <div class="autopilot-platform-list">
+      <div class="autopilot-platform-row"><strong data-t="botLimDaily">الخسارة اليومية</strong><span id="botLimDaily" data-t="botLimitOff">معطّل</span></div>
+      <div class="autopilot-platform-row"><strong data-t="botLimTotalLoss">الخسارة الإجمالية</strong><span id="botLimTotalLoss" data-t="botLimitOff">معطّل</span></div>
+      <div class="autopilot-platform-row"><strong data-t="botLimDailyProfit">هدف الربح اليومي</strong><span id="botLimDailyProfit" data-t="botLimitOff">معطّل</span></div>
+      <div class="autopilot-platform-row"><strong data-t="botLimTotalProfit">هدف الربح الإجمالي</strong><span id="botLimTotalProfit" data-t="botLimitOff">معطّل</span></div>
+    </div>
+    <h4 class="autopilot-subtitle" data-t="botLogTitle">سجل صفقات البوت</h4>
+    <p class="execution-note" data-t="botLogEmpty">لا توجد صفقات للبوت بعد. ستظهر هنا عند ربط البوت بخادم الاختبار.</p>
+    <div class="autopilot-actions">
+      <button class="secondary" type="button" id="botEmergencyStop" disabled data-t="botEmergencyStop">إيقاف طوارئ</button>
+      <button class="secondary" type="button" id="botResetDemo" disabled data-t="botResetDemo">تصفير الحساب التجريبي</button>
+    </div>
+    <div class="autopilot-safety" data-t="botTestSafety">زرّا الإيقاف والتصفير معطّلان حتى ربط البوت بالخادم.</div>
+  </div>
+
   <div class="execution-footer">
     <div>
       <strong data-t="executionApprovalTitle">موافقة المستخدم قبل التنفيذ</strong>
@@ -3348,7 +3411,7 @@ html.nx-skip #nx-cover{display:none!important}
   </div>
 </section>
 
-<section class="panel subscriptions-panel" id="subscriptions" aria-labelledby="subscriptionsTitle">
+<section class="panel subscriptions-panel nx-soon" id="subscriptions" aria-labelledby="subscriptionsTitle">
   <div class="section-title"><h2 id="subscriptionsTitle" data-t="subscriptions">الاشتراكات</h2></div>
   <p class="muted" data-t="subscriptionsDesc">قريباً ستتوفر هنا باقات NEXFX AI وتفاصيل المزايا والأسعار. لن يتم تفعيل أي اشتراك أو دفع قبل اعتماد تفاصيل الباقات.</p>
 </section>
@@ -3527,7 +3590,7 @@ executionScanSummary:"تم عرض {count} أصلاً من القوائم الح�
 executionRiskValidation:"أدخل حجم صفقة موجباً ومخاطرة بين 0.1% و5%.",
 executionRiskWarning:"تنبيه: المخاطرة فوق 2% مرتفعة. الحد الأقصى المسموح هو 5%.",
 executionRiskMaxWarning:"تجاوزت الحد الأقصى. لا يمكن أن تزيد المخاطرة عن 5%.",
-autopilotRiskTitle:"ميزانية الحساب التجريبي وحدود المخاطرة",autopilotBalance:"رصيد تجريبي افتراضي",autopilotDailyLoss:"أقصى خسارة يومية (%)",autopilotMaxTrades:"أقصى صفقات مفتوحة",autopilotMaxSpread:"حد السبريد (للمراجعة)",autopilotRiskBudgetLabel:"مبلغ المخاطرة المسموح لكل صفقة حسب الإعداد الحالي",autopilotRiskBudgetNote:"حساب توضيحي فقط = الرصيد × نسبة المخاطرة. لا يحسب حجم اللوت أو قيمة النقطة قبل معرفة مواصفات العقد من المنصة.",autopilotSaveSettings:"حفظ إعدادات الديمو على هذا الجهاز",autopilotSettingsIdle:"الإعدادات لم تُحفظ بعد.",autopilotSettingsSaved:"تم حفظ إعدادات الديمو على هذا الجهاز فقط.",autopilotSettingsInvalid:"راجع الرصيد ونسب المخاطرة وحدود الصفقات المدخلة.",autopilotConnectorsTitle:"حالة تجهيز موصلات المنصات",autopilotConnectorsDesc:"هذه حالة تجهيز فقط؛ لا توجد اتصالات تداول فعلية في هذه النسخة.",autopilotNotLinked:"غير مربوط",autopilotNeedsEA:"يتطلب Expert Advisor",autopilotNeedsAPI:"يتطلب تطبيق Open API",autopilotSafety:"زر الطوارئ وقفل الأوامر لن يتحكما بمنصة خارجية قبل بناء الموصل وربطه واختباره. لا توجد أوامر تداول مفعّلة حالياً.",
+autopilotRiskTitle:"ميزانية الحساب التجريبي وحدود المخاطرة",autopilotBalance:"رصيد تجريبي افتراضي",autopilotDailyLoss:"أقصى خسارة يومية (%)",autopilotMaxTrades:"أقصى صفقات مفتوحة",autopilotMaxSpread:"حد السبريد (للمراجعة)",autopilotRiskBudgetLabel:"مبلغ المخاطرة المسموح لكل صفقة حسب الإعداد الحالي",autopilotRiskBudgetNote:"حساب توضيحي فقط = الرصيد × نسبة المخاطرة. لا يحسب حجم اللوت أو قيمة النقطة قبل معرفة مواصفات العقد من المنصة.",autopilotSaveSettings:"حفظ إعدادات الديمو على هذا الجهاز",autopilotSettingsIdle:"الإعدادات لم تُحفظ بعد.",autopilotSettingsSaved:"تم حفظ إعدادات الديمو على هذا الجهاز فقط.",autopilotSettingsInvalid:"راجع الرصيد ونسب المخاطرة وحدود الصفقات المدخلة.",autopilotConnectorsTitle:"حالة تجهيز موصلات المنصات",autopilotConnectorsDesc:"هذه حالة تجهيز فقط؛ لا توجد اتصالات تداول فعلية في هذه النسخة.",autopilotNotLinked:"غير مربوط",autopilotNeedsEA:"يتطلب Expert Advisor",autopilotNeedsAPI:"يتطلب تطبيق Open API",autopilotSafety:"زر الطوارئ وقفل الأوامر لن يتحكما بمنصة خارجية قبل بناء الموصل وربطه واختباره. لا توجد أوامر تداول مفعّلة حالياً.",botLimitsTitle:"حدود الإيقاف التلقائي (بالدولار)",hintRisk:"نسبة من رصيدك تخاطر بها في الصفقة الواحدة. مثال: 1% من 100$ = 1$.",hintBalance:"المبلغ الافتراضي الذي يبدأ به الحساب التجريبي.",hintMaxTrades:"عدد الصفقات المسموح أن تبقى مفتوحة في نفس الوقت.",hintDailyLoss:"إذا خسر البوت هذا المبلغ في يوم واحد، يتوقف حتى اليوم التالي.",hintTotalLoss:"إذا وصلت خسارتك الكلية لهذا المبلغ، يتوقف البوت حتى تعيد تفعيله بنفسك.",hintDailyProfit:"إذا ربح البوت هذا المبلغ في يوم واحد، يتوقف ويحتفظ بالربح.",hintTotalProfit:"إذا وصل ربحك الكلي لهذا المبلغ، يتوقف البوت.",botLimitsHint:"اكتب 0 لتعطيل أي حد. عند وصول البوت لأي حد يوقف نفسه ويسكّر الصفقات المفتوحة. الحد الفعلي يتم فرضه على الخادم عند الربط.",botDailyLossUsd:"أقصى خسارة يومية",botTotalLossUsd:"أقصى خسارة إجمالية",botDailyProfitUsd:"هدف ربح يومي",botTotalProfitUsd:"هدف ربح إجمالي",botWarnBigLoss:"حد الخسارة الإجمالية أكبر من 30% من الرصيد. تأكد أنك تتحمل هذه الخسارة.",botWarnDailyAboveTotal:"حد الخسارة اليومية أكبر من حد الخسارة الإجمالية، فالحد الإجمالي سيوقف البوت أولاً.",botWarnAboveBalance:"حد الخسارة أكبر من الرصيد التجريبي. عدّل القيمة.",botLimitOff:"معطّل",botTestTitle:"اختبار البوت (Demo)",botStatusLabel:"حالة البوت",botStatusStopped:"متوقف — لا يوجد ربط بخادم",botStopReasonLabel:"سبب آخر إيقاف",botStatBalance:"الرصيد التجريبي",botStatToday:"ربح/خسارة اليوم",botStatWinRate:"نسبة الربح",botStatDrawdown:"أكبر خسارة (Drawdown)",botActiveLimitsTitle:"الحدود الفعّالة حالياً",botLimDaily:"الخسارة اليومية",botLimTotalLoss:"الخسارة الإجمالية",botLimDailyProfit:"هدف الربح اليومي",botLimTotalProfit:"هدف الربح الإجمالي",botLogTitle:"سجل صفقات البوت",botLogEmpty:"لا توجد صفقات للبوت بعد. ستظهر هنا عند ربط البوت بخادم الاختبار.",botEmergencyStop:"إيقاف طوارئ",botResetDemo:"تصفير الحساب التجريبي",botTestSafety:"زرّا الإيقاف والتصفير معطّلان حتى ربط البوت بالخادم.",
 
 smartExecutionInfo:"اربط حساب التداول الخاص بك بالمنصات المدعومة، وراجع اقتراح التحليل وحدد حجم الصفقة ووقف الخسارة والأهداف، ثم أكّد بنفسك قبل إرسال أمر التداول. ويمكنك متابعة الصفقة من قسم مراقبة الصفقات.",
 executionComingSoon:"الميزة قيد التطوير",
@@ -3589,7 +3652,7 @@ executionScanSummary:"Displayed {count} assets from the current lists. This is a
 executionRiskValidation:"Enter a positive trade size and risk between 0.1% and 5%.",
 executionRiskWarning:"Warning: risk above 2% is high. The maximum allowed is 5%.",
 executionRiskMaxWarning:"You exceeded the maximum. Risk cannot be higher than 5%.",
-autopilotRiskTitle:"Demo account budget and risk limits",autopilotBalance:"Virtual demo balance",autopilotDailyLoss:"Maximum daily loss (%)",autopilotMaxTrades:"Maximum open trades",autopilotMaxSpread:"Spread limit (review only)",autopilotRiskBudgetLabel:"Allowed risk amount per trade at the current setting",autopilotRiskBudgetNote:"Illustrative calculation only = balance × risk percentage. It does not calculate lot size or pip value until contract specifications are read from the platform.",autopilotSaveSettings:"Save demo settings on this device",autopilotSettingsIdle:"Settings have not been saved yet.",autopilotSettingsSaved:"Demo settings saved on this device only.",autopilotSettingsInvalid:"Check the balance, risk percentages and trade limits.",autopilotConnectorsTitle:"Platform connector readiness",autopilotConnectorsDesc:"Preparation status only; this version has no live trading connections.",autopilotNotLinked:"Not linked",autopilotNeedsEA:"Requires Expert Advisor",autopilotNeedsAPI:"Requires Open API app",autopilotSafety:"The emergency stop and order lock cannot control an external platform until its connector is built, linked and tested. No trading orders are enabled now.",
+autopilotRiskTitle:"Demo account budget and risk limits",autopilotBalance:"Virtual demo balance",autopilotDailyLoss:"Maximum daily loss (%)",autopilotMaxTrades:"Maximum open trades",autopilotMaxSpread:"Spread limit (review only)",autopilotRiskBudgetLabel:"Allowed risk amount per trade at the current setting",autopilotRiskBudgetNote:"Illustrative calculation only = balance × risk percentage. It does not calculate lot size or pip value until contract specifications are read from the platform.",autopilotSaveSettings:"Save demo settings on this device",autopilotSettingsIdle:"Settings have not been saved yet.",autopilotSettingsSaved:"Demo settings saved on this device only.",autopilotSettingsInvalid:"Check the balance, risk percentages and trade limits.",autopilotConnectorsTitle:"Platform connector readiness",autopilotConnectorsDesc:"Preparation status only; this version has no live trading connections.",autopilotNotLinked:"Not linked",autopilotNeedsEA:"Requires Expert Advisor",autopilotNeedsAPI:"Requires Open API app",autopilotSafety:"The emergency stop and order lock cannot control an external platform until its connector is built, linked and tested. No trading orders are enabled now.",botLimitsTitle:"Automatic stop limits (USD)",hintRisk:"The share of your balance you risk on a single trade. Example: 1% of $100 = $1.",hintBalance:"The starting amount of the demo account.",hintMaxTrades:"How many trades may stay open at the same time.",hintDailyLoss:"If the bot loses this amount in one day, it stops until the next day.",hintTotalLoss:"If your total loss reaches this amount, the bot stops until you turn it back on yourself.",hintDailyProfit:"If the bot gains this amount in one day, it stops and keeps the profit.",hintTotalProfit:"If your total profit reaches this amount, the bot stops.",botLimitsHint:"Enter 0 to disable any limit. When the bot reaches a limit it stops itself and closes open trades. The real limit is enforced on the server once connected.",botDailyLossUsd:"Maximum daily loss",botTotalLossUsd:"Maximum total loss",botDailyProfitUsd:"Daily profit target",botTotalProfitUsd:"Total profit target",botWarnBigLoss:"The total loss limit is more than 30% of the balance. Make sure you can afford this loss.",botWarnDailyAboveTotal:"The daily loss limit is higher than the total loss limit, so the total limit will stop the bot first.",botWarnAboveBalance:"A loss limit is higher than the demo balance. Please adjust it.",botLimitOff:"Off",botTestTitle:"Bot test (Demo)",botStatusLabel:"Bot status",botStatusStopped:"Stopped — no server connected",botStopReasonLabel:"Last stop reason",botStatBalance:"Demo balance",botStatToday:"Today's profit/loss",botStatWinRate:"Win rate",botStatDrawdown:"Max drawdown",botActiveLimitsTitle:"Active limits",botLimDaily:"Daily loss",botLimTotalLoss:"Total loss",botLimDailyProfit:"Daily profit target",botLimTotalProfit:"Total profit target",botLogTitle:"Bot trade log",botLogEmpty:"No bot trades yet. They will appear here once the bot is connected to the test server.",botEmergencyStop:"Emergency stop",botResetDemo:"Reset demo account",botTestSafety:"The stop and reset buttons stay disabled until the bot is connected to a server.",
 
 smartExecutionInfo:"Connect your trading account to supported platforms, review the analysis proposal, set trade size, stop-loss and targets, then confirm before an order is sent. Follow the trade in the Trade Monitoring section.",
 executionComingSoon:"In development",
@@ -4432,6 +4495,29 @@ function formatMarketPrice(value){
   const opts=n>=1000?{minimumFractionDigits:2,maximumFractionDigits:2}:n>=1?{minimumFractionDigits:2,maximumFractionDigits:4}:{minimumFractionDigits:4,maximumFractionDigits:8};
   return new Intl.NumberFormat("en-US-u-nu-latn",opts).format(n);
 }
+// ---- Display-only "$" helpers. Stored/parsed price text is never changed. ----
+function nexfxSyncUsdFlag(){
+  try{document.body.classList.toggle("nx-usd",market!=="forex");}catch(error){}
+}
+function nexfxTradeIsUsd(t){
+  const sym=String((t&&t.symbol)||""),pair=String((t&&t.pair)||"");
+  try{
+    for(const key of Object.keys(assets)){
+      if(assets[key].some(a=>(sym&&a[2]===sym)||(pair&&a[0]===pair)))return key!=="forex";
+    }
+  }catch(error){}
+  return /USDT|BUSD|USDC/i.test(sym+" "+pair);
+}
+function nexfxUsdWrap(t){
+  const usd=nexfxTradeIsUsd(t);
+  return v=>(usd&&typeof v==="string"&&/^\d[\d,]*(\.\d+)?$/.test(v))?"$"+v:v;
+}
+function nexfxUsdDisplay(key,val,r){
+  if(!["entry","stop","tp1","tp2","livePrice"].includes(key))return val;
+  if(r&&r.market==="forex")return val;
+  const dollar=x=>/^\d[\d,]*(\.\d+)?$/.test(x)?"$"+x:x;
+  return String(val==null?"":val).split(" – ").map(x=>dollar(x.trim())).join(" – ");
+}
 // Parse prices rendered with en-US thousands separators before validation/storage.
 function nexfxParseMarketPrice(value){
   if(typeof value==="number")return Number.isFinite(value)?value:NaN;
@@ -5015,7 +5101,7 @@ function renderTradeMonitor(){
     const list=document.createElement("div");list.className="nexfx-trade-list";section.append(heading,list);body.appendChild(section);
     if(!groupItems.length){const empty=document.createElement("div");empty.className="nexfx-trade-empty";empty.textContent="لا توجد سجلات في هذا القسم ضمن الفترة المختارة.";list.appendChild(empty);return;}
     groupItems.slice().sort((a,b)=>Number(b.closedAt||b.createdAt||0)-Number(a.closedAt||a.createdAt||0)).forEach(t=>{
-      const points=nexfxTradePointValue(t),closed=["win","loss","closed","expired","cancelled","canceled"].includes(t.status);
+      const nxUsd=nexfxUsdWrap(t),points=nexfxTradePointValue(t),closed=["win","loss","closed","expired","cancelled","canceled"].includes(t.status);
       const statusTone=t.status==="win"?"win":t.status==="loss"?"loss":t.direction==="buy"?"buy":"sell";
       const row=document.createElement("details");row.className="nexfx-trade-row status-"+(t.status||"pending");row.dataset.tradeId=String(t.id);if(expandedTradeIds.has(String(t.id)))row.open=true;
       const summary=document.createElement("summary");summary.className="nexfx-trade-row-summary";
@@ -5028,9 +5114,9 @@ function renderTradeMonitor(){
       const chevron=document.createElement("span");chevron.className="nexfx-trade-chevron";chevron.textContent="⌄";summary.append(direction,main,result,status,chevron);row.appendChild(summary);
       const detail=document.createElement("div");detail.className="nexfx-trade-row-details";const grid=document.createElement("div");grid.className="nexfx-trade-card-grid";
       const addTile=(label,value,iconName,tone="neutral")=>{const tile=document.createElement("div");tile.className="nexfx-trade-tile tone-"+tone;const small=document.createElement("small");small.append(makeIcon(iconName,tone),document.createTextNode(label));const b=document.createElement("b");b.textContent=value;tile.append(small,b);grid.appendChild(tile);};
-      addTile("سعر الدخول",nexfxTradeNumber(t.entry),"entry","entry");addTile(closed?"سعر الإغلاق":"السعر الحالي",nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t)),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
-      addTile("وقف الخسارة (حماية رأس المال)",nexfxTradeNumber(t.stop),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nexfxTradeNumber(t.tp1),"target","profit");addTile("الهدف الثاني TP2",nexfxTradeNumber(t.tp2),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
-      addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nexfxTradeNumber(t.signalPrice),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
+      addTile("سعر الدخول",nxUsd(nexfxTradeNumber(t.entry)),"entry","entry");addTile(closed?"سعر الإغلاق":"السعر الحالي",nxUsd(nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t))),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
+      addTile("وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.stop)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
+      addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nxUsd(nexfxTradeNumber(t.signalPrice)),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
       addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");if(t.direction==="sell"&&(t.symbol||"").toUpperCase().endsWith("USDT"))addTile("تنبيه البيع","إشارة بيع للمراقبة أو العقود الآجلة؛ ليست أمراً للبيع الفوري على Binance Spot","source","neutral");
       addTile("موافقة المستخدم",t.approved===false?"لم يوافق":"تمت الموافقة","status","gold");addTile("وقت الموافقة",t.approvedAt?nexfxFormatIstanbulDateTime(t.approvedAt):"غير مسجل","clock","gold");addTile("تنفيذ الصفقة على المنصة", "يدوي خارج الموقع — غير متصل", "entry", "entry");
       addTile("سبب الإغلاق",t.exitReason||t.resultLabel||"لم تُغلق بعد","exit","neutral");addTile("نتيجة التنفيذ الفعلي بعد الرسوم", "غير متاحة — الموقع لا ينفّذ صفقات حقيقية", "points", "neutral");
@@ -5334,7 +5420,11 @@ const NEXFX_RISK_FIELDS={
   daily:"nexfx_demo_daily_loss",
   maxTrades:"nexfx_demo_max_trades",
   spread:"nexfx_demo_max_spread",
-  risk:"nexfx_demo_risk_per_trade"
+  risk:"nexfx_demo_risk_per_trade",
+  dailyUsd:"nexfx_demo_daily_loss_usd",
+  totalLossUsd:"nexfx_demo_total_loss_usd",
+  dailyProfitUsd:"nexfx_demo_daily_profit_usd",
+  totalProfitUsd:"nexfx_demo_total_profit_usd"
 };
 function getRiskStorageKey(name,uid=AuthController.getActiveUID()){
   return `nexfx_risk_v1_${encodeURIComponent(uid)}_${name}`;
@@ -5357,7 +5447,7 @@ function applyRiskSettings(settings={},uid=AuthController.getActiveUID()){
   return true;
 }
 function resetRiskControlsToDefaults(){
-  const ids=["autopilotBalance","autopilotDailyLoss","autopilotMaxTrades","autopilotMaxSpread","executionRisk"];
+  const ids=["autopilotBalance","autopilotDailyLoss","autopilotMaxTrades","autopilotMaxSpread","executionRisk","autopilotDailyLossUsd","autopilotTotalLossUsd","autopilotDailyProfitUsd","autopilotTotalProfitUsd"];
   for(const id of ids){
     const el=document.getElementById(id);
     if(el && el.defaultValue!==undefined)el.value=el.defaultValue;
@@ -5406,7 +5496,11 @@ function applyRemoteRiskSettings(settings={},uid=AuthController.getActiveUID()){
       balance:document.getElementById("autopilotBalance"),
       daily:document.getElementById("autopilotDailyLoss"),
       maxTrades:document.getElementById("autopilotMaxTrades"),
-      spread:document.getElementById("autopilotMaxSpread")
+      spread:document.getElementById("autopilotMaxSpread"),
+      dailyUsd:document.getElementById("autopilotDailyLossUsd"),
+      totalLossUsd:document.getElementById("autopilotTotalLossUsd"),
+      dailyProfitUsd:document.getElementById("autopilotDailyProfitUsd"),
+      totalProfitUsd:document.getElementById("autopilotTotalProfitUsd")
     };
     if(settings.risk!==undefined && riskInput)riskInput.value=String(settings.risk);
     for(const [name,el] of Object.entries(fields)){
@@ -5868,6 +5962,7 @@ function isFavorite(symbol){return favorites.includes(symbol)}
 function setMarket(name){
   if(!assets[name])return;
   market=name;
+  nexfxSyncUsdFlag();
   onlyFavorites=false;
   document.querySelectorAll(".category").forEach(btn=>{
     btn.classList.toggle("active",btn.dataset.market===name);
@@ -5922,6 +6017,7 @@ function selectAsset(item){
 }
 
 function renderAssets(){
+  nexfxSyncUsdFlag();
   const query=$("search").value.trim().toLowerCase();
   const list=assets[market].filter(item=>{
     const matches=(item[0]+" "+item[2]).toLowerCase().includes(query);
@@ -7201,10 +7297,42 @@ syncAnalysisResultMode();
 
 // Demo risk controls: local settings only; no broker connection or order execution.
 (function initAutopilotPreparation(){
-  const fields={balance:$("autopilotBalance"),daily:$("autopilotDailyLoss"),maxTrades:$("autopilotMaxTrades"),spread:$("autopilotMaxSpread")};
+  const fields={balance:$("autopilotBalance"),daily:$("autopilotDailyLoss"),maxTrades:$("autopilotMaxTrades"),spread:$("autopilotMaxSpread"),dailyUsd:$("autopilotDailyLossUsd"),totalLossUsd:$("autopilotTotalLossUsd"),dailyProfitUsd:$("autopilotDailyProfitUsd"),totalProfitUsd:$("autopilotTotalProfitUsd")};
   const riskInput=$("executionRisk"),budget=$("autopilotRiskBudget"),status=$("autopilotSettingsStatus"),riskWarning=$("executionRiskWarning");
   const readNumber=(el)=>Number(el&&el.value);
+  // Stop-limits panel: values are display/settings only; real enforcement belongs on the server.
+  const botCells={daily:$("botLimDaily"),totalLoss:$("botLimTotalLoss"),dailyProfit:$("botLimDailyProfit"),totalProfit:$("botLimTotalProfit")};
+  const usdFormat=n=>"$"+new Intl.NumberFormat("en-US-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+  function setLimitCell(el,value){
+    if(!el)return;
+    if(Number.isFinite(value)&&value>0){delete el.dataset.t;el.textContent=usdFormat(value);}
+    else{el.dataset.t="botLimitOff";el.textContent=t("botLimitOff");}
+  }
+  function setLimitWarning(key){
+    const w=$("autopilotLimitWarning");
+    if(!w)return;
+    if(!key){w.hidden=true;delete w.dataset.t;w.textContent="";return;}
+    w.dataset.t=key;w.textContent=t(key);w.hidden=false;
+  }
+  function limitsValid(balance,dailyUsd,totalLossUsd,dailyProfitUsd,totalProfitUsd){
+    return [dailyUsd,totalLossUsd,dailyProfitUsd,totalProfitUsd].every(v=>Number.isFinite(v)&&v>=0)&&dailyUsd<=balance&&totalLossUsd<=balance;
+  }
+  function updateBotLimits(){
+    const balance=readNumber(fields.balance);
+    const dailyUsd=readNumber(fields.dailyUsd),totalLoss=readNumber(fields.totalLossUsd);
+    const dailyProfit=readNumber(fields.dailyProfitUsd),totalProfit=readNumber(fields.totalProfitUsd);
+    setLimitCell(botCells.daily,dailyUsd);
+    setLimitCell(botCells.totalLoss,totalLoss);
+    setLimitCell(botCells.dailyProfit,dailyProfit);
+    setLimitCell(botCells.totalProfit,totalProfit);
+    let warn=null;
+    if(balance>0&&(dailyUsd>balance||totalLoss>balance))warn="botWarnAboveBalance";
+    else if(balance>0&&totalLoss>balance*0.3)warn="botWarnBigLoss";
+    else if(dailyUsd>0&&totalLoss>0&&dailyUsd>totalLoss)warn="botWarnDailyAboveTotal";
+    setLimitWarning(warn);
+  }
   function updateBudget(){
+    updateBotLimits();
     const balance=readNumber(fields.balance),risk=readNumber(riskInput);
     if(riskWarning){
       riskWarning.hidden=!(Number.isFinite(risk)&&risk>2);
@@ -7213,10 +7341,10 @@ syncAnalysisResultMode();
     }
     if(!Number.isFinite(balance)||balance<=0||!Number.isFinite(risk)||risk<=0){budget.textContent="—";return;}
     const amount=balance*risk/100;
-    budget.textContent=new Intl.NumberFormat("en-US-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);
+    budget.textContent="$"+new Intl.NumberFormat("en-US-u-nu-latn",{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);
   }
   // Settings load only after Firebase identifies the active user UID.
-  [fields.balance,fields.daily,fields.maxTrades,fields.spread,riskInput].forEach(el=>el&&el.addEventListener("input",updateBudget));
+  Object.values(fields).concat([riskInput]).forEach(el=>el&&el.addEventListener("input",updateBudget));
   // The risk percentage itself syncs automatically after the user finishes editing it.
   let riskCloudInputTimer=null;
   if(riskInput)riskInput.addEventListener("input",()=>{
@@ -7238,11 +7366,12 @@ syncAnalysisResultMode();
   });
   $("autopilotSaveSettings").addEventListener("click",()=>{
     const balance=readNumber(fields.balance),daily=readNumber(fields.daily),maxTrades=readNumber(fields.maxTrades),spread=readNumber(fields.spread),risk=readNumber(riskInput);
-    const valid=balance>0&&daily>=0.1&&daily<=10&&Number.isInteger(maxTrades)&&maxTrades>=1&&maxTrades<=20&&spread>=0&&risk>=0.1&&risk<=5;
+    const dailyUsd=readNumber(fields.dailyUsd),totalLossUsd=readNumber(fields.totalLossUsd),dailyProfitUsd=readNumber(fields.dailyProfitUsd),totalProfitUsd=readNumber(fields.totalProfitUsd);
+    const valid=balance>0&&daily>=0&&daily<=10&&Number.isInteger(maxTrades)&&maxTrades>=1&&maxTrades<=20&&spread>=0&&risk>=0.1&&risk<=5&&limitsValid(balance,dailyUsd,totalLossUsd,dailyProfitUsd,totalProfitUsd);
     if(!valid){status.textContent=t("autopilotSettingsInvalid");return;}
     try{
       const uid=AuthController.getActiveUID();
-      applyRiskSettings({balance,daily,maxTrades,spread,risk},uid);
+      applyRiskSettings({balance,daily:0,maxTrades,spread,risk,dailyUsd,totalLossUsd,dailyProfitUsd,totalProfitUsd},uid);
       status.textContent=t("autopilotSettingsSaved");
       // Save the selected risk together with the user's cloud state.
       if(typeof saveState==="function") saveState();
@@ -7789,9 +7918,9 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     <h2 class="rv" style="--d:.15s" data-i="2">كل أسواق العالم.. بشاشة وحدة</h2>
     <p class="s rv" style="--d:.3s" data-i="3">كريبتو، فوركس، ذهب ومعادن، وأسهم عالمية، مع شموع يابانية ومؤشرات فنية.</p>
     <div class="g">
-      <div class="c rv" style="--d:.5s"><small data-i="4" data-p="₿ ">₿ العملات الرقمية</small><b data-p="67420" data-d="0">0</b></div>
+      <div class="c rv" style="--d:.5s"><small data-i="4" data-p="₿ ">₿ العملات الرقمية</small><b data-p="67420" data-d="0" data-u="$">0</b></div>
       <div class="c rv" style="--d:.65s"><small>💱 EUR/USD</small><b data-p="1.0842" data-d="4">0</b></div>
-      <div class="c rv" style="--d:.8s"><small data-i="5" data-p="🪙 ">🪙 الذهب XAU</small><b data-p="2386.5" data-d="2">0</b></div>
+      <div class="c rv" style="--d:.8s"><small data-i="5" data-p="🪙 ">🪙 الذهب XAU</small><b data-p="2386.5" data-d="2" data-u="$">0</b></div>
       <div class="c rv" style="--d:.95s"><small data-i="6" data-p="📈 ">📈 الأسهم NASDAQ</small><b data-p="17850" data-d="0">0</b></div>
     </div>
   </section>
@@ -7866,7 +7995,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
       var k=Math.min(1,(Date.now()-t0)/1500);
       els.forEach(function(e){
         var p=+e.dataset.p,d=+e.dataset.d,v=p*(k<1?k:1+(Math.random()-.5)*.0012);
-        e.textContent=v.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+        e.textContent=(e.dataset.u||'')+v.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
         e.className=k<1?'':(Math.random()>.5?'up':'dn');
       });
     },k=1?120:120);
@@ -8686,7 +8815,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   status.dataset.signalState=v.state;
   const fieldRows=[['market',r.market?tr(r.market):null,'market'],['asset',r.pair,'asset'],['direction',r.direction?tr(r.direction):null,r.direction==='buy'?'direction-buy':r.direction==='sell'?'direction-sell':''],['entry',r.entryRange?r.entryRange.join(' – '):r.entry,'entry'],['stop',r.stop,'stop'],['tp1',r.tp1,'tp'],['tp2',r.tp2,'tp'],['extra',Object.keys(r.targets||{}).filter(k=>+k>2).sort((a,b)=>a-b).map(k=>'TP'+k+': '+r.targets[k]).join(' · ')||null,'tp'],['support',r.support,'support'],['resistance',r.resistance,'resistance'],['referencePrice',r.referencePrice,'price'],['timeframe',r.timeframe,''],['source',r.source,''],['issued',r.issuedAt?new Date(r.issuedAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['expires',r.expiresAt?new Date(r.expiresAt).toLocaleString(localeMap[langCode()]||'en-US'):null,''],['livePrice',v.price,'price'],['priceSource',v.source,''],['status',v.label,'status']];
   const essentialReaderFields=new Set(['asset','direction','entry','stop','tp1','tp2','timeframe','livePrice','status']);
-  details.innerHTML=fieldRows.filter(x=>essentialReaderFields.has(x[0])&&x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(val)+'</b></div>').join('');
+  details.innerHTML=fieldRows.filter(x=>essentialReaderFields.has(x[0])&&x[1]!==null&&x[1]!==undefined&&x[1]!=='').map(([k,val,tone])=>'<div class="nexfx-import-field '+(tone?'nexfx-import-field-'+tone:'')+'"><small>'+escapeHTML(tr(k))+'</small><b>'+escapeHTML(nexfxUsdDisplay(k,val,r))+'</b></div>').join('');
   const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):(v.state==='target'||v.state==='target1'||v.state==='target2')?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
   const movement=readerMovementNarrative(r,v);
   // v.reason is already shown in the status line above; never repeat the same sentence in the notes.
@@ -9155,6 +9284,20 @@ body.nxapp .asset-icon{min-width:30px!important;width:30px!important;height:30px
 body.nxapp .asset-list,body.nxapp #assetList,body.nxapp #favoriteList{scrollbar-width:none!important;-ms-overflow-style:none!important}
 body.nxapp .asset-list::-webkit-scrollbar,body.nxapp #assetList::-webkit-scrollbar,body.nxapp #favoriteList::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
+<script>
+/* NEXFX: put a $ sign in front of USD prices. Display only: the text stored in each element is not changed. */
+(function(){
+  var ids=["chartLivePrice","outEntry","outStop","outTP1","outTP2","outSupport","outResistance"];
+  var isNum=/^\d[\d,]*(\.\d+)?$/;
+  function mark(el){var on=isNum.test((el.textContent||"").trim());if(el.classList.contains("nx-money")!==on)el.classList.toggle("nx-money",on);}
+  ids.forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    mark(el);
+    new MutationObserver(function(){mark(el);}).observe(el,{childList:true,characterData:true,subtree:true});
+  });
+  if(typeof nexfxSyncUsdFlag==="function")nexfxSyncUsdFlag();
+})();
+</script>
 </body>
 </html>
 
