@@ -3423,7 +3423,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.8.1 · 2026-12-12</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.8.2 · 2026-12-12</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -10009,6 +10009,9 @@ window.nexfxChartPro={get drawings(){return drawings;},get flags(){return flags;
 #nxDraw .nxd-ind-menu i.nxi-dot{width:10px;height:10px;border-radius:50%;flex:none}
 #nxDraw .nxi-legend{position:absolute;z-index:5;display:flex;flex-wrap:wrap;gap:2px 8px;pointer-events:none;font-size:11px;line-height:15px;text-shadow:0 0 3px #041020,0 0 3px #041020}
 #nxDraw .nxi-legend span{white-space:nowrap}
+#nxDraw.nxd-narrow .nxi-legend{font-size:10px;line-height:13px;gap:0 6px}
+#nxDraw.nxd-narrow .nxi-legend .nxi-v{display:none}
+#nxDraw .nxd-chips button.on{background:#e8b94a!important;color:#041020!important;border-color:#e8b94a!important;font-weight:700}
 </style>
 
 <script id="nexfx-indicators-js">
@@ -10067,8 +10070,8 @@ function volumeMap(){
 }
 
 // ---------- chart series ----------
-let chart=null,candleSeries=null,made={},sig="";
-const LINE={lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null};
+let chart=null,candleSeries=null,made={},sig="",shape="",touching=false,lastVals={};
+const LINE={lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null};
 const line=(color,extra)=>chart.addLineSeries(Object.assign({color},LINE,extra||{}));
 function create(k){
   const d=DEFS[k];
@@ -10094,7 +10097,8 @@ function dataFor(k,c,vm){
 }
 function sync(force){
   const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null,s=(typeof nexfxCryptoCandleSeries!=="undefined")?nexfxCryptoCandleSeries:null;
-  if(c!==chart||s!==candleSeries){chart=c;candleSeries=s;made={};sig="";}
+  if(c!==chart||s!==candleSeries){chart=c;candleSeries=s;made={};sig="";shape="";}
+  if(touching&&!force)return;
   if(!chart||!candleSeries||typeof candleSeries.data!=="function")return;
   Object.keys(made).forEach(k=>{if(!on[k]){destroy(k);sig="";}});
   const active=Object.keys(DEFS).filter(k=>on[k]);
@@ -10104,7 +10108,12 @@ function sync(force){
   const next=[active.join(),bars.length,bars[0].time,last.time,last.close,vm?vm.get(last.time):"",vm?vm.size:""].join("|");
   if(force||next!==sig){
     sig=next;
-    active.forEach(k=>{if(!made[k])made[k]=create(k);dataFor(k,bars,vm).forEach((pts,i)=>made[k][i].setData(pts));});
+    const nextShape=[active.join(),bars.length,bars[0].time,last.time,vm?vm.size:""].join("|"),tickOnly=!force&&nextShape===shape;
+    shape=nextShape;
+    active.forEach(k=>{if(!made[k])made[k]=create(k);dataFor(k,bars,vm).forEach((pts,i)=>{
+      const end=pts[pts.length-1];if(i===0)lastVals[k]=end&&end.value;
+      if(!tickOnly)made[k][i].setData(pts);else if(end)made[k][i].update(end);
+    });});
   }
   legend(active,bars,vm);
 }
@@ -10126,8 +10135,8 @@ function legend(active,bars,vm){
   lg.style.left=(hb.left-rb.left+6)+"px";lg.style.top=(hb.top-rb.top+(root.querySelector(".nxd-ctx").hidden?4:48))+"px";lg.style.maxWidth=Math.max(100,hb.width-80)+"px";
   const html=(!bars?[]:active).map(k=>{const d=DEFS[k];let v="";
     if(k==="vol"){const x=vm.get(bars[bars.length-1].time);v=x==null?"—":short(x);}
-    else{const pts=dataFor(k,bars.slice(-(d.kind==="ema"?bars.length:d.n)),vm)[0];v=pts.length?fmt(pts[pts.length-1].value):L("شموع غير كافية","not enough bars");}
-    return'<span style="color:'+d.color+'"><bdi>'+d.name+'</bdi> <bdi>'+v+'</bdi></span>';}).join("");
+    else{v=lastVals[k]==null?L("شموع غير كافية","not enough bars"):fmt(lastVals[k]);}
+    return'<span style="color:'+d.color+'"><bdi>'+d.name+'</bdi> <bdi class="nxi-v">'+v+'</bdi></span>';}).join("");
   if(lg.innerHTML!==html)lg.innerHTML=html;
 }
 btn.addEventListener("click",()=>{
@@ -10147,6 +10156,41 @@ setInterval(()=>{
   if(root.hidden){menu.hidden=true;return;}
   try{sync(false);}catch(err){console.warn("NEXFX indicators:",err);}
 },300);
+// The chart library blocks up/down dragging while the price scale is on auto. Release it for the
+// duration of a finger/mouse drag; a sideways drag goes back to auto-fit, an up/down drag stays free ("A" restores).
+let g=null;
+const auto=(c,v)=>{try{c.priceScale("right").applyOptions({autoScale:v});}catch(_){}};
+function begin(x,y){
+  const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null;if(!c)return;
+  try{
+    const r=host.getBoundingClientRect(),ps=c.priceScale("right");
+    if(x-r.left>r.width-ps.width()||y-r.top>r.height-c.timeScale().height()||!ps.options().autoScale)return;
+    auto(c,false);g={c,x,y,dir:""};
+  }catch(_){}
+}
+function move(x,y){
+  if(!g||g.dir)return;const dx=Math.abs(x-g.x),dy=Math.abs(y-g.y);
+  if(Math.hypot(dx,dy)<6)return;
+  g.dir=dy>dx*1.2?"v":"h";if(g.dir==="h")auto(g.c,true);
+}
+function end(){
+  if(!g)return;const {c,dir}=g;g=null;
+  if(dir==="v")return;
+  // switch off first so the library can close its own drag state, then restore auto-fit
+  auto(c,false);setTimeout(()=>auto(c,true),0);
+}
+const cap={capture:true,passive:true};
+host.addEventListener("touchstart",e=>{
+  touching=true;
+  if(e.touches.length>1){if(g){auto(g.c,true);g=null;}return;}
+  if(!e.defaultPrevented)begin(e.touches[0].clientX,e.touches[0].clientY);
+},cap);
+host.addEventListener("touchmove",e=>{if(e.touches.length===1)move(e.touches[0].clientX,e.touches[0].clientY);},cap);
+const lift=e=>{if(!e.touches.length){touching=false;end();}};
+host.addEventListener("touchend",lift,cap);host.addEventListener("touchcancel",lift,cap);
+host.addEventListener("mousedown",e=>{if(e.button===0&&!e.defaultPrevented&&!touching)begin(e.clientX,e.clientY);},cap);
+window.addEventListener("mousemove",e=>{if(!touching)move(e.clientX,e.clientY);},cap);
+window.addEventListener("mouseup",()=>{if(!touching)end();},cap);
 window.nexfxIndicators={sma,ema,boll,get on(){return on;}};
 }catch(err){console.warn("NEXFX indicators failed to start:",err);}
 })();
