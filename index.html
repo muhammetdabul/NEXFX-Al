@@ -3423,7 +3423,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.8 · 2026-12-12</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.8.1 · 2026-12-12</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9388,6 +9388,8 @@ body #marketDashboardPanel .layout>.chart-column .tradingview-box .tradingview-w
 }
 .tradingview-box.nx-fs{position:fixed!important;inset:0!important;width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;min-height:0!important;margin:0!important;border-radius:0!important;z-index:2147483000!important;background:#041020!important}
 html.nx-fs-lock,html.nx-fs-lock body{overflow:hidden!important}
+#nxDraw .nxd-hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:11;white-space:nowrap;padding:9px 14px;border-radius:9px;background:#0b1830;border:1px solid #e8b94a;color:#e8d9a8;font-size:14px;pointer-events:none}
+#nxDraw .nxd-hint[hidden]{display:none}
 </style>
 
 <script id="nexfx-chart-pro-js">
@@ -9723,8 +9725,21 @@ function placeCtx(){
   ctxBar.style.top=(pane.y+8)+"px";
 }
 function togglePanel(force){open=force===undefined?!open:force;setMode("pan");applyLayout();tools.scrollTop=0;}
+const phoneFs=()=>fs&&window.matchMedia("(pointer:coarse)").matches&&Math.min(window.innerWidth,window.innerHeight)<=600;
+const isNarrow=w=>w<560||phoneFs();
+// turn the phone to landscape while fullscreen; if the browser refuses, ask the user to rotate
+function rotateHint(){
+  if(!fs||window.innerHeight<=window.innerWidth||!window.matchMedia("(pointer:coarse)").matches)return;
+  let h=q$(".nxd-hint");if(!h){h=document.createElement("div");h.className="nxd-hint";root.appendChild(h);}
+  h.textContent=L("اقلب التليفون بالعرض","Rotate your phone to landscape");h.hidden=false;
+  clearTimeout(h._t);h._t=setTimeout(()=>{h.hidden=true;},4000);
+}
+function lockLandscape(){
+  const fail=()=>setTimeout(rotateHint,300);
+  try{const o=window.screen&&screen.orientation;if(o&&o.lock)o.lock("landscape").catch(fail);else fail();}catch(_){fail();}
+}
 function applyLayout(){
-  const rw=box.getBoundingClientRect().width;narrow=rw<560;
+  const rw=box.getBoundingClientRect().width;narrow=isNarrow(rw);
   root.classList.toggle("nxd-narrow",narrow);root.classList.toggle("nxd-fs",fs);
   if(!root.hidden)box.classList.add("nxd-on");
   box.style.setProperty("--nxd-hd",fs?"44px":"0px");
@@ -9736,12 +9751,18 @@ function applyLayout(){
 function enterFs(){
   if(fs)return;fs=true;box.classList.add("nx-fs");document.documentElement.classList.add("nx-fs-lock");
   buildChips();open=true;setMode("pan");applyLayout();
-  try{if(box.requestFullscreen)box.requestFullscreen().catch(()=>{});}catch(_){}
+  try{
+    const req=box.requestFullscreen||box.webkitRequestFullscreen;
+    const r=req&&req.call(box);
+    if(r&&r.then)r.then(lockLandscape,()=>setTimeout(rotateHint,300));else setTimeout(lockLandscape,300);
+  }catch(_){setTimeout(rotateHint,300);}
   setTimeout(()=>window.dispatchEvent(new Event("resize")),80);dirty=true;
 }
 function exitFs(){
   if(!fs)return;fs=false;box.classList.remove("nx-fs");document.documentElement.classList.remove("nx-fs-lock");
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(_){}
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(_){}
+  const h=q$(".nxd-hint");if(h)h.hidden=true;
   applyLayout();updateUI();dirty=true;setTimeout(()=>window.dispatchEvent(new Event("resize")),80);
 }
 function buildChips(){
@@ -9965,7 +9986,7 @@ function tick(){
     updateUI();dirty=true;lastSig="";
   }
   if(frame%30===0){mirrorHead();}
-  if(frame%15===0){const w=box.getBoundingClientRect().width;if((w<560)!==narrow){applyLayout();dirty=true;}}
+  if(frame%15===0){const w=box.getBoundingClientRect().width;if(isNarrow(w)!==narrow){applyLayout();dirty=true;}}
   if(frame%20===0||dirty)measurePane();
   let sig="";
   try{
