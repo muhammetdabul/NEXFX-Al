@@ -2950,6 +2950,7 @@ html.nx-skip #nx-cover{display:none!important}
     <a class="nx-soon" href="#recommendations" data-t="recommendationsNav">التوصيات</a>
     <a href="#smartTradeExecution" data-t="smartExecutionNav">التنفيذ الذكي</a>
     <a class="nx-soon" href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
+    <a class="nx-more-link" href="#about">المزيد</a>
   </nav>
   <div class="header-actions">
     <div class="language-wrap">
@@ -3423,7 +3424,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.2 · 2026-12-13</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.3 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9182,6 +9183,9 @@ body.nxapp main#home>section{animation:nxIn .35s ease both}
   window.addEventListener('hashchange',fromHash);
   fromHash();
   window.addEventListener('load',fromHash);
+  var more=document.querySelector('.nx-more-link');
+  function moreText(){if(more){var t=(document.documentElement.lang||'ar').indexOf('ar')===0?'المزيد':'More';if(more.textContent!==t)more.textContent=t;}}
+  new MutationObserver(moreText).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});moreText();
 })();
 </script>
 <style id="nexfx-premium-layer">
@@ -9297,6 +9301,15 @@ body.nxapp{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important
   body.nxapp{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
   #nxTabs .nx-tab{min-height:64px;font-size:13px}
   #nxTabs .nx-tab svg{width:26px;height:26px}
+}
+
+/* real computers (mouse, wide screen): the top menu is enough, so the bottom bar is not shown.
+   Phones, including "desktop site" mode on a phone, keep it. */
+.navlinks-top a.nx-more-link{display:none}
+@media(min-width:900px) and (hover:hover) and (pointer:fine){
+  #nxTabs{display:none!important}
+  body.nxapp{padding-bottom:0!important}
+  .navlinks-top a.nx-more-link{display:inline-block}
 }
 
 /* coin symbol: one gold round badge, no repeated name; hide the gold scrollbar thumb */
