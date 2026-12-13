@@ -1927,9 +1927,7 @@ button:hover,.top-btn:hover,.small-btn:hover,.secondary:hover{
 .nexfx-trade-tile.tone-neutral b{color:#dce5ef!important}
 
 /* Remove animated neon / pulsing effects that can be uncomfortable at night. */
-#nx .btn{animation:none!important;box-shadow:none!important;background:#174052!important;color:#e0f1f2!important}
 #nx .lg{text-shadow:none!important}
-#nx .pl,.rg .fg{filter:none!important}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
@@ -2167,8 +2165,6 @@ button:hover,.top-btn:hover,.small-btn:hover,.secondary:hover,.navlinks a:hover{
 .nexfx-trade-row{border-color:rgba(160,180,205,.17)!important;background:linear-gradient(110deg,#0a192c,#10233a)!important}
 .nexfx-trade-stats>div,.nexfx-points-stats>div{border-color:rgba(189,163,109,.17)!important;background:#0c1d31!important}
 .nexfx-trade-stats b{color:#d5c39a!important}
-#nx{--a:#bda36d!important;--b:#54b994!important}
-#nx i{color:#d5c39a!important}
 /* Consistent spacing and prevent children from forcing horizontal overflow. */
 .container{width:min(1480px,calc(100% - 32px))!important;margin:12px auto 28px!important}
 .panel,.inner,.layout>*,.chart-column,.assets-column,.nexfx-trade-group,.nexfx-trade-row{min-width:0}
@@ -3424,7 +3420,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.3 · 2026-12-13</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.4 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7875,10 +7871,11 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 <!-- Intro overlay continues inside the document body. -->
 <style>
 :root{--a:#D4AF37;--b:#F3D98B}
-#nx{font-family:"Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif;color:#eaf4ff}
+#nx{--a:#D4AF37;--b:#F3D98B}
+#nx{font-family:"Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif;color:#eef2fb}
 #nx *{box-sizing:border-box}
 /* ===== NEXFX CINEMATIC INTRO (انسخ من هنا) ===== */
-#nx{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 0,#0a2540 0,#020817 65%);overflow:hidden;transition:opacity .9s,transform .9s;will-change:opacity,transform}
+#nx{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 0,#0d1b3d 0,#050b1a 65%);overflow:hidden;transition:opacity .9s,transform .9s;will-change:opacity,transform}
 #nx.out{opacity:0;transform:scale(1.1);pointer-events:none}
 #nx canvas{position:absolute;inset:0;width:100%;height:100%}
 .fl{position:absolute;left:-50%;right:-50%;bottom:-5%;height:55%;transform:perspective(420px) rotateX(62deg);opacity:.16;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}
@@ -7892,12 +7889,12 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 @keyframes up{from{opacity:0;transform:translateY(28px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 .k{color:var(--a);letter-spacing:var(--ls,3px);font-size:13px;font-weight:700;border:1px solid color-mix(in srgb,var(--a) 40%,transparent);padding:6px 16px;border-radius:30px;background:color-mix(in srgb,var(--a) 10%,transparent)}
 #nx h2{margin:18px 0 10px;font-size:clamp(28px,8vw,56px);line-height:1.25;font-weight:800;background:linear-gradient(100deg,#fff 30%,var(--a) 65%,var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-.s{max-width:520px;color:#9db4cc;font-size:clamp(14px,3.6vw,18px);line-height:1.8;margin:0 0 22px}
+.s{max-width:520px;color:#aab6d0;font-size:clamp(14px,3.6vw,18px);line-height:1.8;margin:0 0 22px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(92vw,480px)}
 .c{background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid #ffffff1f;border-radius:18px;padding:14px;backdrop-filter:blur(10px);text-align:start;box-shadow:0 10px 40px #0006}
-.c small{color:#8aa2bb;font-size:12px}.c b{display:block;font:700 19px ui-monospace,Menlo,monospace;margin-top:4px}
-.up{color:var(--b)}.dn{color:#ef4444}
-.ch{width:min(92vw,460px);background:#04122388;border:1px solid #ffffff1f;border-radius:20px;padding:12px;backdrop-filter:blur(10px)}
+.c small{color:#8b98b8;font-size:12px}.c b{display:block;font:700 19px ui-monospace,Menlo,monospace;margin-top:4px}
+.up{color:var(--b)}.dn{color:#eef2fb}
+.ch{width:min(92vw,460px);background:#0a163299;border:1px solid #ffffff1f;border-radius:20px;padding:12px;backdrop-filter:blur(10px)}
 .ch svg{width:100%;display:block;overflow:visible}
 .ln{opacity:0;animation:none}
 .sc.on .ln{animation:fi .6s var(--d) forwards}
@@ -7912,7 +7909,9 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 .sc.on .rg .fg{animation:rg 2s .4s ease forwards}
 @keyframes rg{to{stroke-dashoffset:235}}
 .rg div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 28px inherit;font-family:inherit}
-.rg small{font-size:11px;color:#8aa2bb;font-weight:400}
+.rg .sh{transform:none;fill:none;stroke:var(--b);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+.rg .sh path{fill:none}
+.rg small{font-size:11px;color:#8b98b8;font-weight:400}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr;margin-bottom:16px}
 .chips span{border:1px solid #ffffff2a;padding:6px 14px;border-radius:20px;font-size:13px;background:#ffffff0d}
 .lg{font-size:clamp(46px,14vw,92px);font-weight:900;letter-spacing:5px;direction:ltr;color:#fff;text-shadow:0 0 30px var(--a),0 0 80px color-mix(in srgb,var(--a) 50%,transparent)}
@@ -7920,14 +7919,31 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 .bt{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:8px}
 .btn{border:0;cursor:pointer;font:800 19px inherit;font-family:inherit;color:#03111c;background:linear-gradient(100deg,var(--a),var(--b));padding:16px 46px;border-radius:60px;box-shadow:0 0 40px color-mix(in srgb,var(--a) 60%,transparent);animation:pl2 2.2s infinite}
 @keyframes pl2{50%{transform:scale(1.05);box-shadow:0 0 70px color-mix(in srgb,var(--b) 70%,transparent)}}
-.btn.o{background:none;color:#fff;border:1px solid #ffffff44;box-shadow:none;animation:none;font-size:15px;padding:11px 30px}
+.btn.o{background:none;color:#F3D98B;border:1px solid #d4af3766;box-shadow:none;animation:none;font-size:15px;padding:11px 30px}
 .dots{position:absolute;z-index:5;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:center;gap:8px}
 .dots i{width:26px;height:4px;border-radius:4px;background:#ffffff26;overflow:hidden;cursor:pointer}
 .dots i::after{content:"";display:block;height:100%;width:0;background:var(--a)}
 .dots i.d::after{width:100%}.dots i.on::after{animation:pg 4.6s linear forwards}
 @keyframes pg{to{width:100%}}
-.sk{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));left:14px;background:#0004;border:1px solid #fff3;color:#fffa;border-radius:20px;padding:6px 14px;font:12px inherit;font-family:inherit;cursor:pointer}
+.sk{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));left:14px;background:#0004;border:1px solid #d4af3755;color:#F3D98B;border-radius:20px;padding:6px 14px;font:12px inherit;font-family:inherit;cursor:pointer}
 .ds{position:absolute;z-index:6;bottom:6px;right:0;left:0;text-align:center;font-size:10px;color:#fff5}
+#nx h2{font-size:clamp(26px,7vw,52px)!important;color:transparent!important}
+#nx .btn{background:linear-gradient(100deg,#d4af37,#f3d98b)!important;color:#07122d!important;border:0!important;font-size:18px!important}
+#nx .btn.o{background:transparent!important;color:#f3d98b!important;border:1px solid #d4af3788!important;font-size:15px!important}
+#nx .sk{background:#0a1632cc!important;color:#f3d98b!important;border:1px solid #d4af3755!important;font-size:12px!important}
+@media (max-height:520px){
+  .sc{padding:8px 24px 26px}
+  #nx h2{margin:6px 0 4px;font-size:24px!important}
+  .k{padding:3px 12px;font-size:11px}
+  .s{margin:0 0 8px;font-size:13px;line-height:1.5}
+  .g{gap:6px}.c{padding:6px 12px;border-radius:12px}.c b{font-size:15px;margin-top:0}
+  .ch{width:min(60vw,340px);padding:6px}
+  .rg{width:90px;height:90px;margin-bottom:4px}.rg>svg{width:90px;height:90px}.rg .sh{width:24px;height:24px}
+  .chips{margin-bottom:6px}.chips span{padding:3px 10px;font-size:11px}
+  .lg{font-size:52px}
+  .bt{flex-direction:row;margin-top:4px}
+  #nx .btn{padding:11px 30px}#nx .btn.o{padding:10px 22px}
+}
 </style>
 
 <div id="nx">
@@ -7939,10 +7955,10 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     <h2 class="rv" style="--d:.15s" data-i="2">كل أسواق العالم.. بشاشة وحدة</h2>
     <p class="s rv" style="--d:.3s" data-i="3">كريبتو، فوركس، ذهب ومعادن، وأسهم عالمية، مع شموع يابانية ومؤشرات فنية.</p>
     <div class="g">
-      <div class="c rv" style="--d:.5s"><small data-i="4" data-p="₿ ">₿ العملات الرقمية</small><b data-p="67420" data-d="0" data-u="$">0</b></div>
-      <div class="c rv" style="--d:.65s"><small>💱 EUR/USD</small><b data-p="1.0842" data-d="4">0</b></div>
-      <div class="c rv" style="--d:.8s"><small data-i="5" data-p="🪙 ">🪙 الذهب XAU</small><b data-p="2386.5" data-d="2" data-u="$">0</b></div>
-      <div class="c rv" style="--d:.95s"><small data-i="6" data-p="📈 ">📈 الأسهم NASDAQ</small><b data-p="17850" data-d="0">0</b></div>
+      <div class="c rv" style="--d:.5s"><small data-i="4" >العملات الرقمية</small><b data-p="67420" data-d="0" data-u="$">0</b></div>
+      <div class="c rv" style="--d:.65s"><small>EUR/USD</small><b data-p="1.0842" data-d="4">0</b></div>
+      <div class="c rv" style="--d:.8s"><small data-i="5" >الذهب XAU</small><b data-p="2386.5" data-d="2" data-u="$">0</b></div>
+      <div class="c rv" style="--d:.95s"><small data-i="6" >الأسهم NASDAQ</small><b data-p="17850" data-d="0">0</b></div>
     </div>
   </section>
 
@@ -7956,7 +7972,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
           <line class="ln" style="--d:2.6s" x1="0" x2="300" y1="48" y2="48" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.6s" x="305" y="51" fill="#F3D98B">TP2</text>
           <line class="ln" style="--d:2.4s" x1="0" x2="300" y1="78" y2="78" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.4s" x="305" y="81" fill="#F3D98B">TP1</text>
           <line class="ln" style="--d:2.2s" x1="0" x2="300" y1="125" y2="125" stroke="var(--a)" stroke-dasharray="4 4"/><text class="ln" style="--d:2.2s" x="305" y="128" fill="var(--a)">ENTRY</text>
-          <line class="ln" style="--d:2.8s" x1="0" x2="300" y1="165" y2="165" stroke="#ef4444" stroke-dasharray="4 4"/><text class="ln" style="--d:2.8s" x="305" y="168" fill="#ef4444">SL</text>
+          <line class="ln" style="--d:2.8s" x1="0" x2="300" y1="165" y2="165" stroke="#8b98b8" stroke-dasharray="4 4"/><text class="ln" style="--d:2.8s" x="305" y="168" fill="#aab6d0">SL</text>
         </g>
         <polyline class="pl" pathLength="1" points="5,150 35,138 60,146 90,122 115,130 145,108 170,118 200,92 225,100 255,66 280,72 300,44"/>
         <circle class="ln" style="--d:2.6s" cx="300" cy="44" r="5" fill="var(--b)"/>
@@ -7969,7 +7985,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     <h2 class="rv" style="--d:.15s" data-i="11">قرارك أولاً.. وحمايتك دائماً</h2>
     <div class="rg rv" style="--d:.3s">
       <svg viewBox="0 0 120 120" width="150" height="150"><defs><linearGradient id="gr"><stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs><circle class="bgc" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50"/></svg>
-      <div>🛡️<small data-i="12">حد المخاطرة</small></div>
+      <div><svg class="sh" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.3-4.4"/></svg><small data-i="12">حد المخاطرة</small></div>
     </div>
     <div class="chips rv" style="--d:.5s"><span>MT4</span><span>MT5</span><span>cTrader</span><span>Binance</span></div>
     <p class="s rv" style="--d:.65s" data-i="13">حدود خسارة يومية وإدارة مخاطرة لكل صفقة، وما في أمر بينفذ بدون موافقتك.</p>
@@ -8030,7 +8046,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   function rs(){var r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);build()}
   rs();addEventListener('resize',rs);
   function col(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
-  var A0=col('--a')||'#D4AF37',B0=col('--b')||'#F3D98B';
+  var A0='#D4AF37',B0='#F3D98B',DN='#3d5a94';
   function glow(c){var s=document.createElement('canvas');s.width=s.height=64;var g=s.getContext('2d');g.fillStyle=c;g.fillRect(0,0,64,64);g.globalCompositeOperation='destination-in';var r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.3,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return s}
   var GA=glow(A0),GB=glow(B0);
   var raf;(function lp(){
@@ -8043,14 +8059,14 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     var top=H*.28,bot=H*.9,sc=(bot-top)/(mxv-mn||1);
     function Y(v){return bot-(v-mn)*sc}
     arr.forEach(function(k,i){
-      var px=W-(arr.length-1-i)*CW-co-CW/2,up=k.c>=k.o,c=up?B:'#ef4444';
-      x.globalAlpha=.42;x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2;
+      var px=W-(arr.length-1-i)*CW-co-CW/2,up=k.c>=k.o,c=up?A:DN;
+      x.globalAlpha=up?.5:.8;x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2;
       x.beginPath();x.moveTo(px,Y(k.h));x.lineTo(px,Y(k.l));x.stroke();
       var a=Y(k.o),b=Y(k.c);x.fillRect(px-6,Math.min(a,b),12,Math.max(2,Math.abs(a-b)));
     });
-    x.strokeStyle=A;x.beginPath();
+    x.strokeStyle=B;x.beginPath();
     arr.forEach(function(k,i){var px=W-(arr.length-1-i)*CW-co-CW/2;i?x.lineTo(px,Y(k.c)):x.moveTo(px,Y(k.c))});
-    x.globalAlpha=.2;x.lineWidth=9;x.stroke();x.globalAlpha=.75;x.lineWidth=2.5;x.stroke();
+    x.globalAlpha=.14;x.lineWidth=8;x.stroke();x.globalAlpha=.6;x.lineWidth=2;x.stroke();
     /* شبكة الذكاء الاصطناعي */
     x.globalAlpha=.09;x.strokeStyle=A;x.lineWidth=1;
     x.beginPath();nodes.forEach(function(a){nodes.forEach(function(b){if(b.l===a.l+1){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)}})});x.stroke();
@@ -8063,16 +8079,16 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     nodes.forEach(function(q){q.f*=.93;var al=.5+q.f*.5,rr=3.5+q.f*4,gs=rr+6+q.f*18;x.globalAlpha=al*.55;x.drawImage(GA,q.x-gs,q.y-gs,gs*2,gs*2);x.globalAlpha=al;x.fillStyle=A;x.beginPath();x.arc(q.x,q.y,rr,0,7);x.fill()});
     x.shadowBlur=0;
     /* شعاع المسح */
-    var sx=(now/9)%(W+240)-120,g=x.createLinearGradient(sx-120,0,sx+4,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,A);
-    x.globalAlpha=.16;x.fillStyle=g;x.fillRect(sx-120,0,124,H);x.globalAlpha=.5;x.fillStyle=A;x.fillRect(sx+2,0,2,H);
+    var sx=(now/9)%(W+240)-120,g=x.createLinearGradient(sx-120,0,sx+4,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.6,A);g.addColorStop(1,'rgba(0,0,0,0)');
+    x.globalAlpha=.09;x.fillStyle=g;x.fillRect(sx-120,0,124,H);
     /* عبارات التحليل */
     if(now-lastTag>900){lastTag=now;tags.push({s:TX[Math.floor(Math.random()*TX.length)],x:W*.12+Math.random()*W*.76,y:H*.14+Math.random()*H*.72,t:0})}
     x.font='600 13px "Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif';x.textAlign='center';
     tags=tags.filter(function(g2){
       g2.t+=.012;var al=Math.sin(Math.min(1,g2.t)*Math.PI),w=x.measureText(g2.s).width+24;
-      x.globalAlpha=al*.9;x.fillStyle='#04122ccc';x.strokeStyle=A;x.lineWidth=1;
+      x.globalAlpha=al*.9;x.fillStyle='#0a1632dd';x.strokeStyle=A;x.lineWidth=1;
       x.fillRect(g2.x-w/2,g2.y-14,w,28);x.strokeRect(g2.x-w/2,g2.y-14,w,28);
-      x.fillStyle='#e6f6ff';x.fillText(g2.s,g2.x,g2.y+5);
+      x.fillStyle='#eef2fb';x.fillText(g2.s,g2.x,g2.y+5);
       return g2.t<1});
     /* HUD */
     x.globalAlpha=.55+.45*Math.sin(now/300);x.fillStyle=B;x.textAlign='center';x.font='700 12px "Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif';
@@ -9205,9 +9221,9 @@ body.nxapp .language-trigger svg,body.nxapp .account-avatar svg{width:15px;heigh
 body.nxapp .navlinks-top a{color:var(--nx-mute)!important;font-weight:700;font-size:13px!important;padding:6px 10px;transition:.2s}
 body.nxapp .navlinks-top a:hover,body.nxapp .navlinks-top a.nx-on{color:var(--nx-gold2)!important}
 /* hero banner */
-body.nxapp .site-banner{position:relative;max-height:150px;overflow:hidden;border-bottom:1px solid var(--nx-line)}
-body.nxapp .site-banner img{width:100%;height:150px;object-fit:cover;opacity:.85}
-body.nxapp .site-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,11,26,.15),var(--nx-bg))}
+body.nxapp .site-banner{position:relative;width:min(1280px,calc(100% - 24px))!important;height:auto!important;min-height:0!important;max-height:none!important;margin:12px auto 0!important;padding:0!important;overflow:hidden;border:1px solid var(--nx-line2)!important;border-radius:16px!important}
+body.nxapp .site-banner img{display:block;width:100%!important;height:auto!important;aspect-ratio:3/1;max-height:56vh!important;object-fit:cover!important;object-position:50% 30%!important;opacity:1!important;filter:none!important}
+body.nxapp .site-banner::after{display:none!important}
 /* panels */
 body.nxapp .panel,body.nxapp #markets{background:linear-gradient(180deg,var(--nx-card),var(--nx-bg2))!important;border:1px solid var(--nx-line)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.35)!important;padding:18px!important}
 body.nxapp #markets{background:none!important;border:0!important;box-shadow:none!important;padding:6px 2px!important}
@@ -9220,6 +9236,7 @@ body.nxapp .muted,body.nxapp .disclaimer,body.nxapp .execution-note{color:var(--
 body.nxapp .categories{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
 body.nxapp .category{display:flex!important;align-items:center;justify-content:center;min-height:46px;padding:10px 6px!important;background:var(--nx-card)!important;border:1px solid var(--nx-line)!important;border-radius:12px!important;color:var(--nx-mute)!important;box-shadow:none!important;transition:.25s}
 body.nxapp .category .category-icon{display:none!important}
+body.nxapp .categories .category{height:42px!important;min-height:42px!important;padding:4px 8px!important;margin:0!important;line-height:1.25!important}
 body.nxapp .category b{font-size:13px!important;font-weight:800!important;color:inherit!important;text-align:center}
 body.nxapp .category.active{background:linear-gradient(135deg,#d4af37,#f3d98b)!important;color:#07122d!important;border-color:transparent!important;box-shadow:0 8px 24px rgba(212,175,55,.28)!important}
 /* buttons */
