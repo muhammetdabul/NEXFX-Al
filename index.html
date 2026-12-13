@@ -3420,7 +3420,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.5 · 2026-12-13</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.6 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9020,6 +9020,13 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
   const tf=read('outResultTimeframe')||a?.timeframe||'';
   const lines=['Pair: '+v.pair,'Direction: '+direction.toUpperCase(),'Entry: '+v.entry,'Stop Loss (SL): '+v.stop,'TP1: '+v.tp1,'TP2: '+v.tp2];
   if(usable(tf))lines.push('Timeframe (TF): '+tf);
+  /* when the recommendation was issued: manual = the typed time, otherwise when it was produced */
+  const when=a?.mode==='manual'?a?.issuedAt:(a?.generatedAt||a?.issuedAt||a?.asOf);
+  const at=typeof when==='string'?Date.parse(when):Number(when);
+  if(Number.isFinite(at)&&at>0){
+   const z=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:NEXFX_MARKET_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(at)).map(p=>[p.type,p.value]));
+   lines.push('Date: '+z.year+'-'+z.month+'-'+z.day+' '+z.hour+':'+z.minute+' UTC+3');
+  }
   return lines.join('\n');
  };
  const setStatus=(message)=>{note.textContent=message;};
@@ -10599,6 +10606,52 @@ window.addEventListener("blur",stop);
 })();
 </script>
 
+<style id="nexfx-wide">
+/* wide screens: computers and tablets held sideways */
+@media (min-width:1000px) and (min-height:600px){
+  body.nxapp main.container,body.nxapp #nexfxAdminStats{width:min(1880px,calc(100% - 32px))!important;max-width:none!important}
+  body.nxapp .site-banner{width:min(1536px,calc(100% - 32px))!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:6px 14px;padding:8px 10px!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar>*{margin:0!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar .chart-timeframe-heading{display:flex;gap:10px;align-items:center;width:auto!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar #chartTimeframeButtons{width:auto!important;flex:0 1 auto}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar .chart-market-meta{width:auto!important;margin-inline-start:auto!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column #chartTimeframeToolbar #chartTimeframeStatus{flex-basis:100%;text-align:start!important}
+  body.nxapp #marketDashboardPanel .layout>.chart-column .tradingview-box:not(.nx-fs){height:clamp(480px,calc(100vh - 170px),900px)!important;min-height:480px!important}
+  body.nxapp #trades #tradeMonitorRows.nexfx-trade-cards{grid-template-columns:repeat(auto-fill,minmax(460px,1fr))!important}
+  body.nxapp #smartTradeExecution .execution-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.nxapp #botTestCard .autopilot-platform-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+}
+@media (min-width:1280px){
+  body.nxapp[data-nx-screen="analysis"] #analysis{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 16px;align-items:start}
+  body.nxapp[data-nx-screen="analysis"] #analysis>*{grid-column:1/-1}
+  body.nxapp[data-nx-screen="analysis"] #analysis>#externalSignalReader{grid-column:1;margin-top:0!important}
+  body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area{grid-column:2;margin-top:0!important}
+}
+.nx-res-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px}
+.nx-res-head[hidden]{display:none}
+.nx-res-head b{font-size:22px;color:#f3d98b;letter-spacing:.3px}
+.nx-res-head span{font-size:13px;color:#eef2fb;border:1px solid #d4af3766;border-radius:20px;padding:3px 12px}
+</style>
+<script id="nexfx-result-head">
+/* shows the coin and timeframe on top of a finished analysis */
+(function(){
+  const title=document.getElementById('resultTitle'),pair=document.getElementById('outPair'),tf=document.getElementById('outResultTimeframe'),entry=document.getElementById('outEntry');
+  if(!title||!pair||!tf||!entry)return;
+  const head=document.createElement('div');head.className='nx-res-head';head.id='nxResultHead';head.hidden=true;
+  const b=document.createElement('b');b.dir='ltr';const t=document.createElement('span');head.append(b,t);
+  title.insertAdjacentElement('afterend',head);
+  const ok=v=>v&&v!=='—';
+  const paint=()=>{
+    const p=pair.textContent.trim(),f=tf.textContent.trim();
+    head.hidden=!(ok(p)&&ok(entry.textContent.trim()));
+    b.textContent=p;t.textContent=f;t.hidden=!ok(f);
+  };
+  const mo=new MutationObserver(paint);
+  [pair,tf,entry].forEach(e=>mo.observe(e,{childList:true,characterData:true,subtree:true}));
+  paint();
+})();
+</script>
 </body>
 </html>
 
