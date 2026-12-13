@@ -3423,7 +3423,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.9.9 · 2026-12-13</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.1 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9588,7 +9588,7 @@ function tag(txt,x,y,bg,fg,align){
   ctx.fillStyle=bg;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(lx,ly,w,h,4);else ctx.rect(lx,ly,w,h);ctx.fill();
   ctx.fillStyle=fg;ctx.textBaseline="middle";ctx.textAlign="left";ctx.fillText(txt,lx+5,ly+h/2+.5);
 }
-function handle(x,y,c){ctx.fillStyle="#041020";ctx.strokeStyle=c;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke();}
+function handle(x,y,c){ctx.save();ctx.setLineDash([]);ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.restore();ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,7.5,0,7);ctx.stroke();}
 const DASH=[[],[8,6],[2,4]];
 function drawOne(d,isSel,preview){
   const P=px(d);if(!P)return;
@@ -9660,7 +9660,8 @@ function drawCross(m){
   ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pane.w,y);ctx.moveTo(x,0);ctx.lineTo(x,pane.h);ctx.stroke();ctx.setLineDash([]);
   ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.stroke();
   let aw=58;try{aw=chart.priceScale("right").width()||58;}catch(_){}
-  axisTag("nxd-axp",fmtP(m.p),pane.x+pane.w,pane.y+Math.max(0,Math.min(pane.h-18,y-9)),aw);
+  const rv=window.nexfxRsiAt?window.nexfxRsiAt(y):null;
+  axisTag("nxd-axp",rv!=null?rv.toFixed(1):fmtP(m.p),pane.x+pane.w,pane.y+Math.max(0,Math.min(pane.h-18,y-9)),aw);
   axisTag("nxd-axt",fmtT(m.t),pane.x+Math.max(0,Math.min(pane.w-84,x-42)),pane.y+pane.h+3,84);
 }
 // appears in the middle of the chart, and comes back there if it ends up off screen
@@ -10059,6 +10060,7 @@ function tick(){
 }
 updateUI();
 requestAnimationFrame(tick);
+window.nexfxCrossTime=()=>mode==="cross"&&mt?mt.t:null;
 window.nexfxChartPro={get drawings(){return drawings;},get flags(){return flags;},get mode(){return mode;},setMode,redraw:()=>{dirty=true;}};
 }catch(err){console.warn("NEXFX chart tools failed to start:",err);}
 })();
@@ -10067,6 +10069,10 @@ window.nexfxChartPro={get drawings(){return drawings;},get flags(){return flags;
 <style id="nexfx-indicators">
 #nxDraw .nxd-ind-menu{width:max-content;max-height:calc(100% - 100px);direction:rtl}
 #nxDraw .nxd-ind-menu i.nxi-dot{width:10px;height:10px;border-radius:50%;flex:none}
+#nxDraw .nxi-rsi{position:absolute;z-index:1;pointer-events:none;box-sizing:border-box;border-top:1px solid #33507a;direction:ltr}
+#nxDraw .nxi-rsi div{position:absolute;right:0;top:0;bottom:0;background:#041020;overflow:hidden}
+#nxDraw .nxi-rsi b{position:absolute;left:8px;font:400 11px/14px Arial;color:#9fb0c8}
+#nxDraw .nxi-rsi[hidden]{display:none}
 #nxDraw .nxi-legend{position:absolute;z-index:5;display:flex;flex-wrap:wrap;gap:2px 8px;pointer-events:none;font-size:11px;line-height:15px;text-shadow:0 0 3px #041020,0 0 3px #041020}
 #nxDraw .nxi-legend span{white-space:nowrap}
 #nxDraw.nxd-narrow .nxi-legend{font-size:10px;line-height:13px;gap:0 6px}
@@ -10092,6 +10098,7 @@ const DEFS={
  ema21:{kind:"ema",n:21,color:"#a78bfa",name:"EMA 21"},
  ema50:{kind:"ema",n:50,color:"#f472b6",name:"EMA 50"},
  bb:{kind:"bb",n:20,k:2,color:"#94a3b8",name:"Bollinger 20,2"},
+ rsi:{kind:"rsi",n:14,color:"#e8b94a",name:"RSI 14"},
  vol:{kind:"vol",color:"#64748b",name:"Volume"}
 };
 const STORE="nexfx.ind.v1";
@@ -10103,6 +10110,10 @@ const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(Object.keys(on).fi
 function sma(c,n){const o=[];let s=0;for(let i=0;i<c.length;i++){s+=c[i].close;if(i>=n)s-=c[i-n].close;if(i>=n-1)o.push({time:c[i].time,value:s/n});}return o;}
 function ema(c,n){const o=[];if(c.length<n)return o;const k=2/(n+1);let v=0;for(let i=0;i<n;i++)v+=c[i].close;v/=n;o.push({time:c[n-1].time,value:v});for(let i=n;i<c.length;i++){v=c[i].close*k+v*(1-k);o.push({time:c[i].time,value:v});}return o;}
 function boll(c,n,m){const mid=[],up=[],lo=[];for(let i=n-1;i<c.length;i++){let s=0;for(let j=i-n+1;j<=i;j++)s+=c[j].close;const a=s/n;let d=0;for(let j=i-n+1;j<=i;j++)d+=(c[j].close-a)*(c[j].close-a);const sd=Math.sqrt(d/n),t=c[i].time;mid.push({time:t,value:a});up.push({time:t,value:a+m*sd});lo.push({time:t,value:a-m*sd});}return[mid,up,lo];}
+
+function rsi(c,n){const o=[];let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i].close-c[i-1].close,u=d>0?d:0,w=d<0?-d:0;
+  if(i<=n){g+=u/n;l+=w/n;}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;}
+  if(i>=n)o.push({time:c[i].time,value:l===0?(g===0?50:100):100-100/(1+g/l)});}return o;}
 
 // ---------- volume: remember what the page already fetched (same requests, same results) ----------
 const vols=new Map();let volKey="";
@@ -10137,8 +10148,11 @@ function create(k){
   const d=DEFS[k];
   if(d.kind==="vol"){
     const s=chart.addHistogramSeries({priceScaleId:"nxvol",priceFormat:{type:"volume"},priceLineVisible:false,lastValueVisible:false});
-    chart.priceScale("nxvol").applyOptions({scaleMargins:{top:0.82,bottom:0}});
-    chart.priceScale("right").applyOptions({scaleMargins:{top:0.12,bottom:0.22}});
+    return[s];
+  }
+  if(d.kind==="rsi"){
+    const s=line(d.color,{lineWidth:1,priceScaleId:"nxrsi",autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})});
+    [70,30].forEach(v=>s.createPriceLine({price:v,color:"#5c6f8f",lineWidth:1,lineStyle:2,axisLabelVisible:false}));
     return[s];
   }
   if(d.kind==="bb")return[line(d.color,{lineWidth:1,lineStyle:2}),line(d.color,{lineWidth:1}),line(d.color,{lineWidth:1})];
@@ -10146,23 +10160,48 @@ function create(k){
 }
 function destroy(k){
   (made[k]||[]).forEach(s=>{try{chart.removeSeries(s);}catch(_){}});delete made[k];
-  if(k==="vol"){try{chart.priceScale("right").applyOptions({scaleMargins:{top:0.2,bottom:0.1}});}catch(_){}}
 }
+// one place decides how the height is shared between price, volume and the RSI window
+let layoutKey="";
+function layout(){
+  const r=!!on.rsi,v=!!on.vol,key=r+"|"+v;if(key===layoutKey)return;
+  try{
+    chart.priceScale("right").applyOptions({scaleMargins:r?{top:0.08,bottom:v?0.36:0.28}:v?{top:0.1,bottom:0.22}:{top:0.1,bottom:0.06}});
+    if(made.vol)chart.priceScale("nxvol").applyOptions({scaleMargins:r?{top:0.62,bottom:0.26}:{top:0.82,bottom:0}});
+    if(made.rsi)chart.priceScale("nxrsi").applyOptions({scaleMargins:{top:0.76,bottom:0.03}});
+    if((!v||made.vol)&&(!r||made.rsi))layoutKey=key;
+  }catch(_){}
+}
+const RSI_TOP=0.73;
+const paneH=()=>host.getBoundingClientRect().height-chart.timeScale().height();
+function rsiPane(){
+  let box=root.querySelector(".nxi-rsi");
+  if(!box){box=document.createElement("div");box.className="nxi-rsi";box.innerHTML='<i></i><div><b>70</b><b>30</b></div>';root.appendChild(box);}
+  const show=!!(made.rsi&&chart&&candleSeries);box.hidden=!show;if(!show)return;
+  try{
+    const rb=root.getBoundingClientRect(),hb=host.getBoundingClientRect(),h=paneH(),w=chart.priceScale("right").width(),top=Math.round(h*RSI_TOP);
+    box.style.cssText="left:"+(hb.left-rb.left)+"px;top:"+(hb.top-rb.top+top)+"px;width:"+hb.width+"px;height:"+Math.round(h-top)+"px";
+    box.lastChild.style.width=(w-1)+"px";
+    [70,30].forEach((v,i)=>{const y=made.rsi[0].priceToCoordinate(v),b=box.lastChild.children[i];if(y!=null)b.style.top=(y-top-7)+"px";});
+  }catch(_){}
+}
+window.nexfxRsiAt=y=>{try{if(!made.rsi||y<paneH()*RSI_TOP)return null;const v=made.rsi[0].coordinateToPrice(y);return v==null?null:Math.max(0,Math.min(100,v));}catch(_){return null;}};
 function dataFor(k,c,vm){
   const d=DEFS[k];
   if(d.kind==="sma")return[sma(c,d.n)];
   if(d.kind==="ema")return[ema(c,d.n)];
+  if(d.kind==="rsi")return[rsi(c,d.n)];
   if(d.kind==="bb")return boll(c,d.n,d.k);
   return[c.map(x=>{const v=vm.get(x.time);return v==null?{time:x.time}:{time:x.time,value:v,color:x.close>=x.open?"rgba(22,163,106,.5)":"rgba(224,82,96,.5)"};})];
 }
 function sync(force){
   const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null,s=(typeof nexfxCryptoCandleSeries!=="undefined")?nexfxCryptoCandleSeries:null;
-  if(c!==chart||s!==candleSeries){chart=c;candleSeries=s;made={};sig="";shape="";}
+  if(c!==chart||s!==candleSeries){chart=c;candleSeries=s;made={};sig="";shape="";layoutKey="";}
   if(touching&&!force)return;
   if(!chart||!candleSeries||typeof candleSeries.data!=="function")return;
   Object.keys(made).forEach(k=>{if(!on[k]){destroy(k);sig="";}});
   const active=Object.keys(DEFS).filter(k=>on[k]);
-  if(!active.length){legend(active);return;}
+  if(!active.length){layout();rsiPane();legend(active);return;}
   const bars=candleSeries.data();if(!bars||!bars.length)return;
   const last=bars[bars.length-1],vm=on.vol?volumeMap():null;
   const next=[active.join(),bars.length,bars[0].time,last.time,last.close,vm?vm.get(last.time):"",vm?vm.size:""].join("|");
@@ -10175,7 +10214,7 @@ function sync(force){
       if(!tickOnly)made[k][i].setData(pts);else if(end)made[k][i].update(end);
     });});
   }
-  legend(active,bars,vm);
+  layout();rsiPane();legend(active,bars,vm);
 }
 
 // ---------- menu + legend ----------
@@ -10196,8 +10235,8 @@ function legend(active,bars,vm){
   lg.style.left=(hb.left-rb.left+6)+"px";lg.style.top=(hb.top-rb.top+(root.querySelector(".nxd-ctx").hidden?4:48))+"px";lg.style.maxWidth=Math.max(100,hb.width-80)+"px";
   const html=(!bars?[]:active).map(k=>{const d=DEFS[k];let v="";
     if(k==="vol"){const x=vm.get(bars[bars.length-1].time);v=x==null?"—":short(x);}
-    else{v=lastVals[k]==null?L("شموع غير كافية","not enough bars"):fmt(lastVals[k]);}
-    return'<span style="color:'+d.color+'"><bdi>'+d.name+'</bdi> <bdi class="nxi-v">'+v+'</bdi></span>';}).join("");
+    else{v=lastVals[k]==null?L("شموع غير كافية","not enough bars"):k==="rsi"?lastVals[k].toFixed(1):fmt(lastVals[k]);}
+    return'<span style="color:'+d.color+'"><bdi>'+d.name+'</bdi> <bdi class="'+(k==="rsi"?"nxi-r":"nxi-v")+'">'+v+'</bdi></span>';}).join("");
   if(lg.innerHTML!==html)lg.innerHTML=html;
 }
 btn.addEventListener("click",()=>{
@@ -10275,8 +10314,172 @@ host.addEventListener("touchend",lift,cap);host.addEventListener("touchcancel",l
 host.addEventListener("mousedown",e=>{if(e.button===0&&!e.defaultPrevented&&!touching)begin(e.clientX,e.clientY);},cap);
 window.addEventListener("mousemove",e=>{if(!touching)move(e.clientX,e.clientY);},cap);
 window.addEventListener("mouseup",()=>{if(!touching)end();},cap);
-window.nexfxIndicators={sma,ema,boll,get on(){return on;}};
+window.nexfxIndicators={sma,ema,boll,rsi,get on(){return on;}};
 }catch(err){console.warn("NEXFX indicators failed to start:",err);}
+})();
+</script>
+
+<style id="nexfx-types">
+#nxDraw .nxt-ohlc{position:absolute;z-index:5;display:flex;flex-wrap:wrap;gap:0 8px;pointer-events:none;direction:ltr;font:11px/15px Arial;text-shadow:0 0 3px #041020,0 0 3px #041020}
+#nxDraw .nxt-ohlc span{white-space:nowrap;color:#9fb0c8}
+#nxDraw .nxt-ohlc b{font-weight:400;margin-left:2px}
+#nxDraw.nxd-narrow .nxt-ohlc{font-size:10px;line-height:13px;gap:0 6px}
+#nxDraw .nxt-ohlc[hidden]{display:none}
+</style>
+
+<script id="nexfx-types-js">
+/* NEXFX chart types (v2.0): candles, Heikin Ashi, bars, line, area, and an OHLC line.
+   Display only. The real candle series stays in place (hidden when another type is chosen), so prices,
+   drawings and the Binance streams are not touched. */
+(function nexfxTypes(){
+"use strict";
+try{
+const root=document.getElementById("nxDraw"),host=document.getElementById("tradingviewChart"),strip=root&&root.querySelector(".nxd-strip");
+if(!root||!host||!strip)return;
+const ar=()=>{try{return language==="ar";}catch(_){return false;}};
+const L=(a,e)=>ar()?a:e;
+const TYPES=[["candles","شموع","Candles"],["ha","هايكن آشي","Heikin Ashi"],["bars","أعمدة","Bars"],["line","خط","Line"],["area","مساحة","Area"]];
+const STORE="nexfx.type.v1",UP="#16a36a",DOWN="#e05260",NONE="rgba(0,0,0,0)";
+let type="candles",ohlc=false;
+try{const s=JSON.parse(localStorage.getItem(STORE)||"{}");if(TYPES.some(t=>t[0]===s.type))type=s.type;ohlc=!!s.ohlc;}catch(_){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify({type,ohlc}));}catch(_){}};
+function heikin(c){let po=null,pc=null;return c.map(x=>{const close=(x.open+x.high+x.low+x.close)/4,open=po==null?(x.open+x.close)/2:(po+pc)/2;po=open;pc=close;
+  return{time:x.time,open,close,high:Math.max(x.high,open,close),low:Math.min(x.low,open,close)};});}
+const dataFor=(t,c)=>t==="ha"?heikin(c):t==="bars"?c:c.map(x=>({time:x.time,value:x.close}));
+
+let chart=null,cs=null,over=null,priceLine=null,applied="candles",sig="",shape="",hover=null,hooked=null;
+const fine=window.matchMedia("(pointer:fine)");
+function solid(yes){
+  cs.applyOptions({upColor:yes?UP:NONE,downColor:yes?DOWN:NONE,borderVisible:yes,wickVisible:yes,lastValueVisible:yes,priceLineVisible:yes});
+}
+function apply(){
+  if(over){try{chart.removeSeries(over);}catch(_){}over=null;}
+  if(priceLine){try{cs.removePriceLine(priceLine);}catch(_){}priceLine=null;}
+  sig=shape="";solid(type==="candles");applied=type;
+  if(type==="candles")return;
+  const base={priceLineVisible:false,lastValueVisible:false};
+  if(type==="ha")over=chart.addCandlestickSeries(Object.assign({upColor:UP,downColor:DOWN,borderUpColor:UP,borderDownColor:DOWN,wickUpColor:UP,wickDownColor:DOWN},base));
+  else if(type==="bars")over=chart.addBarSeries(Object.assign({upColor:UP,downColor:DOWN,thinBars:false},base));
+  else if(type==="line")over=chart.addLineSeries(Object.assign({color:"#e8eef8",lineWidth:2,crosshairMarkerVisible:false},base));
+  else over=chart.addAreaSeries(Object.assign({lineColor:"#e8eef8",lineWidth:2,topColor:"rgba(232,238,248,.25)",bottomColor:"rgba(232,238,248,0)",crosshairMarkerVisible:false},base));
+}
+function sync(){
+  const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null,s=(typeof nexfxCryptoCandleSeries!=="undefined")?nexfxCryptoCandleSeries:null;
+  if(c!==chart||s!==cs){chart=c;cs=s;over=null;priceLine=null;applied="candles";sig=shape="";hover=null;}
+  if(!chart||!cs||typeof cs.data!=="function"){line.hidden=true;return;}
+  if(chart!==hooked&&chart.subscribeCrosshairMove){hooked=chart;chart.subscribeCrosshairMove(p=>{hover=fine.matches&&p&&p.time!=null?p.time:null;draw();});}
+  if(type!==applied)apply();
+  const bars=cs.data();
+  if(over&&bars&&bars.length){
+    const last=bars[bars.length-1],next=[bars.length,bars[0].time,last.time,last.open,last.high,last.low,last.close].join("|");
+    if(next!==sig){
+      sig=next;const nextShape=[bars.length,bars[0].time,last.time].join("|"),pts=dataFor(type,bars);
+      if(nextShape===shape)over.update(pts[pts.length-1]);else over.setData(pts);
+      shape=nextShape;
+      const o={price:last.close,color:last.close>=last.open?UP:DOWN,lineWidth:1,lineStyle:2,axisLabelVisible:true,title:""};
+      if(priceLine)priceLine.applyOptions(o);else priceLine=cs.createPriceLine(o);
+    }
+  }
+  draw();
+}
+
+// ---------- OHLC line ----------
+const line=document.createElement("div");line.className="nxt-ohlc";line.hidden=true;root.appendChild(line);
+function draw(){
+  const lg=root.querySelector(".nxi-legend");
+  const bars=cs&&typeof cs.data==="function"?cs.data():null;
+  if(!ohlc||root.hidden||!bars||!bars.length){line.hidden=true;if(lg)lg.style.marginTop="";return;}
+  let at=window.nexfxCrossTime?window.nexfxCrossTime():null;if(at==null)at=hover;
+  let bar=bars[bars.length-1];
+  if(at!=null){let lo=0,hi=bars.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(bars[m].time<=at)lo=m;else hi=m-1;}bar=bars[lo];}
+  let d=2;try{d=cs.options().priceFormat.precision;}catch(_){}
+  const col=bar.close>=bar.open?UP:DOWN;
+  const html=[["O",bar.open],["H",bar.high],["L",bar.low],["C",bar.close]].map(x=>'<span>'+x[0]+'<b style="color:'+col+'">'+Number(x[1]).toFixed(d)+'</b></span>').join("");
+  if(line.innerHTML!==html)line.innerHTML=html;
+  line.hidden=false;
+  const rb=root.getBoundingClientRect(),hb=host.getBoundingClientRect(),ctxBar=root.querySelector(".nxd-ctx");
+  let w=60;try{w=chart.priceScale("right").width();}catch(_){}
+  line.style.left=(hb.left-rb.left+6)+"px";line.style.top=(hb.top-rb.top+(!ctxBar||ctxBar.hidden?4:48))+"px";line.style.maxWidth=Math.max(120,hb.width-w-10)+"px";
+  if(lg)lg.style.marginTop=(line.offsetHeight+1)+"px";
+}
+
+// ---------- button + menu ----------
+const btn=document.createElement("button");btn.className="nxd-btn";btn.dataset.a="type";
+btn.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v4M7 17v4M17 6v3M17 16v3"/><rect x="4.5" y="7" width="5" height="10" rx="1"/><rect x="14.5" y="9" width="5" height="7" rx="1" fill="currentColor"/></svg>';
+strip.insertBefore(btn,strip.querySelector("[data-a=ind]")||strip.querySelector(".nxd-gap"));
+const menu=document.createElement("div");menu.className="nxd-fly nxd-ind-menu nxt-menu";menu.hidden=true;root.appendChild(menu);
+function renderMenu(){
+  const row=(k,v,name,sel)=>'<button data-'+k+'="'+v+'" class="'+(sel?"on":"")+'"><span><bdi>'+name+'</bdi></span><em>'+(sel?"✓":"")+'</em></button>';
+  menu.innerHTML=TYPES.map(t=>row("type",t[0],L(t[1],t[2]),type===t[0])).join("")+row("ohlc","1",L("سطر الأسعار OHLC","OHLC line"),ohlc);
+}
+btn.addEventListener("click",()=>{
+  if(!menu.hidden){menu.hidden=true;return;}
+  renderMenu();menu.hidden=false;
+  const rb=root.getBoundingClientRect(),bb=btn.getBoundingClientRect();
+  menu.style.left=Math.max(4,Math.min(rb.width-menu.offsetWidth-4,bb.left-rb.left))+"px";menu.style.top=(bb.bottom-rb.top+4)+"px";
+});
+menu.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;e.stopPropagation();
+  if(b.dataset.type){type=b.dataset.type;menu.hidden=true;}else ohlc=!ohlc;
+  save();renderMenu();sync();
+});
+document.addEventListener("pointerdown",e=>{if(!menu.contains(e.target)&&!btn.contains(e.target))menu.hidden=true;},true);
+setInterval(()=>{
+  btn.title=L("نوع الشارت","Chart type");btn.classList.toggle("on",type!=="candles"||ohlc);
+  if(root.hidden){menu.hidden=true;line.hidden=true;return;}
+  try{sync();}catch(err){console.warn("NEXFX chart types:",err);}
+},250);
+}catch(err){console.warn("NEXFX chart types failed to start:",err);}
+})();
+</script>
+
+<script id="nexfx-view-js">
+/* NEXFX view (v2.1): keeps the candles readable. Display only: no data is removed or changed.
+   - the empty space to the right of the last candle is at most a quarter of the chart
+   - candles cannot be zoomed out into hairlines
+   - after a zoom, or when a hand-moved price scale leaves the candles flat or off screen, the height refits */
+(function nexfxView(){
+"use strict";
+const host=document.getElementById("tradingviewChart");if(!host)return;
+let chart=null,last="",span=0,still=0,down=false,check=false;
+const cap={capture:true,passive:true};
+host.addEventListener("touchstart",()=>{down=true;},cap);
+const up=e=>{if(!e.touches||!e.touches.length){down=false;check=true;still=0;}};
+host.addEventListener("touchend",up,cap);host.addEventListener("touchcancel",up,cap);
+host.addEventListener("mousedown",()=>{down=true;},cap);window.addEventListener("mouseup",()=>{if(down)up({});},cap);
+host.addEventListener("wheel",()=>{check=true;still=0;},cap);
+function settle(cs,range){
+  const ts=chart.timeScale(),bars=cs.data(),n=bars.length,width=range.to-range.from,ps=chart.priceScale("right");
+  // not closer than 15 candles
+  if(width<14.5&&n>15){const mid=(range.from+range.to)/2;range={from:mid-7.5,to:mid+7.5};ts.setVisibleLogicalRange(range);span=15;return settle(cs,range);}
+  const maxTo=n-1+Math.max(6,width*.25);
+  let r=range;
+  if(r.to>maxTo+.5){r={from:r.from-(r.to-maxTo),to:maxTo};ts.setVisibleLogicalRange(r);}
+  const zoomed=span&&Math.abs(width-span)>span*.04;span=width;
+  if(ps.options().autoScale)return;
+  let fit=zoomed;
+  if(!fit){
+    const view=bars.slice(Math.max(0,Math.ceil(r.from)),Math.max(0,Math.floor(r.to)+1));if(!view.length)return;
+    let hi=-Infinity,lo=Infinity;view.forEach(b=>{if(b.high>hi)hi=b.high;if(b.low<lo)lo=b.low;});
+    const yh=cs.priceToCoordinate(hi),yl=cs.priceToCoordinate(lo),h=host.getBoundingClientRect().height-ts.height();
+    if(yh==null||yl==null)return;
+    const all=Math.max(1,yl-yh),seen=Math.max(0,Math.min(h,yl)-Math.max(0,yh));
+    fit=all<h*.3||seen<Math.min(all,h)*.35;
+  }
+  if(fit)ps.applyOptions({autoScale:true});
+}
+setInterval(()=>{
+  try{
+    const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null,cs=(typeof nexfxCryptoCandleSeries!=="undefined")?nexfxCryptoCandleSeries:null;
+    if(!c||!cs||typeof cs.data!=="function")return;
+    if(c!==chart){chart=c;last="";span=0;still=0;c.timeScale().applyOptions({minBarSpacing:4});}
+    const r=c.timeScale().getVisibleLogicalRange();if(!r||!cs.data().length)return;
+    const key=r.from.toFixed(2)+"|"+r.to.toFixed(2);
+    if(key!==last){last=key;still=0;check=true;if(!span)span=r.to-r.from;return;}
+    if(!check||down||++still<2)return;
+    check=false;settle(cs,r);
+  }catch(err){console.warn("NEXFX view:",err);}
+},100);
 })();
 </script>
 
