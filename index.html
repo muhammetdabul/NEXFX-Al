@@ -3423,7 +3423,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.8.2 · 2026-12-12</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v1.9.9 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -6463,6 +6463,9 @@ async function renderCryptoChart(){
       wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:true
     });
     series.setData(candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
+    // Display only: show as many decimals as Binance sends for this coin (2 to 8).
+    const decimals=candles.reduce((d,c)=>[c.open,c.high,c.low,c.close].reduce((m,v)=>Math.max(m,(Number(v).toFixed(8).replace(/0+$/,"").split(".")[1]||"").length),d),2);
+    series.applyOptions({priceFormat:{type:"price",precision:decimals,minMove:Number((10**-decimals).toFixed(decimals))}});
     // Do not fit all 250 candles: show only a readable recent window initially.
     chart.timeScale().setVisibleLogicalRange({from:Math.max(0,candles.length-targetVisibleCandles),to:candles.length+5});
     nexfxCryptoChart=chart;nexfxCryptoCandleSeries=series;
@@ -9390,6 +9393,10 @@ body #marketDashboardPanel .layout>.chart-column .tradingview-box .tradingview-w
 html.nx-fs-lock,html.nx-fs-lock body{overflow:hidden!important}
 #nxDraw .nxd-hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:11;white-space:nowrap;padding:9px 14px;border-radius:9px;background:#0b1830;border:1px solid #e8b94a;color:#e8d9a8;font-size:14px;pointer-events:none}
 #nxDraw .nxd-hint[hidden]{display:none}
+#nxDraw .nxd-ax{position:absolute;z-index:6;height:18px;line-height:18px;text-align:center;font:bold 11px Arial;line-height:18px;direction:ltr;background:#ffffff;color:#041020;border-radius:3px;pointer-events:none;white-space:nowrap;overflow:hidden}
+#nxDraw .nxd-ax[hidden]{display:none}
+#nxDraw .nxd-strip [data-a=cross].on{background:#e8b94a!important;color:#041020!important;border-color:#e8b94a!important}
+#nxDraw.nxd-narrow .nxd-strip .nxd-btn{flex:0 1 32px!important;min-width:0!important;padding-left:0;padding-right:0}
 </style>
 
 <script id="nexfx-chart-pro-js">
@@ -9446,6 +9453,7 @@ const IC={
 const T={
  pan:{ic:IC.cross,t:["مؤشر (تحريك الشارت / تحديد الرسومات)","Cursor (move chart / select drawings)"]},
  erase:{ic:IC.erase,t:["ممحاة","Eraser"]},
+ cross:{ic:S('<path d="M12 2v7M12 15v7M2 12h7M15 12h7"/><circle cx="12" cy="12" r="1.5"/>'),t:["علامة + (السعر والقياس)","Crosshair (price and measure)"]},
  trend:{n:2,ic:IC.trend,t:["خط اتجاه","Trend line"]},
  ray:{n:2,ic:IC.ray,t:["شعاع","Ray"]},
  ext:{n:2,ic:IC.ext,t:["خط ممتد","Extended line"]},
@@ -9482,7 +9490,7 @@ const B=(a,ic,extra)=>'<button class="nxd-btn" data-a="'+a+'"'+(extra||"")+'>'+i
 root.innerHTML=
  '<canvas id="nxDrawCanvas"></canvas>'+
  '<div class="nxd-hd" hidden>'+B("exitfs",IC.close)+'<b class="nxd-sym"></b><span class="nxd-px"></span><div class="nxd-chips"></div></div>'+
- '<div class="nxd-strip">'+B("toggle",IC.pen)+B("undo",IC.undo)+B("redo",IC.redo)+'<span class="nxd-gap"></span>'+
+ '<div class="nxd-strip">'+B("toggle",IC.pen)+B("cross",T.cross.ic)+B("undo",IC.undo)+B("redo",IC.redo)+B("wipe",IC.trash)+'<span class="nxd-gap"></span>'+
    B("zout",IC.zout)+B("zin",IC.zin)+B("auto","<b>A</b>")+B("last",IC.last)+B("fs",IC.full)+'</div>'+
  '<div class="nxd-tools" hidden></div>'+
  '<div class="nxd-ctx" hidden></div>'+
@@ -9493,13 +9501,14 @@ const tools=root.querySelector(".nxd-tools"),fly=root.querySelector(".nxd-fly"),
 const q$=s=>root.querySelector(s);
 
 // ---------- state ----------
-let chart=null,series=null,symbol="",drawings=[],selId=null,mode="pan",cur=null,tmpRuler=null;
+let chart=null,series=null,symbol="",drawings=[],selId=null,mode="pan",cur=null,tmpRuler=null,mt=null;
 let color=COLORS[0],open=false,fs=false,undo=[],redo=[],dirty=true,drag=null,lastSig="";
 let pane={x:0,y:0,w:300,h:300},geo={ref:null,bs:8},ivSec=3600,narrow=false,openGroup=null,lastTool={};
-const flags={magnet:false,stay:false,hide:false,lock:false};
+const flags={magnet:false,stay:false,hide:false,lock:false,loupe:true};
+try{flags.loupe=localStorage.getItem("nexfx.loupe")!=="0";}catch(_){}
 const KEY=s=>"nexfx.draw.v1."+s;
 const uid=()=>Math.random().toString(36).slice(2,9);
-function load(){try{drawings=JSON.parse(localStorage.getItem(KEY(symbol))||"[]");}catch(_){drawings=[];}if(!Array.isArray(drawings))drawings=[];selId=null;undo=[];redo=[];cur=null;tmpRuler=null;}
+function load(){try{drawings=JSON.parse(localStorage.getItem(KEY(symbol))||"[]");}catch(_){drawings=[];}if(!Array.isArray(drawings))drawings=[];selId=null;undo=[];redo=[];cur=null;tmpRuler=null;mt=null;}
 function save(){try{localStorage.setItem(KEY(symbol),JSON.stringify(drawings));}catch(_){}}
 const snap=()=>JSON.stringify(drawings);
 function pushUndo(s){undo.push(s);if(undo.length>40)undo.shift();redo=[];}
@@ -9565,7 +9574,8 @@ function snapPt(pt,q){
 }
 function toPt(q,noSnap){const t=tOf(q.x),p=pOf(q.y);if(t==null||p==null)return null;const pt={t,p};return noSnap?pt:snapPt(pt,q);}
 function px(d){const o=[];for(const pt of d.pts){const x=xOf(pt.t),y=yOf(pt.p);if(x==null||y==null)return null;o.push({x,y});}return o;}
-const fmtP=p=>Math.abs(p)>=100?p.toFixed(2):Math.abs(p)>=1?p.toFixed(4):p.toFixed(6);
+const fmtP=p=>{const d=series&&series.options&&series.options().priceFormat;return d&&d.precision!=null?p.toFixed(d.precision):fmtA(p);};
+const fmtA=p=>Math.abs(p)>=100?p.toFixed(2):Math.abs(p)>=1?p.toFixed(4):p.toFixed(6);
 const fmtPct=v=>(v>=0?"+":"")+v.toFixed(2)+"%";
 function fmtDur(s){s=Math.abs(s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m";}
 
@@ -9643,6 +9653,26 @@ function drawRuler(d){
   ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);ctx.lineTo(P[1].x,P[1].y);ctx.stroke();
   tag((up?"+":"")+fmtP(dp)+" ("+fmtPct(pct)+") · "+bars+" "+L("شمعة","bars")+" · "+fmtDur(d.pts[1].t-d.pts[0].t),x+w/2,(P[1].y<P[0].y?y-14:y+h+14),c,"#041020","center");
 }
+function fmtT(t){const d=new Date(t*1000),p=n=>String(n).padStart(2,"0");return p(d.getUTCDate())+"/"+p(d.getUTCMonth()+1)+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes());}
+function drawCross(m){
+  const x=xOf(m.t),y=yOf(m.p);if(x==null||y==null)return;
+  ctx.lineWidth=1;ctx.strokeStyle="#ffffff";ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(pane.w,y);ctx.moveTo(x,0);ctx.lineTo(x,pane.h);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.stroke();
+  let aw=58;try{aw=chart.priceScale("right").width()||58;}catch(_){}
+  axisTag("nxd-axp",fmtP(m.p),pane.x+pane.w,pane.y+Math.max(0,Math.min(pane.h-18,y-9)),aw);
+  axisTag("nxd-axt",fmtT(m.t),pane.x+Math.max(0,Math.min(pane.w-84,x-42)),pane.y+pane.h+3,84);
+}
+// appears in the middle of the chart, and comes back there if it ends up off screen
+function placeCross(){
+  if(mode!=="cross"||(drag&&drag.k==="cross"))return;
+  if(mt){const x=xOf(mt.t),y=yOf(mt.p);if(x!=null&&y!=null&&x>=0&&x<=pane.w&&y>=0&&y<=pane.h)return;}
+  mt=toPt({x:pane.w*.6,y:pane.h*.4},true);
+}
+function axisTag(cls,text,left,top,w){
+  let e=q$("."+cls);if(!e){e=document.createElement("div");e.className="nxd-ax "+cls;root.appendChild(e);}
+  e.textContent=text;e.style.left=left+"px";e.style.top=top+"px";e.style.width=w+"px";e.hidden=false;
+}
 function redraw(){
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.max(1,Math.round(pane.w)),H=Math.max(1,Math.round(pane.h));
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
@@ -9651,6 +9681,9 @@ function redraw(){
   if(!flags.hide){drawings.forEach(d=>drawOne(d,d.id===selId&&mode==="pan",false));}
   if(cur){if(cur.type==="ruler")drawRuler(cur);else drawOne(cur,true,true);}
   if(tmpRuler)drawRuler(tmpRuler);
+  root.querySelectorAll(".nxd-ax").forEach(e=>{e.hidden=true;});
+  placeCross();
+  if(mt)drawCross(mt);
   placeCtx();
 }
 
@@ -9676,7 +9709,7 @@ function hitBody(d,q,R){
 
 // ---------- UI state ----------
 function setMode(m){
-  cur=null;tmpRuler=null;mode=m;
+  canvas.dataset.tool=m;cur=null;tmpRuler=null;mt=null;mode=m;
   canvas.style.pointerEvents=(m==="pan")?"none":"auto";
   canvas.style.cursor=(m==="pan")?"":(m==="erase"?"cell":"crosshair");
   if(m!=="pan")selId=null;
@@ -9692,6 +9725,7 @@ function updateUI(){
   q$("[data-a=toggle]").classList.toggle("on",open);
   q$("[data-a=undo]").disabled=!(undo.length||drawings.length);
   q$("[data-a=redo]").disabled=!redo.length;
+  q$("[data-a=wipe]").disabled=!drawings.length;
   q$("[data-a=fs]").classList.toggle("on",fs);
   tools.hidden=!open;
   tools.querySelectorAll("[data-g]").forEach(b=>{
@@ -9700,7 +9734,8 @@ function updateUI(){
     else{b.classList.toggle("on",flags.magnet||flags.stay||flags.hide||flags.lock);b.title=L("المزيد","More");}
   });
   const t0=tools.querySelector('[data-g=cursor]');if(t0)t0.classList.toggle("on",mode==="pan"||mode==="erase");
-  [["toggle",L("أدوات الرسم","Drawing tools")],["undo",L("تراجع","Undo")],["redo",L("إعادة","Redo")],["zin",L("تكبير","Zoom in")],["zout",L("تصغير","Zoom out")],["auto",L("ملاءمة السعر تلقائياً","Auto-fit price")],["last",L("آخر شمعة","Go to latest")],["fs",L("ملء الشاشة","Fullscreen")],["exitfs",L("إغلاق","Close")]].forEach(([a,t])=>{const e=q$('[data-a="'+a+'"]');if(e)e.title=t;});
+  q$("[data-a=cross]").classList.toggle("on",mode==="cross");
+  [["toggle",L("أدوات الرسم","Drawing tools")],["undo",L("تراجع","Undo")],["redo",L("إعادة","Redo")],["wipe",L("حذف كل الرسومات","Remove all drawings")],["cross",L("علامة + (السعر)","Crosshair (price)")],["zin",L("تكبير","Zoom in")],["zout",L("تصغير","Zoom out")],["auto",L("ملاءمة السعر تلقائياً","Auto-fit price")],["last",L("آخر شمعة","Go to latest")],["fs",L("ملء الشاشة","Fullscreen")],["exitfs",L("إغلاق","Close")]].forEach(([a,t])=>{const e=q$('[data-a="'+a+'"]');if(e)e.title=t;});
   renderCtx();
 }
 // floating properties bar for the selected drawing
@@ -9795,6 +9830,7 @@ function openGroupMenu(btn,id){
     const hasMag=!!getCandles();
     const row=(k,ic,name,on)=>'<button data-f="'+k+'" class="'+(on?"on":"")+'">'+ic+'<span>'+name+'</span>'+(on?'<em>✓</em>':"")+'</button>';
     showFly(btn,(hasMag?row("magnet",IC.magnet,L("مغناطيس (التقاط الشموع)","Magnet (snap to candles)"),flags.magnet):"")+
+      row("loupe",IC.zin,L("المكبّر عند الرسم","Magnifier while drawing"),flags.loupe)+
       row("stay",IC.stay,L("البقاء بوضع الرسم","Stay in drawing mode"),flags.stay)+
       row("hide",IC.eye,L("إخفاء كل الرسومات","Hide all drawings"),flags.hide)+
       row("lock",IC.lock,L("قفل كل الرسومات","Lock all drawings"),flags.lock)+
@@ -9835,17 +9871,36 @@ canvas.addEventListener("pointerdown",e=>{
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
   const q=pos(e);
   if(mode==="erase"){drag={k:"erase",s:snap(),ch:false};eraseAt(q,e.pointerType==="touch"?18:10);return;}
+  if(mode==="cross"){
+    if(e.pointerType==="mouse"){const p=toPt(q,true);if(p)mt=p;drag={k:"cross",mouse:true};}
+    else{const x=mt?xOf(mt.t):null,y=mt?yOf(mt.p):null;drag={k:"cross",q0:q,t0:e.timeStamp,v:0,from:(x!=null&&y!=null)?{x,y}:q};}
+    dirty=true;return;
+  }
   const def=T[mode];if(!def)return;
   const pt=toPt(q);if(!pt)return;
   tmpRuler=null;
   if(mode==="brush"){cur=newDrawing("brush",[pt]);drag={k:"brush",last:q};dirty=true;return;}
-  if(def.n===1){drag={k:"one",pt};return;}
+  const touch=e.pointerType!=="mouse";
+  if(def.n===1){drag={k:"one",pt,touch};if(touch)previewOne(pt);return;}
   if(cur&&cur.wait){cur.pts[1]=pt;drag={k:"finish"};dirty=true;return;}
-  cur=newDrawing(mode,[pt,pt]);drag={k:"new",q0:q,mv:false};dirty=true;
+  cur=newDrawing(mode,[pt,pt]);drag=touch?{k:"aim"}:{k:"new",q0:q,mv:false};dirty=true;
 });
+function previewOne(pt){
+  if(mode==="text")return;
+  cur=(mode==="long"||mode==="short")?makePosition(mode,pt):newDrawing(mode,[pt]);dirty=true;
+}
 canvas.addEventListener("pointermove",e=>{
   if(!chart||mode==="pan")return;const q=pos(e);
   if(drag&&drag.k==="erase"){eraseAt(q,e.pointerType==="touch"?18:10);return;}
+  if(mode==="cross"){
+    let at=null;
+    if(drag&&drag.k==="cross"&&!drag.mouse){const dx=q.x-drag.q0.x,dy=q.y-drag.q0.y;drag.v=drag.v*.6+.4*Math.hypot(dx,dy)/Math.max(8,e.timeStamp-drag.t0);const g=Math.max(.15,Math.min(.7,.15+(drag.v-.1)*.9));drag.from={x:Math.max(0,Math.min(pane.w-1,drag.from.x+dx*g)),y:Math.max(0,Math.min(pane.h-1,drag.from.y+dy*g))};drag.q0=q;drag.t0=e.timeStamp;at=drag.from;}
+    else if(e.pointerType==="mouse")at=q;
+    if(at){const p=toPt(at,true);if(p){mt=p;dirty=true;}}
+    return;
+  }
+  if(drag&&drag.k==="aim"){const p=toPt(q);if(p&&cur){cur.pts=[p,p];dirty=true;}return;}
+  if(drag&&drag.k==="one"){if(drag.touch){const p=toPt(q);if(p){drag.pt=p;previewOne(p);}}return;}
   if(drag&&drag.k==="brush"){if(Math.hypot(q.x-drag.last.x,q.y-drag.last.y)>=3&&cur&&cur.pts.length<600){const pt=toPt(q,true);if(pt){cur.pts.push(pt);drag.last=q;dirty=true;}}return;}
   if(drag&&(drag.k==="new"||drag.k==="finish")){const pt=toPt(q);if(pt&&cur){cur.pts[1]=pt;if(drag.k==="new"&&Math.hypot(q.x-drag.q0.x,q.y-drag.q0.y)>8)drag.mv=true;dirty=true;}}
   else if(!drag&&cur&&cur.wait){const pt=toPt(q);if(pt){cur.pts[1]=pt;dirty=true;}}
@@ -9853,6 +9908,9 @@ canvas.addEventListener("pointermove",e=>{
 function onUp(){
   if(!drag)return;const k=drag.k;
   if(k==="erase"){if(drag.ch){pushUndo(drag.s);save();}drag=null;updateUI();dirty=true;return;}
+  if(k==="cross"){drag=null;dirty=true;return;}
+  if(k==="aim"){if(cur)cur.wait=true;drag=null;dirty=true;return;}
+  if(k==="one")cur=null;
   if(k==="brush"){const d=cur;cur=null;if(d&&d.pts.length>2){addDrawing(d);afterDraw();}drag=null;dirty=true;return;}
   if(k==="one"){
     const type=mode;let d=null;
@@ -9865,7 +9923,7 @@ function onUp(){
   drag=null;dirty=true;
 }
 canvas.addEventListener("pointerup",onUp);
-canvas.addEventListener("pointercancel",()=>{if(drag&&(drag.k==="new"||drag.k==="brush"))cur=null;drag=null;dirty=true;});
+canvas.addEventListener("pointercancel",()=>{if(drag&&(drag.k==="new"||drag.k==="brush"||drag.k==="aim"||drag.k==="one"))cur=null;drag=null;dirty=true;});
 
 // ---------- pointer tool: touch a drawing to select/move it; everything else reaches the chart untouched ----------
 let edit=null;
@@ -9920,7 +9978,7 @@ function doUndo(){
 }
 function doRedo(){if(!redo.length)return;undo.push(snap());drawings=JSON.parse(redo.pop());selId=null;save();updateUI();dirty=true;}
 function mutateSel(fn){const d=sel();if(!d)return;pushUndo(snap());fn(d);save();updateUI();dirty=true;}
-function clearAll(){if(drawings.length&&confirm(L("حذف كل الرسومات على هذا الزوج؟","Remove all drawings on this pair?"))){pushUndo(snap());drawings=[];selId=null;save();updateUI();dirty=true;}}
+function clearAll(){cur=null;tmpRuler=null;mt=null;if(drawings.length){pushUndo(snap());drawings=[];selId=null;save();}updateUI();dirty=true;}
 root.addEventListener("click",e=>{
   const b=e.target.closest("button,i");if(!b)return;
   if(b.dataset.pc){const c=b.dataset.pc;color=c;if(sel())mutateSel(d=>{d.color=c;});pop.hidden=true;updateUI();dirty=true;return;}
@@ -9929,7 +9987,7 @@ root.addEventListener("click",e=>{
   if(b.dataset.f){
     const f=b.dataset.f;
     if(f==="clear"){closeMenus();clearAll();return;}
-    flags[f]=!flags[f];closeMenus();if(f==="hide"||f==="lock")selId=null;updateUI();dirty=true;return;
+    flags[f]=!flags[f];if(f==="loupe"){try{localStorage.setItem("nexfx.loupe",flags.loupe?"1":"0");}catch(_){}}closeMenus();if(f==="hide"||f==="lock")selId=null;updateUI();dirty=true;return;
   }
   if(b.dataset.c){
     const c=b.dataset.c;
@@ -9944,6 +10002,8 @@ root.addEventListener("click",e=>{
   }
   switch(b.dataset.a){
     case"toggle":togglePanel();break;
+    case"cross":setMode(mode==="cross"?"pan":"cross");break;
+    case"wipe":closeMenus();clearAll();break;
     case"undo":doUndo();break;
     case"redo":doRedo();break;
     case"zin":zoom(1.25);break;
@@ -10128,7 +10188,8 @@ function renderMenu(){
     return'<button data-ind="'+k+'" class="'+(on[k]?"on":"")+'"><i class="nxi-dot" style="background:'+d.color+'"></i><span><bdi>'+name+'</bdi></span><em>'+(on[k]?"✓":"")+'</em></button>';}).join("")+
     '<button data-ind="none"><i class="nxi-dot"></i><span>'+L("إطفاء كل المؤشرات","Turn all off")+'</span></button>';
 }
-const fmt=v=>Math.abs(v)>=100?v.toFixed(2):Math.abs(v)>=1?v.toFixed(4):v.toFixed(6);
+const fmt=v=>{let d=null;try{d=nexfxCryptoCandleSeries.options().priceFormat;}catch(_){}return d&&d.precision!=null?v.toFixed(d.precision):fmtB(v);};
+const fmtB=v=>Math.abs(v)>=100?v.toFixed(2):Math.abs(v)>=1?v.toFixed(4):v.toFixed(6);
 const short=v=>v>=1e9?(v/1e9).toFixed(2)+"B":v>=1e6?(v/1e6).toFixed(2)+"M":v>=1e3?(v/1e3).toFixed(2)+"K":v.toFixed(2);
 function legend(active,bars,vm){
   const rb=root.getBoundingClientRect(),hb=host.getBoundingClientRect();
@@ -10179,6 +10240,29 @@ function end(){
   // switch off first so the library can close its own drag state, then restore auto-fit
   auto(c,false);setTimeout(()=>auto(c,true),0);
 }
+// long press: show nothing, leave no "stuck" mode behind, and still allow sliding the chart
+const coarse=window.matchMedia("(pointer:coarse)");
+let prepared=null,hold=null;
+function prepare(){
+  const c=(typeof nexfxCryptoChart!=="undefined")?nexfxCryptoChart:null;
+  if(!c||c===prepared||!coarse.matches)return;prepared=c;
+  try{c.applyOptions({trackingMode:{exitMode:0},crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}}});}catch(_){}
+}
+setInterval(prepare,250);
+host.addEventListener("touchstart",e=>{
+  prepare();hold=null;
+  if(e.touches.length===1&&!e.defaultPrevented)hold={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp,range:null,started:false};
+},{capture:true,passive:true});
+host.addEventListener("touchmove",e=>{
+  if(!hold||e.touches.length!==1||!prepared){hold=null;return;}
+  const t=e.touches[0],dx=t.clientX-hold.x;
+  if(!hold.started){
+    if(Math.abs(dx)+Math.abs(t.clientY-hold.y)<6)return;
+    if(e.timeStamp-hold.at<240){hold=null;return;}   // a normal swipe: the library handles it
+    hold.started=true;try{hold.range=prepared.timeScale().getVisibleLogicalRange();}catch(_){}
+  }
+  if(hold.range){try{const ts=prepared.timeScale(),d=dx/ts.width()*(hold.range.to-hold.range.from);ts.setVisibleLogicalRange({from:hold.range.from-d,to:hold.range.to-d});}catch(_){}}
+},{capture:true,passive:true});
 const cap={capture:true,passive:true};
 host.addEventListener("touchstart",e=>{
   touching=true;
@@ -10193,6 +10277,60 @@ window.addEventListener("mousemove",e=>{if(!touching)move(e.clientX,e.clientY);}
 window.addEventListener("mouseup",()=>{if(!touching)end();},cap);
 window.nexfxIndicators={sma,ema,boll,get on(){return on;}};
 }catch(err){console.warn("NEXFX indicators failed to start:",err);}
+})();
+</script>
+
+<style id="nexfx-loupe">
+#nxDraw .nxi-loupe{position:absolute;z-index:12;pointer-events:none;border:2px solid #e8b94a;border-radius:10px;background:#041020;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+#nxDraw .nxi-loupe[hidden]{display:none}
+</style>
+
+<script id="nexfx-loupe-js">
+/* NEXFX magnifier: while drawing or moving a point, a corner box shows what is under the finger / mouse.
+   It only copies pixels already on screen. */
+(function nexfxLoupe(){
+"use strict";
+try{
+const root=document.getElementById("nxDraw"),host=document.getElementById("tradingviewChart"),draw=document.getElementById("nxDrawCanvas");
+if(!root||!host||!draw)return;
+const view=document.createElement("canvas");view.className="nxi-loupe";view.hidden=true;root.appendChild(view);
+const ctx=view.getContext("2d"),Z=2.5;
+let id=null,x=0,y=0,raf=0;
+function paint(){
+  if(id===null)return;
+  const pane=draw.getBoundingClientRect(),rb=root.getBoundingClientRect();
+  const S=Math.round(Math.max(96,Math.min(150,pane.height*.42,pane.width*.4))),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(view.width!==Math.round(S*dpr)){view.width=view.height=Math.round(S*dpr);view.style.width=view.style.height=S+"px";}
+  const right=x<pane.left+pane.width/2;
+  view.style.left=((right?pane.right-S-6:pane.left+6)-rb.left)+"px";view.style.top=(pane.top+6-rb.top)+"px";
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#041020";ctx.fillRect(0,0,view.width,view.height);
+  ctx.setTransform(dpr*Z,0,0,dpr*Z,0,0);ctx.translate(S/(2*Z)-x,S/(2*Z)-y);
+  [...host.querySelectorAll("canvas"),draw].forEach(c=>{const r=c.getBoundingClientRect();if(c.width&&c.height&&r.width&&r.height)ctx.drawImage(c,r.left,r.top,r.width,r.height);});
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=S/2;ctx.strokeStyle="#fff";ctx.lineWidth=1.2;ctx.beginPath();
+  [[-22,0,-5,0],[5,0,22,0],[0,-22,0,-5],[0,5,0,22]].forEach(l=>{ctx.moveTo(c+l[0],c+l[1]);ctx.lineTo(c+l[2],c+l[3]);});
+  ctx.stroke();ctx.beginPath();ctx.arc(c,c,4,0,7);ctx.stroke();
+  let p=null;try{p=nexfxCryptoCandleSeries.coordinateToPrice(y-pane.top);}catch(_){}
+  if(p!=null){
+    const d=nexfxCryptoCandleSeries.options&&nexfxCryptoCandleSeries.options().priceFormat,t=d&&d.precision!=null?p.toFixed(d.precision):p.toFixed(2);
+    ctx.font="bold 11px Arial";const w=ctx.measureText(t).width+10;
+    ctx.fillStyle="rgba(4,16,32,.9)";ctx.fillRect(c-w/2,S-20,w,16);ctx.fillStyle="#e8d9a8";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,c,S-12);
+  }
+  raf=requestAnimationFrame(paint);
+}
+function start(e){
+  let off=false;try{off=localStorage.getItem("nexfx.loupe")==="0";}catch(_){}
+  if(off||(draw.style.cursor==="crosshair"&&draw.dataset.tool==="cross"))return;
+  id=e.pointerId;x=e.clientX;y=e.clientY;view.hidden=false;cancelAnimationFrame(raf);paint();}
+function stop(){id=null;view.hidden=true;cancelAnimationFrame(raf);}
+// drawing tools: the drawing layer takes the pointer (crosshair cursor)
+draw.addEventListener("pointerdown",e=>{if(e.isPrimary&&e.button===0&&draw.style.cursor==="crosshair")start(e);});
+// moving an existing drawing: the drawing tools claim the pointer before it reaches the chart
+host.addEventListener("pointerdown",e=>{if(e.isPrimary&&e.button===0&&e.defaultPrevented&&!root.hidden)start(e);},true);
+document.addEventListener("pointermove",e=>{if(e.pointerId===id){x=e.clientX;y=e.clientY;}},true);
+["pointerup","pointercancel"].forEach(n=>document.addEventListener(n,e=>{if(e.pointerId===id)stop();},true));
+window.addEventListener("blur",stop);
+}catch(err){console.warn("NEXFX magnifier failed to start:",err);}
 })();
 </script>
 
