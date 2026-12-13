@@ -3420,7 +3420,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.4 · 2026-12-13</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.5 · 2026-12-13</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9379,7 +9379,7 @@ body #marketDashboardPanel .layout>.chart-column .tradingview-box .tradingview-w
 #nxDraw .nxd-btn b{font:700 15px Arial;pointer-events:none}
 #nxDraw .nxd-btn .nxd-tri{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:4px solid transparent;border-bottom:4px solid currentColor;opacity:.7;pointer-events:none}
 #nxDraw .nxd-sep{flex:none;background:#223350;pointer-events:none}
-#nxDraw .nxd-hd{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;background:#041020;border-bottom:1px solid #223350;pointer-events:auto}
+#nxDraw .nxd-hd{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#041020;border-bottom:1px solid #223350;pointer-events:auto}
 #nxDraw .nxd-hd[hidden]{display:none}
 #nxDraw .nxd-hd b{font-size:13px;color:#e8d9a8;white-space:nowrap}
 #nxDraw .nxd-hd .nxd-px{font-size:13px;color:#fff;white-space:nowrap;min-width:60px}
@@ -9476,6 +9476,7 @@ const IC={
  last:S('<path d="M4 12h11M10 6l6 6-6 6M20 5v14"/>'),
  full:S('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
  close:S('<path d="M5 5l14 14M19 5L5 19"/>'),
+ shrink:S('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
  clone:S('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>'),
  edit:S('<path d="M4 20l4-1 11-11-3-3L5 16z"/>')
 };
@@ -9519,7 +9520,7 @@ const root=document.createElement("div");root.id="nxDraw";root.hidden=true;
 const B=(a,ic,extra)=>'<button class="nxd-btn" data-a="'+a+'"'+(extra||"")+'>'+ic+'</button>';
 root.innerHTML=
  '<canvas id="nxDrawCanvas"></canvas>'+
- '<div class="nxd-hd" hidden>'+B("exitfs",IC.close)+'<b class="nxd-sym"></b><span class="nxd-px"></span><div class="nxd-chips"></div></div>'+
+ '<div class="nxd-hd" hidden><b class="nxd-sym"></b><span class="nxd-px"></span><div class="nxd-chips"></div></div>'+
  '<div class="nxd-strip">'+B("toggle",IC.pen)+B("cross",T.cross.ic)+B("undo",IC.undo)+B("redo",IC.redo)+B("wipe",IC.trash)+'<span class="nxd-gap"></span>'+
    B("zout",IC.zout)+B("zin",IC.zin)+B("auto","<b>A</b>")+B("last",IC.last)+B("fs",IC.full)+'</div>'+
  '<div class="nxd-tools" hidden></div>'+
@@ -9757,7 +9758,7 @@ function updateUI(){
   q$("[data-a=undo]").disabled=!(undo.length||drawings.length);
   q$("[data-a=redo]").disabled=!redo.length;
   q$("[data-a=wipe]").disabled=!drawings.length;
-  q$("[data-a=fs]").classList.toggle("on",fs);
+  {const fb=q$("[data-a=fs]"),t=fs?L("تصغير","Exit fullscreen"):L("ملء الشاشة","Fullscreen");fb.classList.toggle("on",fs);fb.title=t;fb.setAttribute("aria-label",t);if(fb.dataset.fs!==String(fs)){fb.dataset.fs=String(fs);fb.innerHTML=fs?IC.shrink:IC.full;}}
   tools.hidden=!open;
   tools.querySelectorAll("[data-g]").forEach(b=>{
     const g=GROUPS.find(x=>x.id===b.dataset.g);
@@ -9766,7 +9767,7 @@ function updateUI(){
   });
   const t0=tools.querySelector('[data-g=cursor]');if(t0)t0.classList.toggle("on",mode==="pan"||mode==="erase");
   q$("[data-a=cross]").classList.toggle("on",mode==="cross");
-  [["toggle",L("أدوات الرسم","Drawing tools")],["undo",L("تراجع","Undo")],["redo",L("إعادة","Redo")],["wipe",L("حذف كل الرسومات","Remove all drawings")],["cross",L("علامة + (السعر)","Crosshair (price)")],["zin",L("تكبير","Zoom in")],["zout",L("تصغير","Zoom out")],["auto",L("ملاءمة السعر تلقائياً","Auto-fit price")],["last",L("آخر شمعة","Go to latest")],["fs",L("ملء الشاشة","Fullscreen")],["exitfs",L("إغلاق","Close")]].forEach(([a,t])=>{const e=q$('[data-a="'+a+'"]');if(e)e.title=t;});
+  [["toggle",L("أدوات الرسم","Drawing tools")],["undo",L("تراجع","Undo")],["redo",L("إعادة","Redo")],["wipe",L("حذف كل الرسومات","Remove all drawings")],["cross",L("علامة + (السعر)","Crosshair (price)")],["zin",L("تكبير","Zoom in")],["zout",L("تصغير","Zoom out")],["auto",L("ملاءمة السعر تلقائياً","Auto-fit price")],["last",L("آخر شمعة","Go to latest")],["fs",fs?L("تصغير","Exit fullscreen"):L("ملء الشاشة","Fullscreen")]].forEach(([a,t])=>{const e=q$('[data-a="'+a+'"]');if(e)e.title=t;});
   renderCtx();
 }
 // floating properties bar for the selected drawing
@@ -9816,7 +9817,7 @@ function applyLayout(){
 }
 function enterFs(){
   if(fs)return;fs=true;box.classList.add("nx-fs");document.documentElement.classList.add("nx-fs-lock");
-  buildChips();open=true;setMode("pan");applyLayout();
+  buildChips();open=true;setMode("pan");applyLayout();updateUI();
   try{
     const req=box.requestFullscreen||box.webkitRequestFullscreen;
     const r=req&&req.call(box);
@@ -10041,7 +10042,7 @@ root.addEventListener("click",e=>{
     case"zout":zoom(0.8);break;
     case"auto":try{chart.priceScale("right").applyOptions({autoScale:true});}catch(_){}dirty=true;break;
     case"last":try{chart.timeScale().scrollToPosition(5,true);}catch(_){}break;
-    case"fs":enterFs();break;
+    case"fs":fs?exitFs():enterFs();break;
     case"exitfs":exitFs();break;
   }
 });
