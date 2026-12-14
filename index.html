@@ -3420,7 +3420,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v2.8 · 2026-12-14</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.0 · 2026-12-14</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -8682,7 +8682,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const tp2=targets[2]||num(pick(t,[/(?:TP2|TARGET\s*2|TAKE\s*PROFIT\s*2|الهدف\s*الثاني)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const support=num(pick(t,[/(?:SUPPORT|الدعم)\s*[:=@-]?\s*([0-9][0-9.,]*)/i])),resistance=num(pick(t,[/(?:RESISTANCE|المقاومة)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const referencePrice=num(pick(t,[/(?:CURRENT\s*PRICE|MARKET\s*PRICE|REFERENCE\s*PRICE|السعر\s*الحالي|السعر\s*المسجل|السعر\s*المرجعي)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
-  const tf=pick(t,[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم)\s*[:=@-]?\s*(1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W|1MO)/i]);
+  const tf=pick(t,[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم|الإطار\s*الزمني)(?:\s*\(\s*TF\s*\))?\s*[:=@-]?\s*(1MO|1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W)/i]);
   const source=pick(raw,[/(?:SOURCE|المصدر)\s*[:=@-]?\s*([^\n]+)/i]);
   const issueDateText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|DATE|التاريخ|تاريخ\s*التوصية|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?)?)?)/i]);
   // Many copied signals put DATE and TIME on separate lines. Combine them before
@@ -8711,7 +8711,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     const response=await fetchNexfxWithTimeout(NEXFX_BINANCE_BASE+'/ticker/price?symbol='+encodeURIComponent(symbol),{cache:'no-store',headers:{Accept:'application/json'}},12000);if(!response.ok)throw new Error('Binance live quote unavailable');const q=await response.json();price=Number(q&&q.price);source='Binance Spot';
    }else{
     if(typeof fetchSelectedMarketCandles!=='function')throw new Error('لا يوجد موصل بيانات لهذا السوق');
-    const tf=(r.timeframe||$('timeframe')?.value||'1h').toLowerCase();const interval=tf==='1mo'?'1M':tf;
+    const tf=String(r.timeframe||$('timeframe')?.value||'1h');const interval=tf==='1M'||tf.toLowerCase()==='1mo'?'1M':tf.toLowerCase(); /* 1M = month, 1m = minute */
     const data=await fetchSelectedMarketCandles(r.asset,r.market,interval);const last=data.candles?.[data.candles.length-1];if(!last)throw new Error('لا توجد شموع سوق مكتملة');price=Number(last.close);source=data.source||'مزود بيانات السوق';
     if(!Number.isFinite(price)||price<=0)throw new Error('سعر آخر شمعة غير صالح');
     let stamp=Date.parse(data.asOf||'');if(!Number.isFinite(stamp))stamp=Number(last.closeTime||last.time);if(Number.isFinite(stamp)&&stamp>0&&stamp<1e12)stamp*=1000;const maxAge=Math.max(15*60*1000,({'1m':5,'3m':10,'5m':15,'15m':30,'30m':60,'1h':180,'2h':360,'4h':720,'6h':1080,'8h':1440,'12h':2160,'1d':4320,'3d':10080,'1w':20160,'1M':86400}[interval]||180)*60000);
@@ -10657,16 +10657,35 @@ body.nxapp #trades .nexfx-trade-row-summary,#trades .nexfx-trade-row-summary{fle
   body.nxapp #smartTradeExecution .execution-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   body.nxapp #botTestCard .autopilot-platform-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 }
-@media (min-width:1280px){
+/* phone "desktop site" mode is about 980px wide, so three columns start at 900 */
+@media (min-width:900px){
   body.nxapp[data-nx-screen="analysis"] #analysis{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 16px;align-items:start}
   body.nxapp[data-nx-screen="analysis"] #analysis>*{grid-column:1/-1}
   body.nxapp[data-nx-screen="analysis"] #analysis>#externalSignalReader{grid-column:1;margin-top:0!important}
   body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area{grid-column:2;margin-top:0!important}
 }
+@media (min-width:900px) and (max-width:1599px){
+  body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area>.two-col>div>.two-col{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* tall screens: no dark gap under short pages */
+@media (min-width:900px){
+  body.nxapp main.container{display:flex;flex-direction:column;min-height:calc(100vh - 332px)} /* header, footer, bottom bar */
+  body.nxapp main.container>*{flex-shrink:0}
+  body.nxapp[data-nx-screen="analysis"] main.container>#analysis,
+  body.nxapp[data-nx-screen="trades"] main.container>#trades{flex-grow:1}
+  body.nxapp[data-nx-screen="analysis"] #analysis{grid-template-rows:auto 1fr;align-content:stretch}
+  body.nxapp[data-nx-screen="analysis"] #analysis>#externalSignalReader,
+  body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area{align-self:stretch}
+  body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area{display:flex!important;flex-direction:column}
+  body.nxapp[data-nx-screen="analysis"] #analysis>.analysis-form-area>.two-col{flex:1 0 auto;align-items:stretch!important}
+}
 .nx-res-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px}
 .nx-res-head[hidden]{display:none}
 .nx-res-head b{font-size:22px;color:#f3d98b;letter-spacing:.3px}
 .nx-res-head span{font-size:13px;color:#eef2fb;border:1px solid #d4af3766;border-radius:20px;padding:3px 12px}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  body.nxapp main.container{min-height:calc(100vh - 220px)} /* no bottom bar with a mouse */
+}
 </style>
 <script id="nexfx-result-head">
 /* shows the coin and timeframe on top of a finished analysis */
@@ -10685,6 +10704,31 @@ body.nxapp #trades .nexfx-trade-row-summary,#trades .nexfx-trade-row-summary{fle
   const mo=new MutationObserver(paint);
   [pair,tf,entry].forEach(e=>mo.observe(e,{childList:true,characterData:true,subtree:true}));
   paint();
+})();
+</script>
+<style id="nexfx-tall">
+/* phone in "desktop site" mode held upright: the page is very tall and text is tiny */
+html.nx-tall body.nxapp #analysis>#externalSignalReader,
+html.nx-tall body.nxapp #analysis .nexfx-analysis-column,
+html.nx-tall body.nxapp #trades{zoom:1.3}
+html.nx-tall body.nxapp #analysis #externalSignalText{min-height:380px}
+/* one field per row: easier to read and fills the height */
+html.nx-tall body.nxapp #analysis .analysis-form-area>.two-col>div>.two-col{grid-template-columns:minmax(0,1fr)!important}
+html.nx-tall body.nxapp #analysis .analysis-form-area input,
+html.nx-tall body.nxapp #analysis .analysis-form-area select{min-height:54px}
+html.nx-tall body.nxapp #analysis .nexfx-result-grid{grid-template-columns:minmax(0,1fr)!important}
+html.nx-tall body.nxapp #analysis .nexfx-import-details{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html.nx-tall body.nxapp .navlinks-top a{font-size:17px!important}
+</style>
+<script id="nexfx-tall-js">
+(function(){
+  function check(){
+    const s=window.screen||{},w=s.width||0,h=s.height||0;
+    const upright=s.orientation&&s.orientation.type?s.orientation.type.indexOf('portrait')===0:h>w;
+    const tall=upright&&innerWidth>=900&&matchMedia('(pointer:coarse)').matches&&Math.max(w,h)/Math.max(1,Math.min(w,h))>1.7;
+    document.documentElement.classList.toggle('nx-tall',tall);
+  }
+  addEventListener('resize',check);addEventListener('orientationchange',check);check();
 })();
 </script>
 </body>
