@@ -3446,7 +3446,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.3.1 · 2026-12-15</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.3.2 · 2026-12-15</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4083,6 +4083,7 @@ const AuthController = {
       if(user){
         await restoreCloudStateForUser(user.uid);
         if(this.currentUser?.uid!==user.uid)return;
+        nexfxClaimGuestTrades(user.uid);
         await nexfxRestoreFirestoreTrades(user.uid);
         if(this.currentUser?.uid!==user.uid)return;
         saveState();
@@ -4851,6 +4852,25 @@ function nexfxTradeBackupKey(){return NEXFX_TRADE_STORAGE_PREFIX+"backup_"+encod
 let nexfxFirestoreTradeSaveTimer=null,nexfxFirestoreTradeUnsubscribe=null,nexfxFirestoreTradeSyncBusy=false,nexfxFirestoreTradeLastSaved="";
 function nexfxTradeMergeById(...lists){const byId=new Map();const stamp=t=>Math.max(Number(t&&t.updatedAt)||0,Number(t&&t.lastEventAt)||0,Number(t&&t.lastCheckedAt)||0,Number(t&&t.closedAt)||0,Number(t&&t.approvedAt)||0,Number(t&&t.createdAt)||0,Number(t&&t.deletedAt)||0);for(const list of lists){for(const t of (Array.isArray(list)?list:[])){if(!t||!t.id)continue;const old=byId.get(t.id);if(!old||stamp(t)>=stamp(old))byId.set(t.id,t)}}return [...byId.values()]}
 async function nexfxQueueFirestoreTradeSave(items){if(!AuthController.currentUser||!nexfxDb)return;const uid=AuthController.currentUser.uid;const payload=JSON.stringify(items);if(nexfxFirestoreTradeSaveTimer)clearTimeout(nexfxFirestoreTradeSaveTimer);nexfxFirestoreTradeSaveTimer=setTimeout(async()=>{if(AuthController.currentUser?.uid!==uid)return;try{await nexfxDb.collection("users").doc(uid).collection("private").doc("trades").set({trades:JSON.parse(payload),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});nexfxFirestoreTradeLastSaved=payload;const status=$("tradeMonitorStatus");if(status)status.textContent="تم حفظ سجل الصفقات على الجهاز والسحابة"}catch(error){console.warn("NEXFX Firestore trade backup:",error);const status=$("tradeMonitorStatus");if(status)status.textContent="الصفقات محفوظة محلياً؛ تعذّر نسخها للسحابة — تحقق من صلاحيات Firestore"}},1200)}
+function nexfxClaimGuestTrades(uid){
+  /* One-time move of trades saved while signed out into the first account that signs in. The guest copy is kept untouched. */
+  try{
+    if(!uid)return 0;
+    const P=NEXFX_TRADE_STORAGE_PREFIX,claimKey=P+"guest_claimed_by";
+    const owner=localStorage.getItem(claimKey);
+    if(owner)return 0;
+    const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}};
+    const guest=nexfxTradeMergeById(read(P+"backup_guest"),read(P+"guest"));
+    if(!guest.length){return 0}
+    const mine=nexfxTradeMergeById(read(P+encodeURIComponent(uid)),read(P+"backup_"+encodeURIComponent(uid)));
+    const have=new Set(mine.map(t=>t.id)),added=guest.filter(t=>!have.has(t.id)).length;
+    const merged=nexfxTradeMergeById(guest,mine);
+    localStorage.setItem(P+encodeURIComponent(uid),JSON.stringify(merged));
+    localStorage.setItem(P+"backup_"+encodeURIComponent(uid),JSON.stringify(merged));
+    localStorage.setItem(claimKey,uid);
+    return added;
+  }catch(error){console.warn("NEXFX guest trades move:",error);return 0}
+}
 async function nexfxRestoreFirestoreTrades(uid){if(!uid||AuthController.currentUser?.uid!==uid||!nexfxDb)return;if(nexfxFirestoreTradeUnsubscribe){nexfxFirestoreTradeUnsubscribe();nexfxFirestoreTradeUnsubscribe=null}nexfxFirestoreTradeSyncBusy=true;try{const ref=nexfxDb.collection("users").doc(uid).collection("private").doc("trades");const snap=await ref.get();if(AuthController.currentUser?.uid!==uid)return;const cloudTrades=snap.exists&&Array.isArray(snap.data()?.trades)?snap.data().trades:[];const local=nexfxReadTrades();const merged=nexfxTradeMergeById(cloudTrades,local);if(merged.length){localStorage.setItem(nexfxTradeStorageKey(),JSON.stringify(merged));localStorage.setItem(nexfxTradeBackupKey(),JSON.stringify(merged));if(JSON.stringify(merged)!==JSON.stringify(cloudTrades))await ref.set({trades:merged,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}else if(!snap.exists){const backup=JSON.parse(localStorage.getItem(nexfxTradeBackupKey())||"[]");if(Array.isArray(backup)&&backup.length){localStorage.setItem(nexfxTradeStorageKey(),JSON.stringify(backup));await ref.set({trades:backup,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}}nexfxFirestoreTradeUnsubscribe=ref.onSnapshot(snapshot=>{if(AuthController.currentUser?.uid!==uid||!snapshot.exists||nexfxFirestoreTradeSyncBusy)return;const remote=Array.isArray(snapshot.data()?.trades)?snapshot.data().trades:[];const current=nexfxReadTrades();const combined=nexfxTradeMergeById(current,remote);if(combined.length!==current.length||JSON.stringify(combined)!==JSON.stringify(current)){localStorage.setItem(nexfxTradeStorageKey(),JSON.stringify(combined));localStorage.setItem(nexfxTradeBackupKey(),JSON.stringify(combined));renderTradeMonitor()}});renderTradeMonitor();const status=$("tradeMonitorStatus");if(status)status.textContent="تم استعادة سجل الصفقات من التخزين المحلي والسحابي"}catch(error){console.warn("NEXFX Firestore trade restore:",error);const status=$("tradeMonitorStatus");if(status)status.textContent="تعذرت استعادة نسخة الصفقات السحابية؛ النسخة المحلية لم تُحذف"}finally{nexfxFirestoreTradeSyncBusy=false}}
 let nexfxServerSyncBusy=false;
 async function nexfxServerRequest(path,options={}){
