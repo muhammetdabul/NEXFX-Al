@@ -2945,7 +2945,7 @@ html.nx-skip #nx-cover{display:none!important}
     <a href="#trades" data-t="trades">الصفقات</a>
     <a class="nx-soon" href="#recommendations" data-t="recommendationsNav">التوصيات</a>
     <a href="#smartTradeExecution" data-t="smartExecutionNav">التنفيذ الذكي</a>
-    <a class="nx-soon" href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
+    <a href="#subscriptions" data-t="subscriptions">الاشتراكات</a>
     <a class="nx-more-link" href="#about">المزيد</a>
   </nav>
   <div class="header-actions">
@@ -3274,7 +3274,6 @@ html.nx-skip #nx-cover{display:none!important}
       <select id="executionPlatform">
         <option value="mt4">MetaTrader 4 (MT4)</option>
         <option value="mt5">MetaTrader 5 (MT5)</option>
-        <option value="ctrader">cTrader</option>
         <option value="binance">Binance</option>
       </select>
       <label for="executionEnvironment" data-t="executionEnvironment">بيئة التداول</label>
@@ -3365,7 +3364,6 @@ html.nx-skip #nx-cover{display:none!important}
         <div class="autopilot-platform-row"><strong>Binance Testnet</strong><span class="autopilot-locked" data-t="autopilotNotLinked">غير مربوط</span></div>
         <div class="autopilot-platform-row"><strong>MetaTrader 4</strong><span class="autopilot-locked" data-t="autopilotNeedsEA">يتطلب Expert Advisor</span></div>
         <div class="autopilot-platform-row"><strong>MetaTrader 5</strong><span class="autopilot-locked" data-t="autopilotNeedsEA">يتطلب Expert Advisor</span></div>
-        <div class="autopilot-platform-row"><strong>cTrader</strong><span class="autopilot-locked" data-t="autopilotNeedsAPI">يتطلب تطبيق Open API</span></div>
       </div>
       <div class="autopilot-safety" data-t="autopilotSafety">زر الطوارئ وقفل الأوامر لن يتحكما بمنصة خارجية قبل بناء الموصل وربطه واختباره. لا توجد أوامر تداول مفعّلة حالياً.</div>
     </div>
@@ -3408,9 +3406,37 @@ html.nx-skip #nx-cover{display:none!important}
   </div>
 </section>
 
-<section class="panel subscriptions-panel nx-soon" id="subscriptions" aria-labelledby="subscriptionsTitle">
+<section class="panel subscriptions-panel" id="subscriptions" aria-labelledby="subscriptionsTitle">
   <div class="section-title"><h2 id="subscriptionsTitle" data-t="subscriptions">الاشتراكات</h2></div>
-  <p class="muted" data-t="subscriptionsDesc">قريباً ستتوفر هنا باقات NEXFX AI وتفاصيل المزايا والأسعار. لن يتم تفعيل أي اشتراك أو دفع قبل اعتماد تفاصيل الباقات.</p>
+  <p class="muted" data-ar="اختر الخطة المناسبة لك. التفاصيل الحالية مبدئية، والاشتراك والدفع غير مفعّلين بعد." data-en="Choose the plan that suits you. These details are preliminary; subscriptions and payments are not active yet.">اختر الخطة المناسبة لك. التفاصيل الحالية مبدئية، والاشتراك والدفع غير مفعّلين بعد.</p>
+  <div class="nx33-plans">
+    <article class="nx33-plan ">
+      <h3 data-ar="المجانية" data-en="Free">المجانية</h3>
+      <p data-ar="للتعرّف على المنصة وتجربة أدواتها الأساسية." data-en="Get to know the platform and its core tools.">للتعرّف على المنصة وتجربة أدواتها الأساسية.</p>
+      <strong class="nx33-price" data-ar="السعر: قريباً" data-en="Price: soon">السعر: قريباً</strong>
+      <button type="button" class="secondary" disabled data-ar="قريباً" data-en="Coming soon">قريباً</button>
+      <ul><li class=""><span data-ar="أسعار العملات الرقمية اللحظية" data-en="Live crypto prices">أسعار العملات الرقمية اللحظية</span></li><li class=""><span data-ar="الشارت مع أدوات الرسم والمؤشرات" data-en="Chart with drawing tools and indicators">الشارت مع أدوات الرسم والمؤشرات</span></li><li class=""><span data-ar="التحليل الفني واليدوي" data-en="Technical and manual analysis">التحليل الفني واليدوي</span></li><li class=""><span data-ar="قراءة التوصيات الملصوقة" data-en="Read pasted signals">قراءة التوصيات الملصوقة</span></li><li class=""><span data-ar="مراقبة الصفقات والصفحة مفتوحة" data-en="Trade monitoring while the page is open">مراقبة الصفقات والصفحة مفتوحة</span></li></ul>
+    </article>
+    <article class="nx33-plan main">
+      <h3 data-ar="Pro" data-en="Pro">Pro</h3>
+      <p data-ar="للمتداول النشيط الذي يتابع السوق يومياً." data-en="For active traders who follow the market daily.">للمتداول النشيط الذي يتابع السوق يومياً.</p>
+      <strong class="nx33-price" data-ar="السعر: قريباً" data-en="Price: soon">السعر: قريباً</strong>
+      <button type="button" class="secondary" disabled data-ar="قريباً" data-en="Coming soon">قريباً</button>
+      <ul><li class=""><span data-ar="كل مزايا الخطة المجانية" data-en="Everything in Free">كل مزايا الخطة المجانية</span></li><li class="soon"><span data-ar="تنبيهات عند الدخول والأهداف والوقف" data-en="Alerts for entry, targets and stop">تنبيهات عند الدخول والأهداف والوقف</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li><li class="soon"><span data-ar="مزامنة الرسومات بين أجهزتك" data-en="Sync drawings across devices">مزامنة الرسومات بين أجهزتك</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li><li class="soon"><span data-ar="إحصاءات أداء موسّعة" data-en="Extended performance statistics">إحصاءات أداء موسّعة</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li></ul>
+    </article>
+    <article class="nx33-plan ">
+      <h3 data-ar="VIP" data-en="VIP">VIP</h3>
+      <p data-ar="للمحترف الذي يريد ربط أدواته بحساب تداول." data-en="For professionals who want to connect a trading account.">للمحترف الذي يريد ربط أدواته بحساب تداول.</p>
+      <strong class="nx33-price" data-ar="السعر: قريباً" data-en="Price: soon">السعر: قريباً</strong>
+      <button type="button" class="secondary" disabled data-ar="قريباً" data-en="Coming soon">قريباً</button>
+      <ul><li class=""><span data-ar="كل مزايا Pro" data-en="Everything in Pro">كل مزايا Pro</span></li><li class="soon"><span data-ar="الربط بحساب تجريبي (Binance Testnet)" data-en="Demo account link (Binance Testnet)">الربط بحساب تجريبي (Binance Testnet)</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li><li class="soon"><span data-ar="الربط مع MetaTrader 5" data-en="MetaTrader 5 link">الربط مع MetaTrader 5</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li><li class="soon"><span data-ar="دعم بأولوية" data-en="Priority support">دعم بأولوية</span><em data-ar="قريباً" data-en="Soon">قريباً</em></li></ul>
+    </article>
+  </div>
+  <table class="nx33-compare">
+    <thead><tr><th data-ar="المقارنة" data-en="Compare">المقارنة</th><th data-ar="المجانية" data-en="Free">المجانية</th><th>Pro</th><th>VIP</th></tr></thead>
+    <tbody><tr><th data-ar="الأسعار والشارت" data-en="Prices and chart">الأسعار والشارت</th><td>✓</td><td>✓</td><td>✓</td></tr><tr><th data-ar="التحليل ومراقبة الصفقات" data-en="Analysis and monitoring">التحليل ومراقبة الصفقات</th><td>✓</td><td>✓</td><td>✓</td></tr><tr><th data-ar="التنبيهات" data-en="Alerts">التنبيهات</th><td>—</td><td data-ar="قريباً" data-en="Soon">قريباً</td><td data-ar="قريباً" data-en="Soon">قريباً</td></tr><tr><th data-ar="المزامنة بين الأجهزة" data-en="Device sync">المزامنة بين الأجهزة</th><td>—</td><td data-ar="قريباً" data-en="Soon">قريباً</td><td data-ar="قريباً" data-en="Soon">قريباً</td></tr><tr><th data-ar="الربط بحساب تداول" data-en="Account linking">الربط بحساب تداول</th><td>—</td><td>—</td><td data-ar="قريباً" data-en="Soon">قريباً</td></tr></tbody>
+  </table>
+  <p class="nx33-risk" data-ar="التداول فيه مخاطرة وقد تخسر رأس مالك. المنصة أداة تحليل ومتابعة ولا تضمن أي أرباح." data-en="Trading is risky and you may lose your capital. The platform is an analysis and monitoring tool and guarantees no profit.">التداول فيه مخاطرة وقد تخسر رأس مالك. المنصة أداة تحليل ومتابعة ولا تضمن أي أرباح.</p>
 </section>
 
 <section class="panel" id="about">
@@ -3420,7 +3446,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.2 · 2026-12-14</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.3.1 · 2026-12-15</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4959,6 +4985,13 @@ function nexfxRevealTrade(trade){
   if(row){row.open=true;row.scrollIntoView({behavior:"smooth",block:"center"});return true;}
   return false;
 }
+function nexfxMarkMonitored(button,trade){
+  button.dataset.monitored=trade?"1":"";
+  const wrap=button.parentElement;let view=wrap.querySelector(".nx33-view");
+  if(!view){view=document.createElement("button");view.type="button";view.className="secondary nx33-view";view.textContent="عرض الصفقة";wrap.appendChild(view);}
+  view.hidden=!trade;
+  view.onclick=trade?()=>{const link=document.querySelector('a[href="#trades"]');if(link)link.click();setTimeout(()=>nexfxRevealTrade(trade),350);}:null;
+}
 function renderTradeApproval(){
   const wrap=$("tradeApprovalWrap"),button=$("approveTradeBtn");if(!wrap||!button)return;
   if(!lastAnalysis||lastAnalysis.mode==="external"){wrap.hidden=true;return;}
@@ -4974,12 +5007,12 @@ function renderTradeApproval(){
       return;
     }
     const exists=nexfxFindActiveDuplicate(lastAnalysis);
-    button.disabled=!!exists;button.textContent=exists?tradeApprovalText("duplicate"):tradeApprovalText("ready");
+    button.disabled=!!exists;button.textContent=exists?"✓ "+tradeApprovalText("duplicate"):tradeApprovalText("ready");nexfxMarkMonitored(button,exists);
     return;
   }
   const eligible=nexfxCanApproveAnalysis();wrap.hidden=!eligible;if(!eligible)return;
   const exists=nexfxFindActiveDuplicate(lastAnalysis);
-  button.disabled=!!exists;button.textContent=exists?"هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";
+  button.disabled=!!exists;button.textContent=exists?"✓ هذه التوصية قيد المراقبة بالفعل":"إضافة الصفقة إلى المراقبة";nexfxMarkMonitored(button,exists);
 }
 async function nexfxApproveCurrentTrade(data=lastAnalysis){
   // A click handler must never pass its Event as the analysis (that made the approve button do nothing).
@@ -7110,7 +7143,7 @@ $("chartTimeframeButtons").addEventListener("click",event=>{
 $("executionConnectBtn").addEventListener("click",()=>{
   const platform=$("executionPlatform").value;
   const environment=$("executionEnvironment").value;
-  const names={mt4:"MetaTrader 4",mt5:"MetaTrader 5",ctrader:"cTrader",binance:"Binance"};
+  const names={mt4:"MetaTrader 4",mt5:"MetaTrader 5",binance:"Binance"};
   const feedback=$("executionConnectionFeedback");
   if(environment==="live"){
     feedback.textContent=t("executionLiveBlocked");
@@ -7515,14 +7548,7 @@ try{saveState();}catch(error){console.warn("NEXFX save state:",error);}
         card.dataset.analysisCard === nextMode ? "true" : "false");
     });
     if (nextMode !== activeMode) {
-      // Clear only the visible/transient form fields and current output.
-      // Previously saved analysis history is intentionally left untouched.
-      ["entry", "stop", "tp1", "tp2", "signalIssuedAt", "signalIssuedAtDisplay"]
-        .forEach(id => { const field = document.getElementById(id); if (field) field.value = ""; });
-      const direction = document.getElementById("direction");
-      if (direction) direction.value = "buy";
-      if (typeof nexfxSelectedDate !== "undefined") nexfxSelectedDate = null;
-      const calendarTime=document.getElementById("signalCalendarTime");if(calendarTime)calendarTime.value="";
+      // Each section has its own run button, so typed manual levels are kept.
       if (typeof syncAnalysisResultMode === "function") syncAnalysisResultMode(nextMode);
       if (typeof clearAnalysisOutput === "function") clearAnalysisOutput("");
       activeMode = nextMode;
@@ -7923,7 +7949,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 #nx.out{opacity:0;transform:scale(1.1);pointer-events:none}
 #nx canvas{position:absolute;inset:0;width:100%;height:100%}
 .fl{position:absolute;left:-50%;right:-50%;bottom:-5%;height:55%;transform:perspective(420px) rotateX(62deg);opacity:.16;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}
-.fl::before{content:"";position:absolute;left:0;right:0;top:-56px;bottom:0;background:linear-gradient(var(--a) 1px,transparent 1px),linear-gradient(90deg,var(--a) 1px,transparent 1px);background-size:56px 56px;animation:fl 3s linear infinite;will-change:transform}
+.fl::before{content:"";position:absolute;left:0;right:0;top:-56px;bottom:0;background:linear-gradient(#3a5a96 1px,transparent 1px),linear-gradient(90deg,#3a5a96 1px,transparent 1px);background-size:56px 56px;animation:fl 3s linear infinite;will-change:transform}
 @keyframes fl{to{transform:translateY(56px)}}
 #nx::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#020817d0 0,#02081770 42%,transparent 78%)}
 .sc{z-index:2}
@@ -7935,9 +7961,9 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 #nx h2{margin:18px 0 10px;font-size:clamp(28px,8vw,56px);line-height:1.25;font-weight:800;background:linear-gradient(100deg,#fff 30%,var(--a) 65%,var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
 .s{max-width:520px;color:#aab6d0;font-size:clamp(14px,3.6vw,18px);line-height:1.8;margin:0 0 22px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(92vw,480px)}
-.c{background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid #ffffff1f;border-radius:18px;padding:14px;backdrop-filter:blur(10px);text-align:start;box-shadow:0 10px 40px #0006}
+.c{background:linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid #ffffff1f;border-radius:18px;padding:14px;backdrop-filter:blur(10px);text-align:start}
 .c small{color:#8b98b8;font-size:12px}.c b{display:block;font:700 19px ui-monospace,Menlo,monospace;margin-top:4px}
-.up{color:var(--b)}.dn{color:#eef2fb}
+.up{color:#2fcf8f}.dn{color:#f6586a}
 .ch{width:min(92vw,460px);background:#0a163299;border:1px solid #ffffff1f;border-radius:20px;padding:12px;backdrop-filter:blur(10px)}
 .ch svg{width:100%;display:block;overflow:visible}
 .ln{opacity:0;animation:none}
@@ -7949,7 +7975,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 .rg{position:relative;width:150px;height:150px;margin-bottom:6px}
 .rg svg{transform:rotate(-90deg)}
 .rg circle{fill:none;stroke-width:9;stroke-linecap:round}
-.rg .bgc{stroke:#ffffff14}.rg .fg{stroke:url(#gr);stroke-dasharray:314;stroke-dashoffset:314;filter:drop-shadow(0 0 8px var(--a))}
+.rg .bgc{stroke:#ffffff14}.rg .fg{stroke:url(#gr);stroke-dasharray:314;stroke-dashoffset:314}
 .sc.on .rg .fg{animation:rg 2s .4s ease forwards}
 @keyframes rg{to{stroke-dashoffset:235}}
 .rg div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 28px inherit;font-family:inherit}
@@ -7958,7 +7984,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 .rg small{font-size:11px;color:#8b98b8;font-weight:400}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr;margin-bottom:16px}
 .chips span{border:1px solid #ffffff2a;padding:6px 14px;border-radius:20px;font-size:13px;background:#ffffff0d}
-.lg{font-size:clamp(46px,14vw,92px);font-weight:900;letter-spacing:5px;direction:ltr;color:#fff;text-shadow:0 0 30px var(--a),0 0 80px color-mix(in srgb,var(--a) 50%,transparent)}
+.lg{font-size:clamp(46px,14vw,92px);font-weight:900;letter-spacing:5px;direction:ltr;color:#fff}
 .lg i{font-style:normal;color:var(--a)}
 .bt{display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:8px}
 .btn{border:0;cursor:pointer;font:800 19px inherit;font-family:inherit;color:#03111c;background:linear-gradient(100deg,var(--a),var(--b));padding:16px 46px;border-radius:60px;box-shadow:0 0 40px color-mix(in srgb,var(--a) 60%,transparent);animation:pl2 2.2s infinite}
@@ -7972,8 +7998,8 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
 .sk{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));left:14px;background:#0004;border:1px solid #d4af3755;color:#F3D98B;border-radius:20px;padding:6px 14px;font:12px inherit;font-family:inherit;cursor:pointer}
 .ds{position:absolute;z-index:6;bottom:6px;right:0;left:0;text-align:center;font-size:10px;color:#fff5}
 #nx h2{font-size:clamp(26px,7vw,52px)!important;color:transparent!important}
-#nx .btn{background:linear-gradient(100deg,#d4af37,#f3d98b)!important;color:#07122d!important;border:0!important;font-size:18px!important}
-#nx .btn.o{background:transparent!important;color:#f3d98b!important;border:1px solid #d4af3788!important;font-size:15px!important}
+#nx .btn{background:#f0b90b!important;color:#0b1220!important;border:0!important;font-size:18px!important;box-shadow:none!important;animation:none}
+#nx .btn.o{background:transparent!important;color:#eef2fb!important;border:1px solid #8ea0c4!important;font-size:15px!important}
 #nx .sk{background:#0a1632cc!important;color:#f3d98b!important;border:1px solid #d4af3755!important;font-size:12px!important}
 @media (max-height:520px){
   .sc{padding:8px 24px 26px}
@@ -8013,13 +8039,31 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     <div class="ch rv" style="--d:.5s">
       <svg viewBox="0 0 360 190">
         <g font-size="10" font-family="monospace" direction="ltr">
-          <line class="ln" style="--d:2.6s" x1="0" x2="300" y1="48" y2="48" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.6s" x="305" y="51" fill="#F3D98B">TP2</text>
-          <line class="ln" style="--d:2.4s" x1="0" x2="300" y1="78" y2="78" stroke="#F3D98B" stroke-dasharray="4 4"/><text class="ln" style="--d:2.4s" x="305" y="81" fill="#F3D98B">TP1</text>
-          <line class="ln" style="--d:2.2s" x1="0" x2="300" y1="125" y2="125" stroke="var(--a)" stroke-dasharray="4 4"/><text class="ln" style="--d:2.2s" x="305" y="128" fill="var(--a)">ENTRY</text>
-          <line class="ln" style="--d:2.8s" x1="0" x2="300" y1="165" y2="165" stroke="#8b98b8" stroke-dasharray="4 4"/><text class="ln" style="--d:2.8s" x="305" y="168" fill="#aab6d0">SL</text>
+          <line class="ln" style="--d:2.6s" x1="0" x2="300" y1="48" y2="48" stroke="#2fcf8f" stroke-dasharray="4 4"/><text class="ln" style="--d:2.6s" x="305" y="51" fill="#2fcf8f">TP2</text>
+          <line class="ln" style="--d:2.4s" x1="0" x2="300" y1="78" y2="78" stroke="#2fcf8f" stroke-dasharray="4 4"/><text class="ln" style="--d:2.4s" x="305" y="81" fill="#2fcf8f">TP1</text>
+          <line class="ln" style="--d:2.2s" x1="0" x2="300" y1="125" y2="125" stroke="#eef2fb" stroke-dasharray="4 4"/><text class="ln" style="--d:2.2s" x="305" y="128" fill="#eef2fb">ENTRY</text>
+          <line class="ln" style="--d:2.8s" x1="0" x2="300" y1="165" y2="165" stroke="#f6586a" stroke-dasharray="4 4"/><text class="ln" style="--d:2.8s" x="305" y="168" fill="#f6586a">SL</text>
         </g>
-        <polyline class="pl" pathLength="1" points="5,150 35,138 60,146 90,122 115,130 145,108 170,118 200,92 225,100 255,66 280,72 300,44"/>
-        <circle class="ln" style="--d:2.6s" cx="300" cy="44" r="5" fill="var(--b)"/>
+        <g class="ln" style="--d:0.30s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="10.0" x2="10.0" y1="134" y2="156"/><rect x="6.0" y="140" width="8" height="10"/></g>
+        <g class="ln" style="--d:0.39s" stroke="#f6586a" fill="#f6586a"><line x1="24.4" x2="24.4" y1="134" y2="154"/><rect x="20.4" y="140" width="8" height="8"/></g>
+        <g class="ln" style="--d:0.48s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="38.8" x2="38.8" y1="127" y2="154"/><rect x="34.8" y="133" width="8" height="15"/></g>
+        <g class="ln" style="--d:0.57s" stroke="#f6586a" fill="#f6586a"><line x1="53.2" x2="53.2" y1="127" y2="147"/><rect x="49.2" y="133" width="8" height="8"/></g>
+        <g class="ln" style="--d:0.66s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="67.6" x2="67.6" y1="116" y2="147"/><rect x="63.6" y="122" width="8" height="19"/></g>
+        <g class="ln" style="--d:0.75s" stroke="#f6586a" fill="#f6586a"><line x1="82.0" x2="82.0" y1="116" y2="134"/><rect x="78.0" y="122" width="8" height="6"/></g>
+        <g class="ln" style="--d:0.84s" stroke="#f6586a" fill="#f6586a"><line x1="96.4" x2="96.4" y1="122" y2="136"/><rect x="92.4" y="128" width="8" height="3"/></g>
+        <g class="ln" style="--d:0.93s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="110.8" x2="110.8" y1="110" y2="136"/><rect x="106.8" y="116" width="8" height="14"/></g>
+        <g class="ln" style="--d:1.02s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="125.2" x2="125.2" y1="102" y2="122"/><rect x="121.2" y="108" width="8" height="8"/></g>
+        <g class="ln" style="--d:1.11s" stroke="#f6586a" fill="#f6586a"><line x1="139.6" x2="139.6" y1="102" y2="121"/><rect x="135.6" y="108" width="8" height="7"/></g>
+        <g class="ln" style="--d:1.20s" stroke="#f6586a" fill="#f6586a"><line x1="154.0" x2="154.0" y1="109" y2="124"/><rect x="150.0" y="115" width="8" height="3"/></g>
+        <g class="ln" style="--d:1.29s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="168.4" x2="168.4" y1="98" y2="124"/><rect x="164.4" y="104" width="8" height="14"/></g>
+        <g class="ln" style="--d:1.38s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="182.8" x2="182.8" y1="86" y2="110"/><rect x="178.8" y="92" width="8" height="12"/></g>
+        <g class="ln" style="--d:1.47s" stroke="#f6586a" fill="#f6586a"><line x1="197.2" x2="197.2" y1="86" y2="106"/><rect x="193.2" y="92" width="8" height="8"/></g>
+        <g class="ln" style="--d:1.56s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="211.6" x2="211.6" y1="82" y2="106"/><rect x="207.6" y="88" width="8" height="12"/></g>
+        <g class="ln" style="--d:1.65s" stroke="#f6586a" fill="#f6586a"><line x1="226.0" x2="226.0" y1="82" y2="100"/><rect x="222.0" y="88" width="8" height="6"/></g>
+        <g class="ln" style="--d:1.74s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="240.4" x2="240.4" y1="60" y2="100"/><rect x="236.4" y="66" width="8" height="28"/></g>
+        <g class="ln" style="--d:1.83s" stroke="#f6586a" fill="#f6586a"><line x1="254.8" x2="254.8" y1="60" y2="79"/><rect x="250.8" y="66" width="8" height="7"/></g>
+        <g class="ln" style="--d:1.92s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="269.2" x2="269.2" y1="52" y2="79"/><rect x="265.2" y="58" width="8" height="15"/></g>
+        <g class="ln" style="--d:2.01s" stroke="#2fcf8f" fill="#2fcf8f"><line x1="283.6" x2="283.6" y1="38" y2="64"/><rect x="279.6" y="44" width="8" height="14"/></g>
       </svg>
     </div>
   </section>
@@ -8031,7 +8075,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
       <svg viewBox="0 0 120 120" width="150" height="150"><defs><linearGradient id="gr"><stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs><circle class="bgc" cx="60" cy="60" r="50"/><circle class="fg" cx="60" cy="60" r="50"/></svg>
       <div><svg class="sh" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.3-4.4"/></svg><small data-i="12">حد المخاطرة</small></div>
     </div>
-    <div class="chips rv" style="--d:.5s"><span>MT4</span><span>MT5</span><span>cTrader</span><span>Binance</span></div>
+    <div class="chips rv" style="--d:.5s"><span>MT4</span><span>MT5</span><span>Binance</span></div>
     <p class="s rv" style="--d:.65s" data-i="13">حدود خسارة يومية وإدارة مخاطرة لكل صفقة، وما في أمر بينفذ بدون موافقتك.</p>
   </section>
 
@@ -8083,16 +8127,14 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
   }
   /* خلفية: شموع متحركة + شبكة ذكاء اصطناعي تحلل */
   var cv=document.getElementById('cv'),x=cv.getContext('2d'),W,H,nodes=[],pulses=[],tags=[],C=[],cp=100,co=0,CW=22,fr=0,lastTag=0;
-  var NL=[4,7,7,5,2],TX=['RSI 68 ↑',T[19],T[20],T[21],T[22],T[23],T[24],'TP1 ✓',T[25],T[26]];
+  var NL=[4,7,7,5,2],TX=['RSI 68 ↑',T[19],T[20],T[21],T[23],T[24],'TP1 ✓',T[26]];
   function mk(){var o=cp,c=o+(Math.random()-.46)*7;cp=c;return{o:o,c:c,h:Math.max(o,c)+Math.random()*3.5,l:Math.min(o,c)-Math.random()*3.5}}
   for(var i=0;i<90;i++)C.push(mk());
   function build(){nodes=[];NL.forEach(function(n,li){for(var j=0;j<n;j++)nodes.push({l:li,x:W*(.08+li*.21),y:H*.16+(j+.5)/n*H*.68,f:0})})}
   function rs(){var r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);build()}
   rs();addEventListener('resize',rs);
   function col(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
-  var A0='#D4AF37',B0='#F3D98B',DN='#3d5a94';
-  function glow(c){var s=document.createElement('canvas');s.width=s.height=64;var g=s.getContext('2d');g.fillStyle=c;g.fillRect(0,0,64,64);g.globalCompositeOperation='destination-in';var r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.3,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return s}
-  var GA=glow(A0),GB=glow(B0);
+  var A0='#D4AF37',B0='#F3D98B',UP='#2fcf8f',DN='#f6586a',LN='#2b4270';
   var raf;(function lp(){
     var A=A0,B=B0,now=Date.now();fr++;
     x.clearRect(0,0,W,H);x.shadowBlur=0;
@@ -8103,36 +8145,33 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
     var top=H*.28,bot=H*.9,sc=(bot-top)/(mxv-mn||1);
     function Y(v){return bot-(v-mn)*sc}
     arr.forEach(function(k,i){
-      var px=W-(arr.length-1-i)*CW-co-CW/2,up=k.c>=k.o,c=up?A:DN;
-      x.globalAlpha=up?.5:.8;x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2;
+      var px=W-(arr.length-1-i)*CW-co-CW/2,up=k.c>=k.o,c=up?UP:DN;
+      x.globalAlpha=.6;x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2;
       x.beginPath();x.moveTo(px,Y(k.h));x.lineTo(px,Y(k.l));x.stroke();
       var a=Y(k.o),b=Y(k.c);x.fillRect(px-6,Math.min(a,b),12,Math.max(2,Math.abs(a-b)));
     });
     x.strokeStyle=B;x.beginPath();
     arr.forEach(function(k,i){var px=W-(arr.length-1-i)*CW-co-CW/2;i?x.lineTo(px,Y(k.c)):x.moveTo(px,Y(k.c))});
-    x.globalAlpha=.14;x.lineWidth=8;x.stroke();x.globalAlpha=.6;x.lineWidth=2;x.stroke();
+    x.globalAlpha=.45;x.lineWidth=1.5;x.stroke();
     /* شبكة الذكاء الاصطناعي */
-    x.globalAlpha=.09;x.strokeStyle=A;x.lineWidth=1;
+    x.globalAlpha=.35;x.strokeStyle=LN;x.lineWidth=1;
     x.beginPath();nodes.forEach(function(a){nodes.forEach(function(b){if(b.l===a.l+1){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)}})});x.stroke();
     if(fr%5===0){var l=Math.floor(Math.random()*(NL.length-1)),as=nodes.filter(function(q){return q.l===l}),bs=nodes.filter(function(q){return q.l===l+1});
       pulses.push({a:as[Math.floor(Math.random()*as.length)],b:bs[Math.floor(Math.random()*bs.length)],t:0})}
     pulses=pulses.filter(function(p){
       p.t+=.025;var px=p.a.x+(p.b.x-p.a.x)*p.t,py=p.a.y+(p.b.y-p.a.y)*p.t;
-      x.globalAlpha=.6;x.drawImage(GB,px-17,py-17,34,34);x.globalAlpha=.95;x.fillStyle=B;x.beginPath();x.arc(px,py,3,0,7);x.fill();
+      x.globalAlpha=.85;x.fillStyle=p.a.l%2?DN:UP;x.beginPath();x.arc(px,py,2.4,0,7);x.fill();
       if(p.t>=1){p.b.f=1;return false}return true});
-    nodes.forEach(function(q){q.f*=.93;var al=.5+q.f*.5,rr=3.5+q.f*4,gs=rr+6+q.f*18;x.globalAlpha=al*.55;x.drawImage(GA,q.x-gs,q.y-gs,gs*2,gs*2);x.globalAlpha=al;x.fillStyle=A;x.beginPath();x.arc(q.x,q.y,rr,0,7);x.fill()});
+    nodes.forEach(function(q){q.f*=.93;x.globalAlpha=.55+q.f*.4;x.fillStyle='#4a66a0';x.beginPath();x.arc(q.x,q.y,3+q.f*2,0,7);x.fill()});
     x.shadowBlur=0;
-    /* شعاع المسح */
-    var sx=(now/9)%(W+240)-120,g=x.createLinearGradient(sx-120,0,sx+4,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.6,A);g.addColorStop(1,'rgba(0,0,0,0)');
-    x.globalAlpha=.09;x.fillStyle=g;x.fillRect(sx-120,0,124,H);
     /* عبارات التحليل */
     if(now-lastTag>900){lastTag=now;tags.push({s:TX[Math.floor(Math.random()*TX.length)],x:W*.12+Math.random()*W*.76,y:H*.14+Math.random()*H*.72,t:0})}
     x.font='600 13px "Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif';x.textAlign='center';
     tags=tags.filter(function(g2){
       g2.t+=.012;var al=Math.sin(Math.min(1,g2.t)*Math.PI),w=x.measureText(g2.s).width+24;
-      x.globalAlpha=al*.9;x.fillStyle='#0a1632dd';x.strokeStyle=A;x.lineWidth=1;
+      x.globalAlpha=al*.9;x.fillStyle='#0a1632dd';var good=[T[19],T[20],T[23],'TP1 ✓'].indexOf(g2.s)>=0;x.strokeStyle=good?UP:'#3a4f7a';x.lineWidth=1;
       x.fillRect(g2.x-w/2,g2.y-14,w,28);x.strokeRect(g2.x-w/2,g2.y-14,w,28);
-      x.fillStyle='#eef2fb';x.fillText(g2.s,g2.x,g2.y+5);
+      x.fillStyle=good?UP:'#eef2fb';x.fillText(g2.s,g2.x,g2.y+5);
       return g2.t<1});
     /* HUD */
     x.globalAlpha=.55+.45*Math.sin(now/300);x.fillStyle=B;x.textAlign='center';x.font='700 12px "Segoe UI",Tahoma,"Noto Sans","PingFang SC","Microsoft YaHei","Hiragino Sans","Malgun Gothic","Nirmala UI",sans-serif';
@@ -8181,7 +8220,7 @@ button[style*="box-shadow"],.btn[style*="box-shadow"]{
       select.value=mode;
       root.dataset.mode=mode;
       if(directionField){directionField.hidden=false;directionField.removeAttribute("aria-hidden");}
-      if(manualPairField){manualPairField.hidden=mode!=="manual";manualPairField.setAttribute("aria-hidden",mode!=="manual"?"true":"false");}
+      if(manualPairField){manualPairField.hidden=false;manualPairField.removeAttribute("aria-hidden");}
       if(manualLevels){
         // Manual inputs belong permanently beneath the Manual card.
         // Keep them visible when Technical mode is selected; the mode value
@@ -8931,7 +8970,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     const view=document.createElement('button');view.type='button';view.textContent='عرض الصفقة';
     view.addEventListener('click',()=>{const link=document.querySelector('a[href="#trades"]');if(link)link.click();setTimeout(()=>nexfxRevealTrade(dup),350);});
     dupBox.append(head,state,view);
-    status.textContent='هذه التوصية قيد المراقبة بالفعل — لن تُضاف مرة ثانية.';
+    const warn=$('externalSignalParseDetails')?.querySelector('.nexfx-import-warning');if(warn)warn.hidden=true;
    }
    if(eligible&&!dup){
     const snapshot={key:'nexfx-ext-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),symbol:cryptoPairFromTradingView(r.asset[2]),direction:r.direction,entry:Number(r.entry),stop:Number(r.stop),tp1:Number(r.tp1),tp2:Number(r.tp2),issuedAt:Number(r.issuedAt)||0};
@@ -10953,6 +10992,131 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .nexfx-dup-box span{color:#d7deea;font-size:13px}
 .nexfx-dup-box button{min-height:44px;border:1px solid rgba(212,175,55,.6);border-radius:10px;background:transparent;color:#f0d58d;font:inherit;font-weight:700;cursor:pointer}
 </style>
+<style id="nexfx-v33">
+:root{--nx33-gold:#f0b90b;--nx-up:#45dc97;--nx-down:#ff6b7a;--nx-line:#5d6f96;--nx-sec:#16233f}
+/* flat: no glow anywhere */
+html body :is(button,.primary,.secondary,.nx-tab,.nx-tab *,.panel,.panel *,#nxTabs,#nxTabs *):not(.signal-calendar-popup):not(#_a):not(#_b):not(#_c){box-shadow:none!important;text-shadow:none!important;filter:none!important}
+/* one primary action */
+html body :is(.primary,.nx33-run):not(#_a):not(#_b):not(#_c){background:var(--nx33-gold)!important;background-image:none!important;color:#0b1220!important;border:1px solid var(--nx33-gold)!important;font-weight:800!important;animation:none!important}
+html body :is(.secondary,#clearManualFields,.nx33-run.again):not(#_a):not(#_b):not(#_c){background:var(--nx-sec)!important;background-image:none!important;color:#fff!important;border:1px solid var(--nx-line)!important;animation:none!important}
+html body :is(button,.primary,.secondary):disabled:not(#_a):not(#_b):not(#_c){background:#111a30!important;color:#7a86a3!important;border-color:#202c48!important;opacity:1!important;cursor:default!important}
+html body #botEmergencyStop:not(#_a):not(#_b):not(#_c){border-color:var(--nx-down)!important;color:var(--nx-down)!important;background:transparent!important}
+html body #botEmergencyStop:disabled:not(#_a):not(#_b):not(#_c){border-color:#5a2e3a!important;color:#9c5a66!important}
+/* selected chips: quiet, not a second primary button */
+html body :is(#chartTimeframeButtons button.active,#marketButtons .active,.market-btn.active,.market.active,#showAll.active,#showFav.active,.category.active):not(#_a):not(#_b):not(#_c){background:#1b2b4d!important;background-image:none!important;color:var(--nx33-gold)!important;border:1px solid var(--nx33-gold)!important}
+.nx33-view{width:100%;min-height:44px;margin-top:8px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.nx33-view[hidden]{display:none!important}
+#tradeApprovalWrap:has(#approveTradeBtn[data-monitored="1"]) small{display:none!important}
+html body #approveTradeBtn[data-monitored="1"]:not(#_a):not(#_b):not(#_c){background:#1a2338!important;color:#9aa6c0!important;border-color:#2c3854!important}
+.nexfx-dup-box button{border:1px solid var(--nx-line);background:var(--nx-sec);color:#fff}
+/* trading colours */
+html body .signal-up{color:var(--nx-up)!important}html body .signal-down{color:var(--nx-down)!important}
+html body .nexfx-trade-tile.tone-profit b,html body .nexfx-trade-tile.tone-target b,html body .nexfx-trade-tile.tone-buy b{color:var(--nx-up)!important}
+html body .nexfx-trade-tile.tone-loss b,html body .nexfx-trade-tile.tone-stop b,html body .nexfx-trade-tile.tone-sell b{color:var(--nx-down)!important}
+/* analysis */
+#analysis .nexfx-run-row{display:none!important}
+#analysis .nx33-actions{display:flex;gap:8px;width:100%;align-items:stretch}
+#analysis .nexfx-manual-column .nx33-actions{order:1}
+#analysis .nexfx-manual-column>.signal-box{order:2}
+#analysis .nx33-run{flex:1 1 auto;min-height:48px;border-radius:10px;font:inherit;font-size:15px;cursor:pointer}
+#analysis #clearManualFields{flex:0 0 auto;min-width:104px;min-height:48px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+#analysis .nx33-what{color:#c9d3ea;font-size:13px;text-align:center}
+#analysis .nexfx-analysis-column>.analysis-mode-card{background:transparent!important;border:0!important;border-bottom:1px solid #2b3d60!important;border-radius:0!important;min-height:0!important;padding:2px 2px 10px!important}
+#analysis .nexfx-analysis-column>.analysis-mode-card strong{font-size:15px!important;color:var(--gold2,#e4c77b)!important}
+#analysis .nexfx-analysis-column>.analysis-mode-card small{font-size:12px!important;line-height:1.6!important}
+#analysis .nexfx-manual-column label,#analysis .nexfx-manual-column small{font-size:12px!important}
+#analysis .nexfx-manual-column input,#analysis .nexfx-manual-column select{font-size:16px!important}
+#analysis .nexfx-technical-column .signal-cell small,#analysis .nexfx-manual-column .signal-cell small{font-size:12px!important}
+#analysis .signal-box #resultTitle:not(.signal-up):not(.signal-down){border:0!important;background:transparent!important}
+.nx33-tabs{display:none}
+@media(max-width:700px){
+  #analysis .nx33-tabs{display:flex;gap:4px;margin:6px 0 12px;padding:4px;border:1px solid #2b3d60;border-radius:12px;background:#07102a;direction:rtl}
+  html body .nx33-tabs button:not(#_a):not(#_b):not(#_c){flex:1;min-height:42px;border:0!important;border-bottom:2px solid transparent!important;border-radius:9px;background:transparent!important;color:#93a3c0!important;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  html body .nx33-tabs button[aria-selected="true"]:not(#_a):not(#_b):not(#_c){background:#1b2b4d!important;color:var(--nx33-gold)!important;border-bottom-color:var(--nx33-gold)!important}
+  html body #analysis[data-nxtab="technical"] :is(#externalSignalReader,.nexfx-manual-column):not(#_a):not(#_b):not(#_c),
+  html body #analysis[data-nxtab="manual"] :is(#externalSignalReader,.nexfx-technical-column):not(#_a):not(#_b):not(#_c),
+  html body #analysis[data-nxtab="paste"] .analysis-form-area:not(#_a):not(#_b):not(#_c){display:none!important}
+  #analysis .nexfx-analysis-column>.analysis-mode-card,#analysis .nexfx-technical-column>.analysis-column-heading{display:none!important}
+}
+/* trades: the technical-only summary is folded so figures are not shown twice */
+#nexfxPerformancePanel.nx33-folded>:not(.nexfx-performance-head){display:none!important}
+#nexfxPerformancePanel .nexfx-performance-head{cursor:pointer}
+#nexfxPerformancePanel .nexfx-performance-head::after{content:"▾";color:#93a3c0;margin-inline-start:auto}
+html body .info-trigger,html body #nexfxPerformancePanel .nexfx-performance-title button{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;flex:0 0 28px!important;padding:0!important;border-radius:50%!important}
+/* execution page: one heading colour */
+html body #smartTradeExecution h3,html body #smartTradeExecution h4{color:var(--gold2,#e4c77b)!important}
+/* subscriptions */
+.nx33-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.nx33-plan{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #2b3d60;border-radius:14px;background:#0a1430}
+.nx33-plan.main{border-color:var(--nx33-gold)}
+html body .nx33-plan h3:not(#_a):not(#_b):not(#_c){margin:0;font-size:20px!important;color:#fff!important}html body .nx33-plan p:not(#_a):not(#_b):not(#_c){margin:0;color:#aab4cc;font-size:14px!important;line-height:1.7}
+.nx33-price{color:var(--nx33-gold);font-size:15px}
+.nx33-plan button{min-height:44px;border-radius:10px;font:inherit;font-weight:700}
+.nx33-plan ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.nx33-plan li{display:flex;gap:8px;align-items:baseline;font-size:13px;color:#e6ebf7}
+.nx33-plan li::before{content:"✓";color:var(--nx-up);font-weight:800}
+.nx33-plan li.soon{color:#aab4cc}.nx33-plan li.soon::before{content:"○";color:#6b7794}
+.nx33-plan li em{font-style:normal;font-size:11px;color:#93a3c0;border:1px solid #2b3d60;border-radius:20px;padding:0 8px;margin-inline-start:auto;white-space:nowrap}
+.nx33-compare{width:100%;border-collapse:collapse;font-size:13px}
+.nx33-compare th,.nx33-compare td{border-bottom:1px solid #22314f;padding:10px 6px;text-align:center;color:#e6ebf7}
+.nx33-compare th:first-child{text-align:start;color:#93a3c0}
+html body .nx33-risk{color:#93a3c0;font-size:13px!important;line-height:1.7;margin:12px 0 0}
+@media(max-width:700px){.nx33-plans{grid-template-columns:1fr}}
+html body #subscriptions>p.muted:not(#_a):not(#_b):not(#_c){font-size:14px!important}
+html body #analysis .nexfx-manual-column :is(label,.field small):not(#_a):not(#_b):not(#_c){font-size:13px!important;line-height:1.5!important}
+html body #analysis :is(.signal-cell small,.result-meta,#resultText):not(#_a):not(#_b):not(#_c){font-size:12px!important}
+html body #parseExternalSignalBtn:not(#_a):not(#_b):not(#_c){flex:2 1 0!important;font-size:14px!important}
+@media(min-width:900px) and (max-width:1150px){html body .navlinks-top{flex-wrap:nowrap!important;gap:4px!important}html body .navlinks-top a{font-size:12px!important;padding:6px 7px!important;white-space:nowrap}}
+</style>
+<script id="nexfx-v33-js">
+(function(){
+  "use strict";
+  function init(){
+  const root=document.getElementById("analysis"),select=document.getElementById("analysisMode"),engine=document.getElementById("runAnalysis");
+  const isAr=()=>(document.documentElement.lang||"ar").indexOf("ar")===0;
+  const manual=root&&root.querySelector(".nexfx-manual-column"),tech=root&&root.querySelector(".nexfx-technical-column");
+  if(root&&select&&engine&&manual&&tech){
+    const make=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;return e};
+    const run=mode=>{if(select.value!==mode){select.value=mode;select.dispatchEvent(new Event("change",{bubbles:true}));}engine.click();};
+    const button=mode=>{const b=make("button","nx33-run");b.type="button";b.id=mode==="manual"?"nx33RunManual":"nx33RunTech";b.addEventListener("click",()=>run(mode));return b};
+    const rowM=make("div","nx33-actions"),rowT=make("div","nx33-actions"),runM=button("manual"),runT=button("technical"),what=make("div","nx33-what");
+    const clear=document.getElementById("clearManualFields");
+    rowM.appendChild(runM);if(clear)rowM.appendChild(clear);manual.appendChild(rowM);
+    rowT.appendChild(runT);tech.insertBefore(what,tech.querySelector(".signal-box"));tech.insertBefore(rowT,what.nextSibling);
+    const tabs=make("div","nx33-tabs");tabs.setAttribute("role","tablist");
+    const names=[["technical","التحليل الفني","Technical"],["manual","التحليل اليدوي","Manual"],["paste","لصق توصية","Paste signal"]];
+    const show=name=>{root.dataset.nxtab=name;[...tabs.children].forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===name?"true":"false"));label();};
+    names.forEach(n=>{const b=make("button","");b.type="button";b.dataset.tab=n[0];b.setAttribute("role","tab");b.addEventListener("click",()=>show(n[0]));tabs.appendChild(b)});
+    const reader=document.getElementById("externalSignalReader");reader.parentNode.insertBefore(tabs,reader);
+    function label(){
+      const ar=isAr();
+      [...tabs.children].forEach((b,i)=>{b.textContent=names[i][ar?1:2]});
+      runT.textContent=ar?"تشغيل التحليل الفني":"Run technical analysis";
+      runM.textContent=ar?"تحليل الصفقة اليدوية":"Analyse manual trade";
+      try{const tf=document.getElementById("timeframe").value;what.textContent=(ar?"العملة: ":"Asset: ")+selected[0]+" · "+tf.toUpperCase();}catch(e){}
+    }
+    new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+    new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:["data-nx-screen"]});
+    document.getElementById("timeframe").addEventListener("change",label);
+    document.getElementById("assetList").addEventListener("click",()=>setTimeout(label,0));
+    new MutationObserver(()=>{runM.disabled=runT.disabled=engine.disabled}).observe(engine,{attributes:true,attributeFilter:["disabled"]});
+    show("technical");
+  }
+  const perf=document.getElementById("nexfxPerformancePanel");
+  if(perf){
+    perf.classList.add("nx33-folded");
+    perf.querySelector(".nexfx-performance-head").addEventListener("click",e=>{if(!e.target.closest("button"))perf.classList.toggle("nx33-folded")});
+    const title=perf.querySelector(".nexfx-performance-title strong");if(title)title.textContent="تفصيل نتائج التحليل الفني";
+    const note=document.querySelector("#trades .nexfx-points-note");if(note)note.after(perf);
+  }
+  const subs=document.getElementById("subscriptions");
+  function translate(){const k=isAr()?"ar":"en";subs.querySelectorAll("[data-ar]").forEach(e=>{e.textContent=e.dataset[k]})}
+  if(subs){new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});translate();}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0),{once:true});
+  else setTimeout(init,0);
+})();
+</script>
 </body>
 </html>
 
