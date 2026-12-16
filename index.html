@@ -3446,7 +3446,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.3.2 · 2026-12-15</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.4 · 2026-12-16</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9665,7 +9665,7 @@ try{flags.loupe=localStorage.getItem("nexfx.loupe")!=="0";}catch(_){}
 const KEY=s=>"nexfx.draw.v1."+s;
 const uid=()=>Math.random().toString(36).slice(2,9);
 function load(){try{drawings=JSON.parse(localStorage.getItem(KEY(symbol))||"[]");}catch(_){drawings=[];}if(!Array.isArray(drawings))drawings=[];selId=null;undo=[];redo=[];cur=null;tmpRuler=null;mt=null;}
-function save(){try{localStorage.setItem(KEY(symbol),JSON.stringify(drawings));}catch(_){}}
+function save(){try{localStorage.setItem(KEY(symbol),JSON.stringify(drawings));}catch(_){}try{if(window.nexfxDrawSync)window.nexfxDrawSync.saved(symbol);}catch(_){}}
 const snap=()=>JSON.stringify(drawings);
 function pushUndo(s){undo.push(s);if(undo.length>40)undo.shift();redo=[];}
 const sel=()=>drawings.find(d=>d.id===selId)||null;
@@ -10217,7 +10217,7 @@ function tick(){
 updateUI();
 requestAnimationFrame(tick);
 window.nexfxCrossTime=()=>mode==="cross"&&mt?mt.t:null;
-window.nexfxChartPro={get drawings(){return drawings;},get flags(){return flags;},get mode(){return mode;},setMode,redraw:()=>{dirty=true;}};
+window.nexfxChartPro={get drawings(){return drawings;},get flags(){return flags;},get mode(){return mode;},get symbol(){return symbol;},setMode,redraw:()=>{dirty=true;},reload:(sym)=>{if(sym&&sym!==symbol)return false;if(cur||drag||tmpRuler)return false;load();updateUI();dirty=true;lastSig="";return true;}};
 }catch(err){console.warn("NEXFX chart tools failed to start:",err);}
 })();
 </script>
@@ -11135,6 +11135,104 @@ html body #parseExternalSignalBtn:not(#_a):not(#_b):not(#_c){flex:2 1 0!importan
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,0),{once:true});
   else setTimeout(init,0);
+})();
+</script>
+<script id="nexfx-draw-sync">
+/* v3.4: chart drawings follow the signed-in account. Last edit wins, per symbol. Local copy is always kept. */
+(function(){
+"use strict";
+const PFX="nexfx.draw.v1.",META="nexfx.draw.meta.v1.",OWNER="nexfx.draw.owner.v1",BAK="nexfx.draw.backup.v1.";
+const safe=s=>String(s||"").replace(/[^A-Za-z0-9_-]/g,"_");
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(_){}};
+let uid=null,ready=false,busy=false,lastPull=0,lastSym="";
+const timers={};
+const hasDb=()=>{try{return typeof nexfxDb!=="undefined"&&!!nexfxDb&&typeof firebase!=="undefined"}catch(_){return false}};
+const docRef=u=>nexfxDb.collection("users").doc(u).collection("private").doc("drawings");
+function localSymbols(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(PFX)===0)out.push(k.slice(PFX.length))}}catch(_){}return out}
+function readLocal(sym){try{const v=JSON.parse(lsGet(PFX+sym)||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}}
+const metaOf=sym=>Number(lsGet(META+sym))||0;
+function reloadShown(sym,tries){
+  const cp=window.nexfxChartPro;
+  if(!cp||cp.symbol!==sym)return;
+  let ok=false;try{ok=cp.reload(sym)}catch(_){}
+  if(!ok&&(tries||0)<6)setTimeout(()=>reloadShown(sym,(tries||0)+1),1500);
+}
+function push(sym){
+  if(!uid||!ready||!hasDb())return;
+  const u=uid;
+  clearTimeout(timers[sym]);
+  timers[sym]=setTimeout(async()=>{
+    if(uid!==u)return;
+    try{
+      const d=JSON.stringify(readLocal(sym));
+      if(d.length>200000){console.warn("NEXFX drawings too large to sync:",sym);return}
+      const t=metaOf(sym)||Date.now();
+      await docRef(u).set({symbols:{[safe(sym)]:{s:sym,t:t,d:d}},updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    }catch(e){console.warn("NEXFX drawings save:",e)}
+  },1000);
+}
+async function pull(){
+  if(!uid||!ready||busy||!hasDb())return;
+  busy=true;const u=uid;
+  try{
+    const snap=await docRef(u).get();
+    if(uid!==u)return;
+    const data=snap.exists?snap.data():null;
+    const cloud=(data&&data.symbols&&typeof data.symbols==="object")?data.symbols:{};
+    const seen=new Set();
+    Object.keys(cloud).forEach(key=>{
+      const c=cloud[key];
+      if(!c||!c.s||typeof c.d!=="string")return;
+      seen.add(c.s);
+      const lt=metaOf(c.s),ct=Number(c.t)||0;
+      if(ct>lt){
+        let arr;try{arr=JSON.parse(c.d)}catch(_){return}
+        if(!Array.isArray(arr))return;
+        const old=lsGet(PFX+c.s);
+        if(old&&old!=="[]"&&!lt)lsSet(BAK+c.s,old);
+        lsSet(PFX+c.s,JSON.stringify(arr));lsSet(META+c.s,String(ct));
+        reloadShown(c.s,0);
+      }else if(lt>ct){push(c.s)}
+    });
+    localSymbols().forEach(sym=>{
+      if(seen.has(sym))return;
+      if(!readLocal(sym).length)return;
+      if(!metaOf(sym))lsSet(META+sym,String(Date.now()));
+      push(sym);
+    });
+  }catch(e){console.warn("NEXFX drawings load:",e)}
+  finally{busy=false;lastPull=Date.now()}
+}
+window.nexfxDrawSync={
+  saved(sym){
+    if(!sym)return;
+    lsSet(META+sym,String(Date.now()));
+    push(sym);
+  }
+};
+function start(){
+  if(typeof firebase==="undefined"||!firebase.auth)return;
+  firebase.auth().onAuthStateChanged(user=>{
+    ready=false;uid=user?user.uid:null;
+    if(!user)return;
+    const owner=lsGet(OWNER);
+    if(owner&&owner!==user.uid){
+      /* another account used this browser before: keep its drawings aside, never mix them into this account */
+      localSymbols().forEach(s=>{const v=lsGet(PFX+s);if(v&&v!=="[]")lsSet(BAK+owner+"."+s,v);lsDel(PFX+s);lsDel(META+s)});
+      const cp=window.nexfxChartPro;if(cp&&cp.symbol){try{cp.reload(cp.symbol)}catch(_){}}
+    }
+    lsSet(OWNER,user.uid);
+    ready=true;pull();
+  });
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid&&Date.now()-lastPull>15000)pull()});
+  setInterval(()=>{
+    const cp=window.nexfxChartPro,sym=cp&&cp.symbol;
+    if(sym&&sym!==lastSym){lastSym=sym;if(uid&&Date.now()-lastPull>15000)pull()}
+  },2000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(start,0));else setTimeout(start,0);
 })();
 </script>
 </body>
