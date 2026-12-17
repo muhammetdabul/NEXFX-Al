@@ -10,6 +10,7 @@ metals endpoints. This adapter adds only SiftingIO Forex bars and an SSE bridge
 for the single shared SiftingIO WebSocket connection.
 """
 import json
+import gzip
 import os
 import queue
 import sys
@@ -27,8 +28,8 @@ SIFTING_REST = "https://api.sifting.io/v1"
 SIFTING_WS = "wss://stream.sifting.io/ws/v1"
 API_KEY = os.environ.get("SIFTINGIO_API_KEY", "").strip()
 ALLOWED_SYMBOLS = {"EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD"}
-REST_INTERVALS = {"1m", "5m", "15m", "30m", "1h"}
-ALL_INTERVALS = REST_INTERVALS | {"4h", "1d"}
+REST_INTERVALS = {"1m", "5m", "15m", "30m", "1h", "1d"}
+ALL_INTERVALS = REST_INTERVALS | {"4h"}
 INTERVAL_SECONDS = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 
 
@@ -42,21 +43,28 @@ def fetch_sifting_json(path, params=None, timeout=12):
     url = SIFTING_REST + path
     if params:
         url += "?" + urlencode(params)
-    req = Request(url, headers={"X-API-Key": API_KEY, "Accept": "application/json", "User-Agent": "NEXFX-AI/1.0"})
+    req = Request(url, headers={
+        "X-API-Key": API_KEY,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip",
+        "User-Agent": "NEXFX-AI/1.0",
+    })
     with urlopen(req, timeout=timeout) as response:
         raw = response.read(4_000_001)
         if len(raw) > 4_000_000:
             raise ValueError("SiftingIO response too large")
+        if response.headers.get("Content-Encoding", "").lower() == "gzip":
+            raw = gzip.decompress(raw)
         return json.loads(raw.decode("utf-8"))
 
 
 class ForexFeed:
-    """One upstream socket, five supported forex symbols shared by ticker and chart clients."""
+    """One upstream socket, two ticker symbols plus up to three chart symbols."""
     def __init__(self):
         self.lock = threading.RLock()
         self.clients = {}  # client id -> (symbol, queue)
         self.latest = {}
-        self.desired = set(ALLOWED_SYMBOLS)
+        self.desired = {"EURUSD", "GBPUSD"}
         self.thread = None
         self.stop_event = threading.Event()
         self.next_client_id = 0
@@ -68,11 +76,11 @@ class ForexFeed:
         self.thread.start()
 
     def _rebuild_desired(self):
-        # Subscribe to the complete five-pair watchlist once at startup.
-        # Do not wait for browser EventSource clients to arrive one by one:
-        # that caused needless subscribe/unsubscribe churn during page load.
-        # The chart and ticker share this same upstream connection.
-        self.desired = set(ALLOWED_SYMBOLS)
+        charts = {symbol for symbol, _q in self.clients.values()}
+        wanted = {"EURUSD", "GBPUSD"} | charts
+        if len(wanted) > 5:
+            return False
+        self.desired = wanted
         return True
 
     def add_client(self, symbol):
