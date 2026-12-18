@@ -11581,17 +11581,24 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
     panel.style.cssText="margin:8px 0;padding:8px 11px;border:1px solid rgba(201,162,74,.35);border-radius:8px;background:rgba(7,19,33,.92);color:#e7edf5;font:12px Arial,sans-serif;direction:rtl";
     panel.textContent="فحص اتصال Render وSiftingIO…";
     host.appendChild(panel);
-    fetch(root.replace(/\/+$/,'')+"/health",{cache:"no-store"})
+    var base=root.replace(/\/+$/,'');
+    fetch(base+"/health",{cache:"no-store"})
       .then(function(r){if(!r.ok)throw new Error("Render HTTP "+r.status);return r.json();})
       .then(function(d){
-        if(d.adapter!=="siftingio-forex"){
-          panel.textContent="Render يرد، لكن نسخة SiftingIO غير مفعّلة على السيرفر. تحقق من Start Command: python server_sifting.py";
-          panel.style.borderColor="#ed6675";return;
-        }
-        panel.textContent="Render: متصل · SiftingIO adapter: فعّال · API Key: "+(d.api_key_configured?"موجود بالسيرفر":"غير مضبوط")+" · الأزواج: 6 · الفريمات: 1m / 5m / 15m / 30m / 1h / 4h / 1d";
-        panel.style.borderColor=d.api_key_configured?"rgba(32,201,151,.65)":"#ed6675";
+        if(d.ok!==true)throw new Error("استجابة health غير سليمة");
+        panel.textContent="Render: متصل · جارٍ التحقق من أسعار SiftingIO للأزواج الخمسة…";
+        return fetch(base+"/api/forex/snapshot",{cache:"no-store"});
       })
-      .catch(function(e){panel.textContent="تعذّر فحص خدمة Render: "+e.message;panel.style.borderColor="#ed6675";});
+      .then(function(r){if(!r||!r.ok)throw new Error("Snapshot HTTP "+(r?r.status:"غير متاح"));return r.json();})
+      .then(function(d){
+        var items=d&&d.items?d.items:{};
+        var symbols=["EURUSD","GBPUSD","USDJPY","USDCHF","AUDUSD"];
+        var valid=symbols.filter(function(s){var q=items[s];return q&&Number(q.bid)>0&&Number(q.ask)>=Number(q.bid)&&String(q.source||"").indexOf("SiftingIO")!==-1;});
+        if(valid.length!==5)throw new Error("وصلت بيانات "+valid.length+" من 5 أزواج فقط");
+        panel.textContent="Render: متصل · SiftingIO: فعّال · الأسعار الحقيقية: 5/5 أزواج · الفريمات: 1m / 5m / 15m / 30m / 1h / 4h / 1d";
+        panel.style.borderColor="rgba(32,201,151,.65)";
+      })
+      .catch(function(e){panel.textContent="فشل التحقق من بيانات SiftingIO: "+e.message;panel.style.borderColor="#ed6675";});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
