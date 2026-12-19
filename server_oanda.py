@@ -93,7 +93,7 @@ def _headers():
 
 
 def oanda_get(path, params=None, timeout=12):
-    if not TOKEN or not ACCOUNT:
+    if not TOKEN:
         raise RuntimeError("OANDA is not configured")
     target = path + (("?" + urlencode(params)) if params else "")
     conn = _connection(REST_BASE, timeout)
@@ -240,6 +240,35 @@ class OandaFeed:
 FEED = OandaFeed()
 
 
+ACCOUNT_SOURCE = "env" if ACCOUNT else "missing"
+ACCOUNTS_FOUND = None
+
+
+def discover_account():
+    """If OANDA_ACCOUNT_ID was not set, ask OANDA which account(s) this token belongs to and use the first one."""
+    global ACCOUNT, ACCOUNT_SOURCE, ACCOUNTS_FOUND
+    if ACCOUNT or not TOKEN:
+        return
+    try:
+        data = oanda_get("/v3/accounts")
+        ids = [a.get("id") for a in data.get("accounts", []) if a.get("id")]
+        ACCOUNTS_FOUND = len(ids)
+        if ids:
+            ACCOUNT = ids[0]
+            ACCOUNT_SOURCE = "auto"
+    except Exception as exc:
+        FEED.last_error = "account discovery: %s" % str(exc)[:140]
+        sys.stderr.write("[OANDA accounts] %s: %s\n" % (type(exc).__name__, str(exc)[:160]))
+
+
+def config_problem():
+    if not TOKEN:
+        return "OANDA_API_TOKEN is missing (check the variable name in Render)"
+    if not ACCOUNT:
+        return "OANDA_ACCOUNT_ID is missing and could not be discovered from the token"
+    return None
+
+
 def load_instruments():
     global ALLOWED_SYMBOLS
     try:
@@ -347,7 +376,10 @@ def _rest_prices(symbols):
         for p in data.get("prices", []):
             try:
                 symbol = str(p["instrument"]).replace("_", "").upper()
-                bid, ask, ts = float(p["bids"][0]["price"]), float(p["asks"][0]["price"]), float(p["time"])
+                # When the market is closed OANDA may send empty bid/ask ladders; closeout prices are the last quote.
+                bid = float(p["bids"][0]["price"]) if p.get("bids") else float(p["closeoutBid"])
+                ask = float(p["asks"][0]["price"]) if p.get("asks") else float(p["closeoutAsk"])
+                ts = float(p["time"])
             except (KeyError, IndexError, TypeError, ValueError):
                 continue
             if symbol in ALLOWED_SYMBOLS and 0 < bid <= ask:
@@ -427,6 +459,8 @@ class Handler(core.Handler):
             age = round(time.time() - FEED.last_msg, 1) if FEED.last_msg else None
             self._send_json(200, {"ok": True, "adapter": "oanda-forex", "env": ENV,
                                   "token_configured": bool(TOKEN), "account_configured": bool(ACCOUNT),
+                                  "account_source": ACCOUNT_SOURCE, "accounts_found": ACCOUNTS_FOUND,
+                                  "config_problem": config_problem(),
                                   "stream_connected": any(FEED.connected.values()),
                                   "stream_last_message_age_seconds": age,
                                   "stream_last_error": FEED.last_error or None,
@@ -538,6 +572,7 @@ class Handler(core.Handler):
 def start_services():
     """Load the tradable instruments, then open the shared OANDA stream (runs in the background)."""
     def boot():
+        discover_account()
         load_instruments()
         FEED.start()
     threading.Thread(target=boot, daemon=True).start()
