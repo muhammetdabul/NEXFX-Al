@@ -20,6 +20,7 @@ import json
 import math
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -37,7 +38,14 @@ except Exception:  # tz database missing: fall back to a fixed UTC-5 approximati
     NY = None
 
 TOKEN = os.environ.get("OANDA_API_TOKEN", "").strip()
-ACCOUNT = os.environ.get("OANDA_ACCOUNT_ID", "").strip()
+ACCOUNT = os.environ.get("OANDA_ACCOUNT_ID", "").strip().strip("'\"").strip()
+# A real OANDA account id looks like 101-001-1234567-001. Anything else (extra words, spaces, a token pasted by mistake)
+# is ignored and the id is discovered from the token instead.
+ACCOUNT_RE = re.compile(r"^\d{3}-\d{3}-\d{4,10}-\d{3}$")
+ENV_ACCOUNT_IGNORED = False
+if ACCOUNT and not ACCOUNT_RE.match(ACCOUNT):
+    ENV_ACCOUNT_IGNORED = True
+    ACCOUNT = ""
 ENV = os.environ.get("OANDA_ENV", "practice").strip().lower()
 _REST = "https://api-fxtrade.oanda.com" if ENV == "live" else "https://api-fxpractice.oanda.com"
 _STREAM = "https://stream-fxtrade.oanda.com" if ENV == "live" else "https://stream-fxpractice.oanda.com"
@@ -134,10 +142,11 @@ class OandaFeed:
 
     def _run(self, idx, chunk):
         backoff = 2
-        path = "/v3/accounts/%s/pricing/stream?%s" % (ACCOUNT, "instruments=" + quote(",".join(to_oanda(s) for s in chunk), safe=",_"))
+        instruments = "instruments=" + quote(",".join(to_oanda(s) for s in chunk), safe=",_")
         while True:
             conn = None
             try:
+                path = "/v3/accounts/%s/pricing/stream?%s" % (ACCOUNT, instruments)
                 conn = _connection(STREAM_BASE, 20)
                 conn.request("GET", path, headers=_headers())
                 resp = conn.getresponse()
@@ -156,6 +165,10 @@ class OandaFeed:
                 self.connected[idx] = False
                 self.last_error = "%s: %s" % (type(exc).__name__, str(exc)[:160])
                 sys.stderr.write("[OANDA stream %d] %s\n" % (idx, self.last_error))
+                if ACCOUNT_SOURCE == "env" and ("accountID" in str(exc) or "HTTP 40" in str(exc)):
+                    # the account id from Render was rejected: ask OANDA which account this token belongs to
+                    discover_account(force=True, reason="auto (Render value rejected)")
+                    backoff = 1
                 time.sleep(backoff)
                 backoff = min(60, backoff * 2)
             finally:
@@ -244,21 +257,24 @@ ACCOUNT_SOURCE = "env" if ACCOUNT else "missing"
 ACCOUNTS_FOUND = None
 
 
-def discover_account():
+def discover_account(force=False, reason="auto"):
     """If OANDA_ACCOUNT_ID was not set, ask OANDA which account(s) this token belongs to and use the first one."""
     global ACCOUNT, ACCOUNT_SOURCE, ACCOUNTS_FOUND
-    if ACCOUNT or not TOKEN:
-        return
+    if (ACCOUNT and not force) or not TOKEN:
+        return False
     try:
         data = oanda_get("/v3/accounts")
         ids = [a.get("id") for a in data.get("accounts", []) if a.get("id")]
         ACCOUNTS_FOUND = len(ids)
         if ids:
+            changed = ids[0] != ACCOUNT
             ACCOUNT = ids[0]
-            ACCOUNT_SOURCE = "auto"
+            ACCOUNT_SOURCE = reason
+            return changed
     except Exception as exc:
         FEED.last_error = "account discovery: %s" % str(exc)[:140]
         sys.stderr.write("[OANDA accounts] %s: %s\n" % (type(exc).__name__, str(exc)[:160]))
+    return False
 
 
 def config_problem():
@@ -266,6 +282,8 @@ def config_problem():
         return "OANDA_API_TOKEN is missing (check the variable name in Render)"
     if not ACCOUNT:
         return "OANDA_ACCOUNT_ID is missing and could not be discovered from the token"
+    if ENV_ACCOUNT_IGNORED:
+        return "OANDA_ACCOUNT_ID in Render has an unexpected format and was ignored (the id found from the token is used instead)"
     return None
 
 
@@ -573,7 +591,9 @@ def start_services():
     """Load the tradable instruments, then open the shared OANDA stream (runs in the background)."""
     def boot():
         discover_account()
-        load_instruments()
+        if load_instruments() == 0 and ACCOUNT_SOURCE == "env":
+            if discover_account(force=True, reason="auto (Render value rejected)"):
+                load_instruments()
         FEED.start()
     threading.Thread(target=boot, daemon=True).start()
 
