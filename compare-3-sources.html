@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXFX | مقارنة مصادر الفوركس (3 مصادر)</title>
+<style>
+:root{--bg:#050b18;--panel:#0b1b30;--gold:#d4af37;--gold2:#ffe6a0;--white:#f6f2e8;--muted:#9fb0c8;--green:#2fd6a0;--red:#ff6b7d;--line:rgba(212,175,55,.4)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10284b,var(--bg) 70%);color:var(--white);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;padding:14px;min-height:100vh}
+h1{font-size:18px;color:var(--gold2);margin:0 0 4px}p.sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.7}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}select{background:var(--panel);color:var(--gold2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#0e2240,#0a1a30);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{margin:0 0 6px;font-size:14px;color:var(--gold2);display:flex;justify-content:space-between;align-items:center}
+.st{font-size:11px;padding:2px 8px;border-radius:10px;background:#1a3358;color:var(--muted)}.st.ok{background:#0f3d33;color:var(--green)}.st.bad{background:#4a1f28;color:var(--red)}
+.px{font-size:30px;font-weight:800;direction:ltr;text-align:center;margin:6px 0 8px;font-variant-numeric:tabular-nums}.px.up{color:var(--green)}.px.down{color:var(--red)}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-top:1px solid #ffffff14;color:var(--muted)}.row b{color:var(--white);direction:ltr}
+.verdict{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b1b30;font-size:13px;line-height:1.9}.verdict b{color:var(--gold2)}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;direction:ltr;color:var(--muted)}td{padding:3px 6px;border-top:1px solid #ffffff10}tr.S td:nth-child(2){color:#7fd4ff}tr.B td:nth-child(2){color:var(--gold2)}
+.note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.8}
+button{background:#1a3358;color:var(--gold2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px}input{background:var(--panel);color:var(--gold2);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px;width:210px;direction:ltr}
+</style></head><body>
+<h1>مقارنة ثلاثية: BiQuote · SiftingIO · Finnhub</h1>
+<p class="sub">اتركها مفتوحة 10 إلى 15 دقيقة أثناء تحرك السوق. "عمر السعر المُعلن" يعني شيئاً مختلفاً عند كل مصدر (ولـ Finnhub يُحسب من ساعة جهازك)، فاعتمد على معدل التحديث وأطول صمت والتقدم النسبي. للمقارنة مع MT5 اضغط "لقطة" وقارن الأرقام بما في منصتك في نفس اللحظة.</p>
+<div class="bar"><span>الزوج:</span>
+<select id="pair"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCHF">USD/CHF</option><option value="AUDUSD">AUD/USD</option><option value="XAUUSD">XAU/USD (ذهب)</option></select>
+<button id="snap">📸 لقطة</button>
+<input id="fhkey" placeholder="مفتاح Finnhub" value="dcjtqp9r01qtvntesvigdcjtqp9r01qtvntesvj0">
+<span id="clock" style="color:var(--muted);font-size:12px"></span></div>
+<div class="grid">
+<div class="card"><h2>BiQuote <span class="st" id="stB">يتصل…</span></h2><div class="px" id="pxB">—</div>
+<div class="row"><span>آخر تحديث قبل</span><b id="sinceB">—</b></div>
+<div class="row"><span>عمر السعر المُعلن</span><b id="ageB">—</b></div>
+<div class="row"><span>تحديثات آخر 60 ثانية</span><b id="rateB">0</b></div>
+<div class="row"><span>أطول صمت آخر 60 ثانية</span><b id="gapB">—</b></div></div>
+<div class="card"><h2>SiftingIO <span class="st" id="stS">يتصل…</span></h2><div class="px" id="pxS">—</div>
+<div class="row"><span>آخر تحديث قبل</span><b id="sinceS">—</b></div>
+<div class="row"><span>عمر السعر المُعلن</span><b id="ageS">—</b></div>
+<div class="row"><span>تحديثات آخر 60 ثانية</span><b id="rateS">0</b></div>
+<div class="row"><span>أطول صمت آخر 60 ثانية</span><b id="gapS">—</b></div></div>
+<div class="card"><h2>Finnhub WS <span class="st" id="stF">يتصل…</span></h2><div class="px" id="pxF">—</div>
+<div class="row"><span>آخر تحديث قبل</span><b id="sinceF">—</b></div>
+<div class="row"><span>عمر السعر المُعلن</span><b id="ageF">—</b></div>
+<div class="row"><span>تحديثات آخر 60 ثانية</span><b id="rateF">0</b></div>
+<div class="row"><span>أطول صمت آخر 60 ثانية</span><b id="gapF">—</b></div></div>
+</div>
+<div class="verdict" id="verdict">بانتظار بيانات…</div>
+<table><thead><tr><td>الوقت</td><td>BiQuote</td><td>SiftingIO</td><td>Finnhub</td></tr></thead><tbody id="snaps"></tbody></table>
+<table><tbody id="log"></tbody></table>
+<p class="note">التقدم النسبي: أقارن منحنى سعر كل مصدرين على آخر دقيقة وأبحث عن الإزاحة الزمنية (من -5 إلى +5 ثوانٍ) التي تطابق المنحنيين أكثر. الإزاحة هي مقدار تقدم أحد المصدرين في وصول الأسعار لهذه الصفحة، وتحتاج دقيقة حركة على الأقل. قياس نسبي ولا يشمل MT5، لذلك استخدم اللقطات للمقارنة معه. ملاحظة: احذف المفتاح من هذه الصفحة قبل رفعها لموقع عام.</p>
+<script>
+(function(){
+"use strict";
+var BIQUOTE="https://biquote.io",RELAY="https://nexfx-ai-test.onrender.com",WIN=60000;
+var K=["B","S","F"],NAME={B:"BiQuote",S:"SiftingIO",F:"Finnhub"};
+var ticks,last,ageRep,px,since={};
+var logRows=[],es=null,conn=null,fws=null,gen=0,pair="EURUSD",leadCache=null,leadAt=0,connAt={};
+function $(id){return document.getElementById(id);}
+function dec(){return pair==="USDJPY"?3:pair==="XAUUSD"?2:5;}
+function fmt(v){return v==null?"—":v.toFixed(dec());}
+function setSt(k,txt,cls){var e=$("st"+k);e.textContent=txt;e.className="st "+(cls||"");}
+function initData(){ticks={B:[],S:[],F:[]};last={B:null,S:null,F:null};ageRep={B:null,S:null,F:null};px={B:null,S:null,F:null};logRows=[];leadCache=null;}
+function onTick(src,mid,srcAgeSec,tRecv){
+tRecv=tRecv||Date.now();if(!(mid>0))return;
+var prev=px[src];ticks[src].push({t:tRecv,m:mid});px[src]=mid;last[src]=tRecv;
+ageRep[src]=Number.isFinite(srcAgeSec)?srcAgeSec:null;
+var e=$("px"+src);e.textContent=fmt(mid);e.className="px "+(prev==null||mid===prev?"":(mid>prev?"up":"down"));
+logRows.unshift([new Date(tRecv).toLocaleTimeString("en-GB"),NAME[src],fmt(mid),src]);if(logRows.length>14)logRows.pop();
+}
+function prune(now){K.forEach(function(k){ticks[k]=ticks[k].filter(function(x){return now-x.t<=WIN*2;});});}
+function stepAt(arr,t){var lo=0,hi=arr.length-1,r=-1;while(lo<=hi){var mid=(lo+hi)>>1;if(arr[mid].t<=t){r=mid;lo=mid+1;}else hi=mid-1;}return r<0?null:arr[r].m;}
+function corr(a,b){var n=a.length,ma=0,mb=0,i;for(i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;var sab=0,saa=0,sbb=0;for(i=0;i<n;i++){var x=a[i]-ma,y=b[i]-mb;sab+=x*y;saa+=x*x;sbb+=y*y;}return saa>0&&sbb>0?sab/Math.sqrt(saa*sbb):-2;}
+// tau>0  =>  المصدر Y أسرع من X بمقدار tau (X(t+tau) يطابق Y(t))
+function lead(xk,yk){
+var X=ticks[xk],Y=ticks[yk];
+if(X.length<6||Y.length<6)return {n:Math.min(X.length,Y.length),tau:null,corr:0};
+var end=Math.min(X[X.length-1].t,Y[Y.length-1].t,Date.now())-5000,start=Math.max(end-55000,Y[0].t,X[0].t+5000),STEP=100,xs=[],i;
+if(end-start<20000)return {n:0,tau:null,corr:0,short:true};
+var moves=0;for(i=1;i<Y.length;i++)if(Y[i].t>=start&&Y[i].m!==Y[i-1].m)moves++;
+if(moves<6)return {n:moves,tau:null,corr:0};
+for(var t0=start;t0<=end;t0+=STEP)xs.push(t0);
+var yv=xs.map(function(x){return stepAt(Y,x);});
+if(yv.some(function(v){return v===null;}))return {n:moves,tau:null,corr:0};
+var best=null,bestC=-2;
+for(var tau=-5000;tau<=5000;tau+=STEP){
+var xv=xs.map(function(x){return stepAt(X,x+tau);});
+if(xv.some(function(v){return v===null;}))continue;
+var c=corr(yv,xv);if(c>bestC){bestC=c;best=tau;}
+}
+return {n:moves,tau:best,corr:bestC};
+}
+function leadLine(xk,yk,L){
+var h=NAME[xk]+" ↔ "+NAME[yk]+": ";
+if(L.tau!==null&&L.corr>=0.5){var m=L.tau/1000,ab=Math.abs(m).toFixed(1);
+return h+(Math.abs(m)<0.3?"<b>متقاربان</b> (أقل من 0.3 ث)":(m>0?"<b>"+NAME[yk]+" أسرع</b> بحوالي "+ab+" ث":"<b>"+NAME[xk]+" أسرع</b> بحوالي "+ab+" ث"))+" (ثقة "+Math.round(L.corr*100)+"%)";}
+return h+(L.short?"البيانات لم تكتمل بعد (حوالي 40 ثانية)":"غير واضح بعد (حركات "+L.n+" من 6)");
+}
+function render(){
+var now=Date.now();prune(now);
+K.forEach(function(k){
+$("since"+k).textContent=last[k]?((now-last[k])/1000).toFixed(1)+" ث":"—";
+$("age"+k).textContent=ageRep[k]==null?"—":ageRep[k].toFixed(1)+" ث";
+var t=ticks[k].filter(function(x){return now-x.t<=WIN;}).map(function(x){return x.t;}),gaps=0;
+$("rate"+k).textContent=t.length;
+for(var i=1;i<t.length;i++)gaps=Math.max(gaps,t[i]-t[i-1]);
+if(t.length&&now-t[t.length-1]>gaps)gaps=now-t[t.length-1];
+$("gap"+k).textContent=t.length?(gaps/1000).toFixed(1)+" ث":"—";
+if(!last[k]&&connAt[k]&&now-connAt[k]>12000)setSt(k,"متصل لكن بلا تيكات","bad");
+});
+if(now-leadAt>2000){leadAt=now;leadCache={BS:lead("B","S"),BF:lead("B","F"),SF:lead("S","F")};}
+var v=$("verdict"),any=K.some(function(k){return last[k];});
+if(!any){v.textContent="بانتظار بيانات… (إن كان السوق مغلقاً فلن تصل تيكات)"+(location.protocol==="file:"?" — تنبيه: الصفحة مفتوحة كملف محلي (file:) وقد تحجب المتصفحات الاتصالات، ارفعها على موقعك وافتحها برابط https.":"");}
+else{
+var cnt=K.map(function(k){return NAME[k]+" <b>"+ticks[k].filter(function(x){return now-x.t<=WIN;}).length+"</b>";}).join(" · ");
+v.innerHTML="معدل التحديث (آخر 60 ث): "+cnt+"<br>"+leadLine("B","S",leadCache.BS)+"<br>"+leadLine("B","F",leadCache.BF)+"<br>"+leadLine("S","F",leadCache.SF);
+}
+$("log").innerHTML=logRows.map(function(r){return '<tr class="'+r[3]+'"><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join("");
+$("clock").textContent="ساعة جهازك: "+new Date().toLocaleTimeString("en-GB")+" · الصفحة: "+location.protocol;
+}
+function loadSignalR(){return new Promise(function(res,rej){if(window.signalR)return res(window.signalR);var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js";s.onload=function(){res(window.signalR);};s.onerror=function(){rej(new Error("signalr"));};document.head.appendChild(s);});}
+async function startB(g){
+setSt("B","يتصل…");
+try{
+var sr=await loadSignalR();if(g!==gen)return;
+var c=new sr.HubConnectionBuilder().withUrl(BIQUOTE+"/hubs/tick").withAutomaticReconnect([0,2000,5000,10000,30000]).configureLogging(sr.LogLevel.Warning).build();
+var mySym=pair;
+c.on("ReceiveTick",function(t){if(g!==gen||!t||String(t.symbol||"").toUpperCase()!==mySym)return;onTick("B",Number(t.mid),Number(t.quoteAgeSeconds));});
+c.onclose(function(){if(conn===c)setSt("B","انقطع","bad");});
+c.onreconnected(function(){setSt("B","متصل","ok");c.invoke("Subscribe",[mySym]).catch(function(){});});
+await c.start();if(g!==gen){c.stop();return;}
+await c.invoke("Subscribe",[mySym]);
+conn=c;connAt.B=Date.now();setSt("B","متصل","ok");
+}catch(e){setSt("B","فشل الاتصال","bad");}
+}
+function startS(g){
+setSt("S","يتصل…");
+try{
+es=new EventSource(RELAY+"/api/forex/stream?symbols="+pair);
+es.onopen=function(){connAt.S=Date.now();setSt("S","متصل","ok");};
+es.onerror=function(){setSt("S","يعيد المحاولة…","bad");};
+es.onmessage=function(m){var d;try{d=JSON.parse(m.data);}catch(e){return;}if(g!==gen||!d||String(d.symbol).toUpperCase()!==pair)return;onTick("S",Number(d.mid),Number(d.quoteAgeSeconds));};
+}catch(e){setSt("S","فشل الاتصال","bad");}
+}
+function startF(g){
+var key=$("fhkey").value.trim();
+if(!key){setSt("F","أدخل المفتاح","bad");return;}
+setSt("F","يفحص المفتاح…");
+fetch("https://finnhub.io/api/v1/quote?symbol=AAPL&token="+encodeURIComponent(key),{cache:"no-store"})
+.then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {status:r.status,j:j};});})
+.then(function(x){
+if(g!==gen)return;
+if(x.status===401||x.status===403||(x.j&&x.j.error)){setSt("F","المفتاح مرفوض","bad");return;}
+openF(g,key);
+}).catch(function(){if(g!==gen)return;openF(g,key);});
+}
+function openF(g,key){
+setSt("F","يتصل…");
+var fsym="OANDA:"+pair.slice(0,3)+"_"+pair.slice(3);
+var sock;try{sock=new WebSocket("wss://ws.finnhub.io?token="+encodeURIComponent(key));}catch(e){setSt("F","فشل الاتصال","bad");return;}
+fws=sock;
+sock.onopen=function(){connAt.F=Date.now();setSt("F","متصل","ok");sock.send(JSON.stringify({type:"subscribe",symbol:fsym}));};
+sock.onmessage=function(ev){
+if(g!==gen)return;var m;try{m=JSON.parse(ev.data);}catch(e){return;}
+if(m.type==="trade"&&Array.isArray(m.data)){var now=Date.now();m.data.forEach(function(d){if(d.s===fsym)onTick("F",Number(d.p),Math.max(0,(now-Number(d.t))/1000),now);});}
+else if(m.type==="error")setSt("F",String(m.msg||"خطأ").slice(0,24),"bad");
+};
+sock.onclose=function(){if(g!==gen)return;setSt("F","انقطع · يعيد المحاولة","bad");setTimeout(function(){if(g===gen)openF(g,key);},3000);};
+sock.onerror=function(){try{sock.close();}catch(e){}};
+}
+function stopAll(){
+gen++;
+if(es){try{es.close();}catch(e){}es=null;}
+if(fws){try{fws.onclose=null;fws.close();}catch(e){}fws=null;}
+if(conn){var c=conn;conn=null;try{c.stop();}catch(e){}}
+connAt={};
+}
+function startAll(){pair=$("pair").value;stopAll();initData();var g=gen;startB(g);startS(g);startF(g);}
+$("pair").addEventListener("change",startAll);
+$("fhkey").addEventListener("change",startAll);
+$("snap").addEventListener("click",function(){
+var tr=document.createElement("tr");
+tr.innerHTML="<td>"+new Date().toLocaleTimeString("en-GB")+"</td><td>"+fmt(px.B)+"</td><td>"+fmt(px.S)+"</td><td>"+fmt(px.F)+"</td>";
+$("snaps").insertBefore(tr,$("snaps").firstChild);
+});
+initData();startAll();setInterval(render,500);
+})();
+</script></body></html>
