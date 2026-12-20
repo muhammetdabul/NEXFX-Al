@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXFX | مقارنة مصادر الفوركس</title>
+<style>
+:root{--bg:#050b18;--panel:#0b1b30;--gold:#d4af37;--gold2:#ffe6a0;--white:#f6f2e8;--muted:#9fb0c8;--green:#2fd6a0;--red:#ff6b7d;--line:rgba(212,175,55,.4)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10284b,var(--bg) 70%);color:var(--white);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;padding:14px;min-height:100vh}
+h1{font-size:18px;color:var(--gold2);margin:0 0 4px}p.sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.7}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}select{background:var(--panel);color:var(--gold2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#0e2240,#0a1a30);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{margin:0 0 6px;font-size:14px;color:var(--gold2);display:flex;justify-content:space-between;align-items:center}
+.st{font-size:11px;padding:2px 8px;border-radius:10px;background:#1a3358;color:var(--muted)}.st.ok{background:#0f3d33;color:var(--green)}.st.bad{background:#4a1f28;color:var(--red)}
+.px{font-size:30px;font-weight:800;direction:ltr;text-align:center;margin:6px 0 8px;font-variant-numeric:tabular-nums}.px.up{color:var(--green)}.px.down{color:var(--red)}
+.row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-top:1px solid #ffffff14;color:var(--muted)}.row b{color:var(--white);direction:ltr}
+.verdict{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b1b30;font-size:13px;line-height:1.9}.verdict b{color:var(--gold2)}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;direction:ltr;color:var(--muted)}td{padding:3px 6px;border-top:1px solid #ffffff10}tr.S td:nth-child(2){color:#7fd4ff}tr.B td:nth-child(2){color:var(--gold2)}
+.note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.8}
+</style></head><body>
+<h1>مقارنة مصادر الفوركس: BiQuote مقابل SiftingIO</h1>
+<p class="sub">اتركها مفتوحة 10 إلى 15 دقيقة خلال تحرّك السوق، وبعدها قرّر من الأرقام. "عمر السعر المُعلن" عند كل مصدر معناه مختلف، فاعتمد على معدل التحديث والتقدّم النسبي بين المصدرين.</p>
+<div class="bar"><span>الزوج:</span>
+<select id="pair"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="USDCHF">USD/CHF</option><option value="AUDUSD">AUD/USD</option></select>
+<span id="clock" style="color:var(--muted);font-size:12px"></span></div>
+<div class="grid">
+<div class="card"><h2>BiQuote <span class="st" id="stB">يتصل…</span></h2><div class="px" id="pxB">—</div>
+<div class="row"><span>آخر تحديث قبل</span><b id="sinceB">—</b></div>
+<div class="row"><span>عمر السعر المُعلن من المصدر</span><b id="ageB">—</b></div>
+<div class="row"><span>تحديثات آخر 60 ثانية</span><b id="rateB">0</b></div>
+<div class="row"><span>أطول صمت آخر 60 ثانية</span><b id="gapB">—</b></div></div>
+<div class="card"><h2>SiftingIO <span class="st" id="stS">يتصل…</span></h2><div class="px" id="pxS">—</div>
+<div class="row"><span>آخر تحديث قبل</span><b id="sinceS">—</b></div>
+<div class="row"><span>عمر السعر المُعلن من المصدر</span><b id="ageS">—</b></div>
+<div class="row"><span>تحديثات آخر 60 ثانية</span><b id="rateS">0</b></div>
+<div class="row"><span>أطول صمت آخر 60 ثانية</span><b id="gapS">—</b></div></div>
+</div>
+<div class="verdict" id="verdict">بانتظار بيانات من المصدرين…</div>
+<table><tbody id="log"></tbody></table>
+<p class="note">كيف يُقاس التقدّم: أقارن منحنى سعر المصدرين على آخر دقيقة، وأبحث عن الإزاحة الزمنية (من -5 إلى +5 ثواني) اللي بتخلي المنحنيين يتطابقوا أكتر. هاي الإزاحة هي مقدار تقدّم أحد المصدرين على الثاني بوقت وصول الأسعار لهالصفحة، وبتحتاج دقيقة حركة سعر على الأقل. وهذا قياس نسبي بين المصدرين ولا يشمل MT5.</p>
+<script>
+(function(){
+"use strict";
+var BIQUOTE="https://biquote.io",RELAY="https://nexfx-ai-test.onrender.com",WIN=60000,MATCH=5000;
+var ticks={B:[],S:[]},last={B:null,S:null},ageRep={B:null,S:null},px={B:null,S:null};
+var logRows=[],es=null,conn=null,pair="EURUSD";
+function $(id){return document.getElementById(id);}
+function fmt(v){return v==null?"—":v.toFixed(pair==="USDJPY"?3:5);}
+function setSt(k,txt,cls){var e=$("st"+k);e.textContent=txt;e.className="st "+(cls||"");}
+function onTick(src,mid,srcAgeSec,tRecv){
+tRecv=tRecv||Date.now();
+if(!(mid>0))return;
+var prev=px[src];
+ticks[src].push({t:tRecv,m:mid});
+px[src]=mid;last[src]=tRecv;ageRep[src]=Number.isFinite(srcAgeSec)?srcAgeSec:null;
+var e=$("px"+src);e.textContent=fmt(mid);e.className="px "+(prev==null||mid===prev?"":(mid>prev?"up":"down"));
+logRows.unshift([new Date(tRecv).toLocaleTimeString("en-GB"),src==="B"?"BiQuote":"SiftingIO",fmt(mid),src]);if(logRows.length>14)logRows.pop();
+}
+function prune(now){["B","S"].forEach(function(k){
+ticks[k]=ticks[k].filter(function(x){return now-x.t<=WIN*2;});
+});}
+function stepAt(arr,t){var lo=0,hi=arr.length-1,r=-1;while(lo<=hi){var mid=(lo+hi)>>1;if(arr[mid].t<=t){r=mid;lo=mid+1;}else hi=mid-1;}return r<0?null:arr[r].m;}
+function lead(){
+// نربط منحنى السعرين: نبحث عن الإزاحة الزمنية tau التي تجعل BiQuote(t+tau) أقرب ما يمكن لـ SiftingIO(t)
+var B=ticks.B,S=ticks.S;
+if(B.length<6||S.length<6)return {n:Math.min(B.length,S.length),tau:null,corr:0};
+var end=Math.min(B[B.length-1].t,S[S.length-1].t,Date.now())-5000,start=Math.max(end-55000,S[0].t,B[0].t+5000),STEP=100,xs=[],i;
+if(end-start<20000)return {n:0,tau:null,corr:0,short:true};
+var moves=0;for(i=1;i<S.length;i++)if(S[i].t>=start&&S[i].m!==S[i-1].m)moves++;
+if(moves<6)return {n:moves,tau:null,corr:0};
+for(var t0=start;t0<=end;t0+=STEP)xs.push(t0);
+var sv=xs.map(function(x){return stepAt(S,x);});
+if(sv.some(function(v){return v===null;}))return {n:moves,tau:null,corr:0};
+var best=null,bestC=-2;
+for(var tau=-5000;tau<=5000;tau+=STEP){
+var bv=xs.map(function(x){return stepAt(B,x+tau);});
+if(bv.some(function(v){return v===null;}))continue;
+var c=corr(sv,bv);if(c>bestC){bestC=c;best=tau;}
+}
+return {n:moves,tau:best,corr:bestC};
+}
+function corr(a,b){var n=a.length,ma=0,mb=0,i;for(i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;var sab=0,saa=0,sbb=0;for(i=0;i<n;i++){var x=a[i]-ma,y=b[i]-mb;sab+=x*y;saa+=x*x;sbb+=y*y;}return saa>0&&sbb>0?sab/Math.sqrt(saa*sbb):-2;}
+function render(){
+var now=Date.now();prune(now);
+["B","S"].forEach(function(k){
+$("sinceS".replace("S",k)).textContent=last[k]?((now-last[k])/1000).toFixed(1)+" ث":"—";
+$("age"+k).textContent=ageRep[k]==null?"—":ageRep[k].toFixed(1)+" ث";
+$("rate"+k).textContent=ticks[k].filter(function(x){return now-x.t<=WIN;}).length;
+var gaps=0,t=ticks[k].filter(function(x){return now-x.t<=WIN;}).map(function(x){return x.t;});for(var i=1;i<t.length;i++)gaps=Math.max(gaps,t[i]-t[i-1]);if(t.length&&now-t[t.length-1]>gaps)gaps=now-t[t.length-1];
+$("gap"+k).textContent=t.length?(gaps/1000).toFixed(1)+" ث":"—";
+});
+var L=lead(),v=$("verdict");
+var nB=ticks.B.filter(function(x){return now-x.t<=WIN;}).length,nS=ticks.S.filter(function(x){return now-x.t<=WIN;}).length;
+if(!nB&&!nS){v.textContent="بانتظار بيانات من المصدرين…";}
+else{
+var lines=[];
+lines.push("معدل التحديث: BiQuote <b>"+nB+"</b> مقابل SiftingIO <b>"+nS+"</b> خلال آخر 60 ثانية.");
+if(L.tau!==null&&L.corr>=0.5){var m=L.tau/1000,ab=Math.abs(m).toFixed(1);
+lines.push("التقدّم النسبي (ثقة "+Math.round(L.corr*100)+"%): "+(Math.abs(m)<0.3?"<b>متقاربان تقريباً</b> (الفرق أقل من 0.3 ث).":(m>0?"<b>SiftingIO أسرع</b> بحوالي "+ab+" ث.":"<b>BiQuote أسرع</b> بحوالي "+ab+" ث.")));
+}else lines.push(L.short?"التقدّم النسبي: لسا ما تجمّعت بيانات كفاية (يلزم حوالي 40 ثانية بعد أول سعر).":"التقدّم النسبي: غير واضح بعد (يلزم حركة سعر أكثر، وصل "+L.n+" من 6 حركات).");
+v.innerHTML=lines.join("<br>");
+}
+$("log").innerHTML=logRows.map(function(r){return '<tr class="'+r[3]+'"><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join("");
+$("clock").textContent="ساعة جهازك: "+new Date().toLocaleTimeString("en-GB");
+}
+function resetData(){ticks={B:[],S:[]};last={B:null,S:null};ageRep={B:null,S:null};px={B:null,S:null};logRows=[];["B","S"].forEach(function(k){$("px"+k).textContent="—";$("px"+k).className="px";});}
+function loadSignalR(){return new Promise(function(res,rej){if(window.signalR)return res(window.signalR);var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js";s.onload=function(){res(window.signalR);};s.onerror=function(){rej(new Error("signalr"));};document.head.appendChild(s);});}
+async function startB(){
+setSt("B","يتصل…");
+try{
+var sr=await loadSignalR();
+var c=new sr.HubConnectionBuilder().withUrl(BIQUOTE+"/hubs/tick").withAutomaticReconnect([0,2000,5000,10000,30000]).configureLogging(sr.LogLevel.Warning).build();
+var mySym=pair;
+c.on("ReceiveTick",function(t){if(!t||String(t.symbol||"").toUpperCase()!==mySym)return;var ts=Number(t.timestamp);var age=Number(t.quoteAgeSeconds);onTick("B",Number(t.mid),age);});
+c.onclose(function(){if(conn===c)setSt("B","انقطع","bad");});
+c.onreconnected(function(){setSt("B","متصل","ok");c.invoke("Subscribe",[mySym]).catch(function(){});});
+await c.start();await c.invoke("Subscribe",[mySym]);
+conn=c;setSt("B","متصل","ok");
+}catch(e){setSt("B","فشل الاتصال","bad");}
+}
+function startS(){
+setSt("S","يتصل…");
+try{
+es=new EventSource(RELAY+"/api/forex/stream?symbols="+pair);
+es.onopen=function(){setSt("S","متصل","ok");};
+es.onerror=function(){setSt("S","يعيد المحاولة…","bad");};
+es.onmessage=function(m){var d;try{d=JSON.parse(m.data);}catch(e){return;}if(!d||String(d.symbol).toUpperCase()!==pair)return;onTick("S",Number(d.mid),Number(d.quoteAgeSeconds));};
+}catch(e){setSt("S","فشل الاتصال","bad");}
+}
+function stopAll(){if(es){try{es.close();}catch(e){}es=null;}if(conn){var c=conn;conn=null;try{c.stop();}catch(e){}}}
+function startAll(){pair=$("pair").value;stopAll();resetData();startB();startS();}
+$("pair").addEventListener("change",startAll);
+window.__cmp={onTick:onTick,lead:lead,render:render,reset:resetData};
+startAll();setInterval(render,500);
+})();
+</script></body></html>
