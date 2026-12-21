@@ -3508,7 +3508,8 @@ const nexfxDb = firebase.firestore();
    - اتصال واحد مشترك للشارت والبطاقات، مع إعادة اتصال تلقائية وإعادة اشتراك. */
 (function(){
 "use strict";
-var KEY="dcjtqp9r01qtvntesvigdcjtqp9r01qtvntesvj0";                // مفتاح Finnhub
+var RELAY="wss://nefx-price-relay.ddabul810.workers.dev/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
+var KEY="";                // مفتاح Finnhub (احذفه بعد تفعيل الوسيط)
 try{if(!KEY)KEY=String(window.NEXFX_FINNHUB_KEY||"").trim();}catch(e){}
 try{if(!KEY)KEY=String(localStorage.getItem("nexfxFinnhubKey")||"").trim();}catch(e){}
 
@@ -3566,7 +3567,7 @@ function connect(){
   if(ws||fatal||!api.enabled||typeof WebSocket!=="function")return;
   setState("connecting");
   var sock;
-  try{sock=new WebSocket(WS_URL+encodeURIComponent(KEY));}catch(e){scheduleRetry();return;}
+  try{sock=new WebSocket(RELAY?RELAY:WS_URL+encodeURIComponent(KEY));}catch(e){scheduleRetry();return;}
   ws=sock;
   sock.onopen=function(){
     if(ws!==sock)return;
@@ -3621,7 +3622,7 @@ function closeSocket(){
 }
 
 var api={
-  get enabled(){return !!KEY;},
+  get enabled(){return !!(RELAY||KEY);},
   get state(){return state;},
   toFinnhubSymbol:toFh,
   /* group(name, ["EURUSD","XAUUSD"]) يستبدل رموز هذه المجموعة */
