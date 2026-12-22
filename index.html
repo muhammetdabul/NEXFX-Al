@@ -3508,7 +3508,7 @@ const nexfxDb = firebase.firestore();
    - اتصال واحد مشترك للشارت والبطاقات، مع إعادة اتصال تلقائية وإعادة اشتراك. */
 (function(){
 "use strict";
-var RELAY="wss://nefx-price-relay.ddabul810.workers.dev/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
+var RELAY="wss://nexfx-al.ddabul810.workers.dev/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
 var KEY="";                // مفتاح Finnhub (احذفه بعد تفعيل الوسيط)
 try{if(!KEY)KEY=String(window.NEXFX_FINNHUB_KEY||"").trim();}catch(e){}
 try{if(!KEY)KEY=String(localStorage.getItem("nexfxFinnhubKey")||"").trim();}catch(e){}
