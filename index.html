@@ -3521,6 +3521,7 @@ var ws=null,state="idle",retry=0,retryTimer=null,idleTimer=null,watchdog=null,la
 var groups=Object.create(null);                // اسم المجموعة -> Set(pairs)
 var sent=new Set();                            // الرموز المشترك بها فعلياً على الاتصال الحالي
 var lastTick=Object.create(null);              // pair -> {p,t,at}
+var skewSamples=[];                            // [{at, d}] حيث d = وقت وصول التيك بساعة الجهاز - وقت الصفقة عند المصدر
 var tickListeners=[],stateListeners=[];
 
 function toFh(pair){
@@ -3543,6 +3544,18 @@ function wanted(){
     groups[g].forEach(function(p){if(!seen[p]&&toFh(p)){seen[p]=1;out.push(p);}});
   });
   return out.slice(0,MAX_SUBS);
+}
+function noteSkew(d){
+  var now=Date.now();
+  skewSamples.push({at:now,d:d});
+  while(skewSamples.length&&now-skewSamples[0].at>120000)skewSamples.shift();
+}
+/* أصغر فرق (وصول - وقت الصفقة) خلال آخر دقيقتين ≈ فرق ساعة الجهاز + أقل زمن وصول.
+   إن كانت ساعة الجهاز متقدمة 8 ثوانٍ يظهر ~8000 هنا، وإن كانت دقيقة يظهر ~0. */
+function skewMs(){
+  var m=Infinity;
+  for(var i=0;i<skewSamples.length;i++)if(skewSamples[i].d<m)m=skewSamples[i].d;
+  return m===Infinity?0:m;
 }
 function sendJson(o){try{ws.send(JSON.stringify(o));return true;}catch(e){return false;}}
 function reconcile(){
@@ -3589,6 +3602,7 @@ function connect(){
         var prev=lastTick[pair];
         if(prev&&t<prev.t)continue;            // تجاهل التيكات القديمة/المتأخرة
         lastTick[pair]={p:p,t:t,at:Date.now()};
+        noteSkew(Date.now()-t);
         for(var j=0;j<tickListeners.length;j++){try{tickListeners[j](pair,p,t);}catch(e){console.warn("NEXFX Finnhub listener:",e);}}
       }
     }else if(msg.type==="error"){
@@ -3646,6 +3660,17 @@ var api={
     return !!l&&Date.now()-l.at<(maxAgeMs||15000)&&state==="open";
   },
   last:function(pair){return lastTick[String(pair||"").toUpperCase()]||null;},
+  skewMs:skewMs,
+  /* عمر السعر بعد إزالة فرق ساعة الجهاز (لا يعتمد على دقة ساعة اللابتوب/الهاتف) */
+  ageSeconds:function(t){return Math.max(0,(Date.now()-Number(t)-skewMs())/1000);},
+  /* للتشخيص من الكونسول: NexfxFinnhub.diag("EURUSD") */
+  diag:function(pair){
+    var l=lastTick[String(pair||"EURUSD").toUpperCase()];
+    return {state:state,ticksInWindow:skewSamples.length,skewSeconds:+(skewMs()/1000).toFixed(2),
+      rawAgeSeconds:l?+((Date.now()-l.t)/1000).toFixed(2):null,
+      correctedAgeSeconds:l?+api.ageSeconds(l.t).toFixed(2):null,
+      secondsSinceArrival:l?+((Date.now()-l.at)/1000).toFixed(2):null};
+  },
   setKey:function(k){
     KEY=String(k||"").trim();fatal=false;retry=0;
     try{if(KEY)localStorage.setItem("nexfxFinnhubKey",KEY);else localStorage.removeItem("nexfxFinnhubKey");}catch(e){}
@@ -6978,7 +7003,7 @@ function nexfxForexApplyTick(tick,generation){
   const localAge=Date.now()/1000-stamp;
   const age=Number.isFinite(providerAge)&&providerAge>=0?providerAge:localAge;
   const isClosed=tick.marketState==="closed"||tick.stale===true;
-  const futureStamp=localAge < -120;
+  const futureStamp=tick.trustAge!==true&&localAge < -120;
   const isFresh=!isClosed&&!futureStamp&&Number.isFinite(age)&&age>=0&&age<=90;
   const priceNode=$("chartLivePrice");
   if(priceNode)priceNode.textContent=(isFresh||isClosed)?nexfxFormatForexPrice(price,nexfxForexActiveSymbol):"—";
@@ -6998,7 +7023,9 @@ function nexfxForexApplyTick(tick,generation){
     const candle=bucket===last.time?{time:bucket,open:last.open,high:Math.max(last.high,price),low:Math.min(last.low,price),close:price}:{time:bucket,open:price,high:price,low:price,close:price};
     try{nexfxCryptoCandleSeries.update(candle);}catch(error){console.warn("NEXFX forex tick-to-candle:",error);}
   }
-  setCryptoLiveState(language==="ar"?"مباشر · "+nexfxForexTickSource+" · عمر السعر "+Math.round(age)+"ث":"LIVE · "+nexfxForexTickSource+" · quote age "+Math.round(age)+"s",true);
+  const skewS=(tick.trustAge===true&&window.NexfxFinnhub)?window.NexfxFinnhub.skewMs()/1000:0;
+  const skewNote=Math.abs(skewS)>3?(language==="ar"?" · ساعة جهازك "+(skewS>0?"متقدمة":"متأخرة")+" ~"+Math.round(Math.abs(skewS))+"ث":" · device clock "+(skewS>0?"ahead":"behind")+" ~"+Math.round(Math.abs(skewS))+"s"):"";
+  setCryptoLiveState(language==="ar"?"مباشر · "+nexfxForexTickSource+" · عمر السعر "+Math.round(age)+"ث"+skewNote:"LIVE · "+nexfxForexTickSource+" · quote age "+Math.round(age)+"s"+skewNote,true);
 }
 async function nexfxLoadSignalR(){
   if(window.signalR)return window.signalR;
@@ -7034,7 +7061,7 @@ async function connectNexfxForexStream(symbol,interval,generation){
     const offTick=FH.onTick((pair,price,ms)=>{
       if(pair!==symbol||generation!==chartGeneration)return;
       nexfxForexTickSource="Finnhub WS";
-      nexfxForexApplyTick({symbol:pair,mid:price,timestamp:ms,quoteAgeSeconds:Math.max(0,(Date.now()-ms)/1000)},generation);
+      nexfxForexApplyTick({symbol:pair,mid:price,timestamp:ms,quoteAgeSeconds:FH.ageSeconds(ms),trustAge:true},generation);
     });
     FH.group("chart",[symbol]);
     nexfxForexFhOff=()=>{offTick();FH.group("chart",[]);};
