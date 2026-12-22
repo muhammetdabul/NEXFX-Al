@@ -3521,6 +3521,8 @@ var ws=null,state="idle",retry=0,retryTimer=null,idleTimer=null,watchdog=null,la
 var groups=Object.create(null);                // اسم المجموعة -> Set(pairs)
 var sent=new Set();                            // الرموز المشترك بها فعلياً على الاتصال الحالي
 var lastTick=Object.create(null);              // pair -> {p,t,at}
+var upstreamState="unknown";                   // حالة اتصال الوسيط بـ Finnhub كما يعلنها الوسيط (open|closed|fatal)
+var okSince=0,badSince=0;                      // منذ متى الاتصال سليم / معطّل (يُحسب فقط حين يوجد اشتراك مطلوب)
 var skewSamples=[];                            // [{at, d}] حيث d = وقت وصول التيك بساعة الجهاز - وقت الصفقة عند المصدر
 var tickListeners=[],stateListeners=[];
 
@@ -3532,8 +3534,16 @@ function fromFh(s){
   var m=/^OANDA:([A-Z]{3})_([A-Z]{3})$/.exec(String(s||""));
   return m?m[1]+m[2]:"";
 }
+function isHealthy(){return state==="open"&&upstreamState!=="fatal"&&upstreamState!=="closed";}
+function updateHealth(){
+  var now=Date.now();
+  if(!wanted().length){okSince=0;badSince=0;return;}   // لا اشتراكات مطلوبة = لا حكم على السلامة
+  if(isHealthy()){if(!okSince)okSince=now;badSince=0;}
+  else{if(!badSince)badSince=now;okSince=0;}
+}
 function setState(s){
   if(state===s)return;state=s;
+  updateHealth();
   stateListeners.slice().forEach(function(fn){try{fn(s);}catch(e){}});
 }
 function wanted(){
@@ -3584,9 +3594,13 @@ function connect(){
   ws=sock;
   sock.onopen=function(){
     if(ws!==sock)return;
-    retry=0;sent=new Set();lastMsgAt=Date.now();setState("open");
+    retry=0;sent=new Set();lastMsgAt=Date.now();upstreamState="unknown";setState("open");updateHealth();
     watchdog=setInterval(function(){
-      if(ws===sock&&Date.now()-lastMsgAt>SILENCE_MS){try{sock.close();}catch(e){}}
+      if(ws!==sock)return;
+      var idle=Date.now()-lastMsgAt;
+      // مع الوسيط: نبضة حياة كل 25 ثانية صمت (يردّ بـ pong) كي لا يُعدّ السوق الهادئ انقطاعاً
+      if(RELAY&&idle>25000)sendJson({type:"ping"});
+      if(idle>SILENCE_MS){try{sock.close();}catch(e){}}
     },10000);
     reconcile();
   };
@@ -3605,6 +3619,8 @@ function connect(){
         noteSkew(Date.now()-t);
         for(var j=0;j<tickListeners.length;j++){try{tickListeners[j](pair,p,t);}catch(e){console.warn("NEXFX Finnhub listener:",e);}}
       }
+    }else if(msg.type==="status"){
+      upstreamState=String(msg.upstream||"unknown");updateHealth();
     }else if(msg.type==="error"){
       var text=String(msg.msg||"");
       console.warn("NEXFX Finnhub error:",text);
@@ -3615,7 +3631,7 @@ function connect(){
   sock.onerror=function(){try{sock.close();}catch(e){}};
   sock.onclose=function(){
     if(ws!==sock)return;
-    ws=null;sent=new Set();
+    ws=null;sent=new Set();upstreamState="unknown";
     if(watchdog){clearInterval(watchdog);watchdog=null;}
     if(fatal){setState("error");return;}
     setState("closed");
@@ -3644,7 +3660,7 @@ var api={
     var set=new Set();
     (pairs||[]).forEach(function(p){p=String(p||"").toUpperCase();if(/^[A-Z]{6}$/.test(p))set.add(p);});
     if(set.size)groups[name]=set;else delete groups[name];
-    reconcile();
+    updateHealth();reconcile();
   },
   onTick:function(fn){
     tickListeners.push(fn);
@@ -3661,12 +3677,24 @@ var api={
   },
   last:function(pair){return lastTick[String(pair||"").toUpperCase()]||null;},
   skewMs:skewMs,
+  /* سلامة المصدر الأساسي: الاتصال مفتوح والوسيط متصل بـ Finnhub. الهدوء بلا تيكات لا يعدّ عطلاً. */
+  healthy:function(){updateHealth();return isHealthy();},
+  unhealthyForMs:function(){updateHealth();return badSince?Date.now()-badSince:0;},
+  healthyForMs:function(){updateHealth();return okSince?Date.now()-okSince:0;},
+  /* قرار التحويل: "failover" عند تأكد العطل failMs، و"failback" بعد استقرار السلامة backMs */
+  decide:function(backupActive,failMs,backMs){
+    updateHealth();var now=Date.now();
+    if(!backupActive&&badSince&&now-badSince>=failMs)return"failover";
+    if(backupActive&&okSince&&now-okSince>=backMs)return"failback";
+    return"";
+  },
+  upstream:function(){return upstreamState;},
   /* عمر السعر بعد إزالة فرق ساعة الجهاز (لا يعتمد على دقة ساعة اللابتوب/الهاتف) */
   ageSeconds:function(t){return Math.max(0,(Date.now()-Number(t)-skewMs())/1000);},
   /* للتشخيص من الكونسول: NexfxFinnhub.diag("EURUSD") */
   diag:function(pair){
     var l=lastTick[String(pair||"EURUSD").toUpperCase()];
-    return {state:state,ticksInWindow:skewSamples.length,skewSeconds:+(skewMs()/1000).toFixed(2),
+    return {state:state,upstream:upstreamState,healthy:isHealthy(),ticksInWindow:skewSamples.length,skewSeconds:+(skewMs()/1000).toFixed(2),
       rawAgeSeconds:l?+((Date.now()-l.t)/1000).toFixed(2):null,
       correctedAgeSeconds:l?+api.ageSeconds(l.t).toFixed(2):null,
       secondsSinceArrival:l?+((Date.now()-l.at)/1000).toFixed(2):null};
@@ -4608,6 +4636,8 @@ let nexfxForexActiveInterval="";
 // ---- Finnhub live ticks (WebSocket) ----
 let nexfxForexTickSource="BiQuote";
 let nexfxForexFhOff=null;
+let nexfxBqActive=false,nexfxForexSupTimer=null;
+const NEXFX_FH_FAILOVER_MS=6000,NEXFX_FH_FAILBACK_MS=10000; // تحويل لـ BiQuote بعد 6ث من تأكد العطل، والعودة لـ Finnhub بعد 10ث من استقراره
 function nexfxFhOn(){return !!(window.NexfxFinnhub&&window.NexfxFinnhub.enabled);}
 // Metals that Finnhub/OANDA (and the MT5-style candle feed) quote as 6-letter pairs.
 function nexfxMetalLiveSym(asset){
@@ -6969,7 +6999,16 @@ async function renderCryptoChart(){
     setCryptoChartStatus(chartText("error"));
   }
 }
+function nexfxBqStop(){
+  nexfxBqActive=false;
+  if(nexfxForexPollTimer){clearInterval(nexfxForexPollTimer);nexfxForexPollTimer=null;}
+  if(nexfxForexHistoryTimer){clearInterval(nexfxForexHistoryTimer);nexfxForexHistoryTimer=null;}
+  const connection=nexfxForexConnection;nexfxForexConnection=null;
+  if(connection){try{void connection.stop();}catch(_){}}
+}
 function stopNexfxForexStream(){
+  if(nexfxForexSupTimer){clearInterval(nexfxForexSupTimer);nexfxForexSupTimer=null;}
+  nexfxBqActive=false;
   if(nexfxForexPollTimer){clearInterval(nexfxForexPollTimer);nexfxForexPollTimer=null;}
   if(nexfxForexHistoryTimer){clearInterval(nexfxForexHistoryTimer);nexfxForexHistoryTimer=null;}
   if(nexfxForexFhOff){try{nexfxForexFhOff();}catch(_){}nexfxForexFhOff=null;}
@@ -7012,7 +7051,7 @@ function nexfxForexApplyTick(tick,generation){
     setCryptoLiveState(language==="ar"?label:"Quote not live · "+(isClosed?"market closed":futureStamp?"clock mismatch":Math.round(Math.max(0,age))+"s old"),false);
     return;
   }
-  nexfxForexLastTickStamp=stamp;
+  if(tick.seed!==true)nexfxForexLastTickStamp=stamp;
   if(!nexfxCryptoCandleSeries)return;
   const seconds=nexfxForexIntervalSeconds(nexfxForexActiveInterval);
   const bars=nexfxCryptoCandleSeries.data(),last=bars[bars.length-1];
@@ -7049,30 +7088,52 @@ function nexfxStartForexFallback(symbol,generation){
   if(nexfxForexPollTimer)return;
   const poll=async()=>{
     if(generation!==chartGeneration||symbol!==nexfxForexActiveSymbol)return;
-    try{if(nexfxFhOn()&&window.NexfxFinnhub.fresh(symbol,15000))return;const quote=await fetchForexQuote(symbol,true);nexfxForexTickSource="BiQuote";nexfxForexApplyTick(quote,generation);}
+    try{if(nexfxFhOn()&&window.NexfxFinnhub.healthyForMs()>=2000)return;const quote=await fetchForexQuote(symbol,true);nexfxForexTickSource=nexfxFhOn()?"BiQuote (احتياطي)":"BiQuote";nexfxForexApplyTick(quote,generation);}
     catch(error){if(generation===chartGeneration)setCryptoLiveState(language==="ar"?"تعذر تحديث السعر · إعادة المحاولة":"Quote unavailable · retrying",false);}
   };
   void poll();nexfxForexPollTimer=setInterval(poll,1500);
 }
 async function connectNexfxForexStream(symbol,interval,generation){
-  // Primary live ticks: Finnhub WebSocket (BiQuote stays as history/candle source + automatic failover).
-  if(nexfxFhOn()){
-    const FH=window.NexfxFinnhub;
-    const offTick=FH.onTick((pair,price,ms)=>{
-      if(pair!==symbol||generation!==chartGeneration)return;
-      nexfxForexTickSource="Finnhub WS";
-      nexfxForexApplyTick({symbol:pair,mid:price,timestamp:ms,quoteAgeSeconds:FH.ageSeconds(ms),trustAge:true},generation);
-    });
-    FH.group("chart",[symbol]);
-    nexfxForexFhOff=()=>{offTick();FH.group("chart",[]);};
+  // Finnhub (via the relay) is the ONLY live source while it is healthy.
+  // BiQuote's live feed starts only after the WebSocket confirms an outage, and stops when Finnhub is back.
+  if(!nexfxFhOn())return nexfxBqStart(symbol,interval,generation);
+  const FH=window.NexfxFinnhub;
+  const offTick=FH.onTick((pair,price,ms)=>{
+    if(pair!==symbol||generation!==chartGeneration)return;
+    nexfxForexTickSource="Finnhub WS";
+    nexfxForexApplyTick({symbol:pair,mid:price,timestamp:ms,quoteAgeSeconds:FH.ageSeconds(ms),trustAge:true},generation);
+  });
+  FH.group("chart",[symbol]);
+  nexfxForexFhOff=()=>{offTick();FH.group("chart",[]);};
+  const supervisor=setInterval(()=>{
+    if(generation!==chartGeneration||symbol!==nexfxForexActiveSymbol){clearInterval(supervisor);return;}
+    const verdict=FH.decide(nexfxBqActive,NEXFX_FH_FAILOVER_MS,NEXFX_FH_FAILBACK_MS);
+    if(verdict==="failover"){
+      setCryptoLiveState(language==="ar"?"انقطع Finnhub · تشغيل المصدر الاحتياطي BiQuote":"Finnhub down · starting BiQuote backup",false);
+      void nexfxBqStart(symbol,interval,generation);
+    }else if(verdict==="failback"){
+      nexfxBqStop();
+      setCryptoLiveState(language==="ar"?"عاد Finnhub · إيقاف المصدر الاحتياطي":"Finnhub restored · backup stopped",false);
+    }
+  },1000);
+  nexfxForexSupTimer=supervisor;
+}
+async function nexfxBqStart(symbol,interval,generation){
+  if(nexfxBqActive)return;
+  nexfxBqActive=true;
+  const backupLabel=nexfxFhOn()?"BiQuote (احتياطي)":"BiQuote";
+  if(nexfxFhOn()&&!nexfxForexHistoryTimer){
+    // repair the candles that may have been missed during the outage, then keep them in sync while the backup is active
+    void nexfxRefreshForexHistory(symbol,interval,generation).catch(()=>{});
+    nexfxForexHistoryTimer=setInterval(()=>{void nexfxRefreshForexHistory(symbol,interval,generation).catch(error=>console.warn("NEXFX forex candle repair:",error));},30000);
   }
   try{
     const signalR=await nexfxLoadSignalR();
-    if(generation!==chartGeneration||symbol!==nexfxForexActiveSymbol)return;
+    if(!nexfxBqActive||generation!==chartGeneration||symbol!==nexfxForexActiveSymbol)return;
     const connection=new signalR.HubConnectionBuilder().withUrl(NEXFX_BIQUOTE_BASE+"/hubs/tick").withAutomaticReconnect([0,2000,5000,10000,30000]).configureLogging(signalR.LogLevel.Warning).build();
     nexfxForexConnection=connection;
-    connection.on("ReceiveTick",tick=>{if(tick&&String(tick.symbol||"").toUpperCase()===symbol){if(nexfxFhOn()&&window.NexfxFinnhub.fresh(symbol,15000))return;nexfxForexTickSource="BiQuote";nexfxForexApplyTick(tick,generation);}});
-    connection.on("ReceiveCandle",candle=>{if(candle&&String(candle.symbol||"").toUpperCase()===symbol&&String(candle.interval||"")===interval)nexfxForexApplyCandle(candle,generation);});
+    connection.on("ReceiveTick",tick=>{if(tick&&String(tick.symbol||"").toUpperCase()===symbol){if(nexfxFhOn()&&window.NexfxFinnhub.healthyForMs()>=2000)return;nexfxForexTickSource=backupLabel;nexfxForexApplyTick(tick,generation);}});
+    connection.on("ReceiveCandle",candle=>{if(nexfxFhOn()&&window.NexfxFinnhub.healthyForMs()>=2000)return;if(candle&&String(candle.symbol||"").toUpperCase()===symbol&&String(candle.interval||"")===interval)nexfxForexApplyCandle(candle,generation);});
     connection.onreconnecting(()=>{if(generation===chartGeneration)setCryptoLiveState(language==="ar"?"إعادة الاتصال بمصدر الفوركس…":"Reconnecting forex feed…",false);});
     connection.onreconnected(async()=>{
       if(generation!==chartGeneration||nexfxForexConnection!==connection)return;
@@ -7129,12 +7190,20 @@ async function renderForexChart(){
     nexfxCryptoResizeObserver=new ResizeObserver(entries=>{if(generation!==chartGeneration||nexfxCryptoChart!==chart)return;const width=Math.floor(entries[0].contentRect.width),height=Math.floor(entries[0].contentRect.height);if(width>0&&height>0)chart.applyOptions({width,height});});
     nexfxCryptoResizeObserver.observe(container);
     placeholder.style.display="none";
-    setCryptoChartStatus(language==="ar"?"شموع الفوركس · BiQuote · يتم تحديث الشمعة مع وصول الأسعار":"Forex candles · BiQuote · live candle updates enabled");
+    setCryptoChartStatus(nexfxFhOn()?(language==="ar"?"تاريخ الشموع من BiQuote · الشمعة الحية والسعر من Finnhub":"Candle history: BiQuote · live candle & price: Finnhub"):(language==="ar"?"شموع الفوركس · BiQuote · يتم تحديث الشمعة مع وصول الأسعار":"Forex candles · BiQuote · live candle updates enabled"));
     // Seed the price and its provider timestamp before the streaming connection starts.
-    try{const quote=await fetchForexQuote(symbol,true);if(generation===chartGeneration)nexfxForexApplyTick(quote,generation);}catch(error){console.warn("NEXFX initial forex quote:",error);}
+    try{
+      const quote=await fetchForexQuote(symbol,true);
+      if(generation===chartGeneration){
+        if(nexfxFhOn()){
+          // one-off placeholder only (no live BiQuote); it never blocks Finnhub ticks
+          if(!window.NexfxFinnhub.fresh(symbol,5000)){nexfxForexTickSource="BiQuote";nexfxForexApplyTick(Object.assign({},quote,{seed:true}),generation);}
+        }else nexfxForexApplyTick(quote,generation);
+      }
+    }catch(error){console.warn("NEXFX initial forex quote:",error);}
     if(generation!==chartGeneration)return;
     void connectNexfxForexStream(symbol,interval,generation);
-    nexfxForexHistoryTimer=setInterval(()=>{void nexfxRefreshForexHistory(symbol,interval,generation).catch(error=>console.warn("NEXFX forex candle repair:",error));},30000);
+    if(!nexfxFhOn())nexfxForexHistoryTimer=setInterval(()=>{void nexfxRefreshForexHistory(symbol,interval,generation).catch(error=>console.warn("NEXFX forex candle repair:",error));},30000);
   }catch(error){
     if(generation!==chartGeneration)return;
     console.error("NEXFX forex chart:",error);
@@ -11746,6 +11815,7 @@ var prices=Object.create(null),dir=Object.create(null),closed=Object.create(null
 var subscribed=new Set(),inView=new Set(),queue=[],queued=Object.create(null);
 var conn=null,connState="idle",retry=0,retryTimer=null,idleTimer=null,syncTimer=null,flushTimer=null,lastFlush=0,busy=0,io=null,nameMap=null,nameSrc=null;
 function base(){try{return NEXFX_BIQUOTE_BASE;}catch(e){return "https://biquote.io";}}
+function bqAllowed(){try{if(!(window.NexfxFinnhub&&NexfxFinnhub.enabled))return true;return NexfxFinnhub.unhealthyForMs()>=6000;}catch(e){return true;}}
 function listEl(){return document.getElementById("assetList");}
 function active(){var l=listEl();return !!l&&!document.hidden&&l.getClientRects().length>0;}
 function fmt(v,sym){try{if(typeof nexfxFormatForexPrice==="function")return nexfxFormatForexPrice(v,sym);}catch(e){}return String(v);}
@@ -11849,6 +11919,7 @@ retryTimer=setTimeout(function(){retryTimer=null;sync();},d);
 }
 async function connect(){
 if(conn||connState==="connecting")return;
+if(!bqAllowed())return;
 connState="connecting";
 try{
 var sr=await nexfxLoadSignalR();
@@ -11894,10 +11965,11 @@ if(l&&typeof MutationObserver==="function")new MutationObserver(function(){addPr
 if(document.body&&typeof MutationObserver==="function")new MutationObserver(queueSync).observe(document.body,{attributes:true,attributeFilter:["data-nx-screen","class"]});
 document.addEventListener("visibilitychange",queueSync);
 setInterval(function(){
+try{if(conn&&window.NexfxFinnhub&&NexfxFinnhub.enabled&&NexfxFinnhub.healthyForMs()>=10000){var cc=conn;conn=null;connState="idle";subscribed=new Set();cc.stop();}}catch(e){}
 if(!active())return;
 var now=Date.now(),lim=connState==="open"?60000:8000;
 var old=desired().filter(function(p){return !ts[p]||now-ts[p]>lim;});
-if(old.length){old.forEach(function(p){tried[p]=0;});seed(old.slice(0,12));}
+if(old.length&&bqAllowed()){old.forEach(function(p){tried[p]=0;});seed(old.slice(0,12));}
 queueSync();
 },5000);
 sync();
