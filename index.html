@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.4 · 2026-12-16</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.6 · 2026-12-23</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -3707,6 +3707,7 @@ var api={
     closeSocket();reconcile();
   }
 };
+api.candlesUrl=RELAY?RELAY.replace(/^ws/,"http").replace(/\/ws$/,"/candles"):"";
 window.NexfxFinnhub=api;
 })();
 </script>
@@ -4956,7 +4957,24 @@ sel.addEventListener("change",()=>{try{localStorage.setItem("nexfxForexTz",sel.v
 }
 box.style.display=show?"inline-flex":"none";
 }
+// History and live price from the same provider: use the relay's recorded Finnhub candles.
+// Until the recording is long enough for a timeframe, fall back to BiQuote and say so in the source label.
+const NEXFX_MIN_RECORDED_BARS=60;
 async function fetchForexBars(symbol,interval,limit=250){
+  const base=window.NexfxFinnhub&&window.NexfxFinnhub.candlesUrl;
+  if(base&&NEXFX_FOREX_INTERVALS.has(interval)){
+    try{
+      const response=await fetchNexfxWithTimeout(base+"?symbol="+encodeURIComponent(symbol)+"&interval="+interval+"&limit="+Math.min(1000,Math.max(NEXFX_MIN_RECORDED_BARS,limit)),{cache:"no-store"},8000);
+      if(response.ok){
+        const data=await response.json(),seconds=nexfxForexIntervalSeconds(interval);
+        const candles=(data.bars||[]).map(b=>({time:Number(b.openTime),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),volume:0,isOpen:!!b.isOpen,closeTime:(Number(b.openTime)+seconds)*1000})).filter(c=>c.time>0&&c.open>0&&c.high>=c.low&&c.low>0&&c.close>0);
+        if(candles.length>=NEXFX_MIN_RECORDED_BARS)return {symbol,interval,candles:candles.slice(-limit),source:"Finnhub · شموع مسجّلة",asOf:new Date(candles[candles.length-1].closeTime).toISOString()};
+      }
+    }catch(error){console.warn("NEXFX recorded candles:",error);}
+  }
+  return fetchForexHistoryBars(symbol,interval,limit);
+}
+async function fetchForexHistoryBars(symbol,interval,limit=250){
   if(!NEXFX_FOREX_INTERVALS.has(interval))throw new Error("إطار الفوركس غير مدعوم من مصدر البيانات المجاني.");
   const url=NEXFX_BIQUOTE_BASE+"/api/"+encodeURIComponent(symbol)+"/ohlc?interval="+encodeURIComponent(interval)+"&limit="+Math.min(1000,Math.max(50,limit));
   const response=await fetchNexfxWithTimeout(url,{cache:"no-store",headers:{Accept:"application/json"}},12000);
@@ -7153,6 +7171,15 @@ async function nexfxLoadSignalR(){
 async function nexfxRefreshForexHistory(symbol,interval,generation){
   const fresh=await fetchForexBars(symbol,interval,12);
   if(generation!==chartGeneration||symbol!==nexfxForexActiveSymbol||!nexfxCryptoCandleSeries)return;
+  // Correct already-closed candles from history (tick-built ones can miss prints).
+  const series=nexfxCryptoCandleSeries,closed=new Map(fresh.candles.filter(c=>!c.isOpen).map(c=>[c.time,c]));
+  let changed=false;
+  const fixed=series.data().map(bar=>{
+    const c=closed.get(bar.time);
+    if(!c||(c.open===bar.open&&c.high===bar.high&&c.low===bar.low&&c.close===bar.close))return bar;
+    changed=true;return {time:bar.time,open:c.open,high:c.high,low:c.low,close:c.close};
+  });
+  if(changed)series.setData(fixed);
   fresh.candles.forEach(c=>nexfxForexApplyCandle(c,generation));
 }
 function nexfxStartForexFallback(symbol,generation){
@@ -7274,7 +7301,7 @@ async function renderForexChart(){
     }catch(error){console.warn("NEXFX initial forex quote:",error);}
     if(generation!==chartGeneration)return;
     void connectNexfxForexStream(symbol,interval,generation);
-    if(!nexfxFhOn())nexfxForexHistoryTimer=setInterval(()=>{void nexfxRefreshForexHistory(symbol,interval,generation).catch(error=>console.warn("NEXFX forex candle repair:",error));},30000);
+    nexfxForexHistoryTimer=setInterval(()=>{void nexfxRefreshForexHistory(symbol,interval,generation).catch(error=>console.warn("NEXFX forex candle repair:",error));},30000);
   }catch(error){
     if(generation!==chartGeneration)return;
     console.error("NEXFX forex chart:",error);
