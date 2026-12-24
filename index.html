@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9.1 · 2026-12-24</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9.2 · 2026-12-24</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4804,6 +4804,11 @@ function formatMarketPrice(value){
   const opts=n>=1000?{minimumFractionDigits:2,maximumFractionDigits:2}:n>=1?{minimumFractionDigits:2,maximumFractionDigits:4}:{minimumFractionDigits:4,maximumFractionDigits:8};
   return new Intl.NumberFormat("en-US-u-nu-latn",opts).format(n);
 }
+// Forex pairs need 5 decimals (3 for JPY). Metals and crypto keep the general market format.
+function nexfxFormatLevel(value,symbol){
+  const s=String(symbol||"");
+  return /^[A-Z]{6}$/.test(s)&&!/^X(AG|AU|PT|PD)/.test(s)?nexfxFormatForexPrice(value,s):formatMarketPrice(value);
+}
 // ---- Display-only "$" helpers. Stored/parsed price text is never changed. ----
 function nexfxSyncUsdFlag(){
   try{document.body.classList.toggle("nx-usd",market!=="forex");}catch(error){}
@@ -5196,7 +5201,8 @@ async function runMarketAnalysis(mode){
     const stop=direction==="buy"?entry-distance:direction==="sell"?entry+distance:null;
     const tp1=direction==="buy"?entry+distance:direction==="sell"?entry-distance:null;
     const tp2=direction==="buy"?entry+distance*2:direction==="sell"?entry-distance*2:null;
-    const fmt=n=>formatMarketPrice(n);
+    const levelSymbol=marketName==="forex"?nexfxForexSymbolFromAsset(asset):"";
+    const fmt=n=>nexfxFormatLevel(n,levelSymbol);
     // WAIT remains WAIT. Always show one technical reference scenario, never two
     // competing prices in the same field. If EMA/MACD bias is mixed, use price vs EMA21
     // only to choose which reference scenario to display; this does NOT create a signal.
@@ -5396,7 +5402,7 @@ async function nexfxRefreshTradesFromServer(){
 }
 function nexfxTradeSourceLabel(source){return source==="technical"?"فني":source==="auto"?"تلقائي":source==="external"?"توصية مستوردة":"يدوي"}
 function nexfxTradeStatusLabel(status){return ({pending:"بانتظار الدخول",open:"مفتوحة",tp1:"تم تحقيق TP1 — متابعة الهدف الثاني",win:"مغلقة — ربح",loss:"مغلقة — وقف خسارة",expired:"انتهت صلاحية التوصية قبل الدخول — لم تُفتح",cancelled:"أُلغيت يدوياً قبل الدخول",canceled:"أُلغيت يدوياً قبل الدخول",review:"مراجعة لازمة",closed:"مغلقة يدوياً"})[status]||status}
-function nexfxTradeNumber(value){if(value===null||value===undefined||value==="")return "—";const n=Number(value);return Number.isFinite(n)?formatMarketPrice(n):"—"}
+function nexfxTradeNumber(value,trade){if(value===null||value===undefined||value==="")return "—";const n=Number(value);return Number.isFinite(n)?nexfxFormatLevel(n,trade&&trade.feed==="fx"?trade.symbol:""):"—"}
 function nexfxTradeCurrentDisplayPrice(trade){
   const symbol=String(trade&&trade.symbol||"").toUpperCase();
   const live=nexfxTradeLivePrices.get(symbol);
@@ -5675,9 +5681,9 @@ function renderTradeMonitor(){
       row.appendChild(summary);
       const detail=document.createElement("div");detail.className="nexfx-trade-row-details";const grid=document.createElement("div");grid.className="nexfx-trade-card-grid";
       const addTile=(label,value,iconName,tone="neutral")=>{const tile=document.createElement("div");tile.className="nexfx-trade-tile tone-"+tone;const small=document.createElement("small");small.append(makeIcon(iconName,tone),document.createTextNode(label));const b=document.createElement("b");b.textContent=value;tile.append(small,b);grid.appendChild(tile);};
-      addTile("سعر الدخول",nxUsd(nexfxTradeNumber(t.entry)),"entry","entry");addTile(closed?(t.splitExit?"إغلاق النصف الثاني":"سعر الإغلاق"):"السعر الحالي",nxUsd(nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t))),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
-      addTile(t.status==="tp1"||t.splitExit?"الوقف (صار على الدخول)":"وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.status==="tp1"||t.splitExit?t.entry:t.stop)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
-      addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nxUsd(nexfxTradeNumber(t.signalPrice)),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
+      addTile("سعر الدخول",nxUsd(nexfxTradeNumber(t.entry,t)),"entry","entry");addTile(closed?(t.splitExit?"إغلاق النصف الثاني":"سعر الإغلاق"):"السعر الحالي",nxUsd(nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t),t)),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
+      addTile(t.status==="tp1"||t.splitExit?"الوقف (صار على الدخول)":"وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.status==="tp1"||t.splitExit?t.entry:t.stop,t)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1,t)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2,t)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
+      addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nxUsd(nexfxTradeNumber(t.signalPrice,t)),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
       addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");if(t.direction==="sell"&&(t.symbol||"").toUpperCase().endsWith("USDT"))addTile("تنبيه البيع","إشارة بيع للمراقبة أو العقود الآجلة؛ ليست أمراً للبيع الفوري على Binance Spot","source","neutral");
       addTile("موافقة المستخدم",t.approved===false?"لم يوافق":"تمت الموافقة","status","gold");addTile("وقت الموافقة",t.approvedAt?nexfxFormatIstanbulDateTime(t.approvedAt):"غير مسجل","clock","gold");addTile("تنفيذ الصفقة على المنصة", "يدوي خارج الموقع — غير متصل", "entry", "entry");
       addTile("سبب الإغلاق",t.exitReason||t.resultLabel||"لم تُغلق بعد","exit","neutral");addTile("نتيجة التنفيذ الفعلي بعد الرسوم", "غير متاحة — الموقع لا ينفّذ صفقات حقيقية", "points", "neutral");
@@ -7519,8 +7525,8 @@ function displaySavedAnalysis(){
   $("outTP1").textContent=lastAnalysis.tp1??"—";
   $("outTP2").textContent=lastAnalysis.tp2??"—";
   const savedLevels=lastAnalysis.levels||{};
-  $("outSupport").textContent=savedLevels.support==null?"—":formatMarketPrice(savedLevels.support);
-  $("outResistance").textContent=savedLevels.resistance==null?"—":formatMarketPrice(savedLevels.resistance);
+  $("outSupport").textContent=savedLevels.support==null?"—":nexfxFormatLevel(savedLevels.support,lastAnalysis.feed==="fx"?lastAnalysis.symbol:"");
+  $("outResistance").textContent=savedLevels.resistance==null?"—":nexfxFormatLevel(savedLevels.resistance,lastAnalysis.feed==="fx"?lastAnalysis.symbol:"");
   $("outResultTimeframe").textContent=lastAnalysis.mode==="manual"?(lastAnalysis.timeframe||"—"):( $("timeframe").selectedOptions[0]?.textContent||lastAnalysis.timeframe||"—");
   $("outResultUpdated").textContent=(lastAnalysis.asOf||lastAnalysis.issuedAt)?nexfxFormatIstanbulDateTime(lastAnalysis.asOf||lastAnalysis.issuedAt):"—";
   $("outResultSource").textContent=lastAnalysis.source||"—";
