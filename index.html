@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9 · 2026-12-24</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9.1 · 2026-12-24</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -10702,7 +10702,10 @@ function exitFs(){
 }
 function buildChips(){
   const w=hd.querySelector(".nxd-chips");w.innerHTML="";
+  const fx=!!document.getElementById("chartTimeframeToolbar")?.classList.contains("forex-mode");
   document.querySelectorAll("#chartTimeframeButtons [data-timeframe]").forEach(ob=>{
+    // Forex and metals: full screen offers only the timeframes their data source supports.
+    if(fx&&!NEXFX_FOREX_INTERVALS.has(ob.dataset.timeframe))return;
     const b=document.createElement("button");b.textContent=ob.textContent.replace("✓","").trim();b.dataset.tf=ob.dataset.timeframe;
     b.onclick=()=>{ob.click();setTimeout(syncChips,200);};w.appendChild(b);
   });
