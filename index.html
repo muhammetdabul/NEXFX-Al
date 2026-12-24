@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.8 · 2026-12-24</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9 · 2026-12-24</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4976,9 +4976,53 @@ async function fetchForexBars(symbol,interval,limit=250){
 }
 // Chart status line: name the history source actually used for this timeframe, and how many candles it gave.
 function nexfxForexHistoryLabel(result,interval){
-  const ar=language==="ar",n=result.candles.length,recorded=String(result.source).startsWith("Finnhub");
-  const history=(ar?"تاريخ "+interval+": ":interval+" history: ")+(recorded?(ar?"Finnhub (مسجّل)":"Finnhub (recorded)"):"BiQuote")+" · "+n+(ar?" شمعة":" candles");
-  return history+(nexfxFhOn()?(ar?" · الشمعة الحية والسعر من Finnhub":" · live candle & price: Finnhub"):(ar?" · الحي من BiQuote":" · live: BiQuote"));
+  const ar=language==="ar",rec=result.recordedCount||0,old=result.olderCount||0,unit=ar?" شمعة":" candles";
+  let history=(ar?"تاريخ "+interval+": ":interval+" history: ");
+  if(rec)history+="Finnhub "+rec+(old?" + BiQuote "+old+(ar?" (أقدم)":" (older)"):unit);
+  else{
+    history+="BiQuote "+old+unit;
+    if(interval!=="1m"&&interval!=="5m")history+=(ar?" · مسجّل Finnhub: ":" · Finnhub recorded: ")+(result.waitingCount||0)+"/"+NEXFX_MERGE_MIN_BARS;
+  }
+  return history+(nexfxFhOn()?(ar?" · الحي من Finnhub":" · live: Finnhub"):(ar?" · الحي من BiQuote":" · live: BiQuote"));
+}
+// Chart and technical analysis only: recorded Finnhub candles, with older BiQuote history behind them.
+// Trade monitoring and signal history keep using fetchForexBars above and are not affected.
+// 1m and 5m merge from the first recorded candle; other timeframes switch once enough are recorded.
+const NEXFX_MERGE_MIN_BARS=80;
+async function fetchForexRecordedBars(symbol,interval,limit){
+  const base=window.NexfxFinnhub&&window.NexfxFinnhub.candlesUrl;
+  if(!base)return [];
+  try{
+    const asked=Math.min(1000,Math.max(NEXFX_MERGE_MIN_BARS,limit));
+    const response=await fetchNexfxWithTimeout(base+"?symbol="+encodeURIComponent(symbol)+"&interval="+interval+"&limit="+asked,{cache:"no-store"},8000);
+    if(!response.ok)return [];
+    const data=await response.json(),seconds=nexfxForexIntervalSeconds(interval);
+    const bars=(data.bars||[]).map(b=>({time:Number(b.openTime),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),volume:0,isOpen:!!b.isOpen,closeTime:(Number(b.openTime)+seconds)*1000,recorded:true})).filter(c=>c.time>0&&c.open>0&&c.high>=c.low&&c.low>0&&c.close>0);
+    // Fewer than asked means this is the start of the recording, so the first candle may be incomplete.
+    if((data.bars||[]).length<asked)bars.shift();
+    return bars;
+  }catch(error){console.warn("NEXFX recorded candles:",error);return [];}
+}
+async function fetchForexMergedBars(symbol,interval,limit=250){
+  if(!NEXFX_FOREX_INTERVALS.has(interval))return fetchForexHistoryBars(symbol,interval,limit);
+  const seconds=nexfxForexIntervalSeconds(interval),short=interval==="1m"||interval==="5m";
+  let older=null,olderError=null;
+  const olderPromise=fetchForexHistoryBars(symbol,interval,limit).then(r=>{older=r;},e=>{olderError=e;});
+  const recorded=await fetchForexRecordedBars(symbol,interval,limit);
+  const use=recorded.length>=(short?2:NEXFX_MERGE_MIN_BARS);
+  if(!use){
+    await olderPromise;
+    if(!older)throw olderError;
+    return {...older,recordedCount:0,olderCount:older.candles.length,waitingCount:recorded.length};
+  }
+  const mine=recorded.slice(-limit);
+  // Do not let a slow backup source hold the chart: recorded candles are shown without it after 4s.
+  if(mine.length<limit)await Promise.race([olderPromise,new Promise(done=>setTimeout(done,4000))]);
+  const before=mine.length<limit&&older?older.candles.filter(c=>c.time+seconds<=mine[0].time).slice(-(limit-mine.length)):[];
+  const candles=before.concat(mine);
+  return {symbol,interval,candles,recordedCount:mine.length,olderCount:before.length,
+    source:"Finnhub "+mine.length+(before.length?" + BiQuote "+before.length:""),
+    asOf:new Date(candles[candles.length-1].closeTime).toISOString()};
 }
 async function fetchForexHistoryBars(symbol,interval,limit=250){
   if(!NEXFX_FOREX_INTERVALS.has(interval))throw new Error("إطار الفوركس غير مدعوم من مصدر البيانات المجاني.");
@@ -5009,10 +5053,12 @@ async function fetchSelectedMarketCandles(asset, marketName, interval){
   if(marketName==="forex"||(marketName==="metals"&&nexfxMetalLiveSym(asset))){
     const symbol=nexfxForexSymbolFromAsset(asset);
     if(!symbol)throw new Error("رمز زوج الفوركس غير صالح.");
-    const result=await fetchForexBars(symbol,interval,250);
+    const result=await fetchForexMergedBars(symbol,interval,250);
     const completed=result.candles.filter(c=>!c.isOpen);
+    const fromRecording=completed.filter(c=>c.recorded).length;
+    const mixedSource=fromRecording?"Finnhub "+fromRecording+(fromRecording<completed.length?" + BiQuote "+(completed.length-fromRecording):""):"BiQuote "+completed.length;
     if(completed.length<34)throw new Error(at("insufficient")+" (34 completed forex candles are required; received "+completed.length+").");
-    return {...result,candles:completed};
+    return {...result,candles:completed,source:mixedSource};
   }
   if(marketName==="crypto"){
     const symbol=cryptoPairFromTradingView(tvSymbol);
@@ -7193,7 +7239,7 @@ async function nexfxLoadSignalR(){
   return window.nexfxSignalRLoading;
 }
 async function nexfxRefreshForexHistory(symbol,interval,generation){
-  const fresh=await fetchForexBars(symbol,interval,12);
+  const fresh=await fetchForexMergedBars(symbol,interval,12);
   if(generation!==chartGeneration||symbol!==nexfxForexActiveSymbol||!nexfxCryptoCandleSeries)return;
   // Correct already-closed candles from history (tick-built ones can miss prints).
   const series=nexfxCryptoCandleSeries,closed=new Map(fresh.candles.filter(c=>!c.isOpen).map(c=>[c.time,c]));
@@ -7300,13 +7346,15 @@ async function renderForexChart(){
   setCryptoChartStatus(language==="ar"?"جارٍ تحميل شموع الفوركس…":"Loading forex candles…");
   try{
     if(!symbol||!NEXFX_FOREX_INTERVALS.has(interval))throw new Error("زوج الفوركس أو الإطار الزمني غير مدعوم.");
-    const [Charts,result]=await Promise.all([loadNexfxLightweightCharts(),fetchForexBars(symbol,interval,1000)]);
+    const [Charts,result]=await Promise.all([loadNexfxLightweightCharts(),fetchForexMergedBars(symbol,interval,1000)]);
     if(generation!==chartGeneration)return;
     const candles=result.candles;
     const chartWidth=Math.max(320,container.clientWidth||600),targetVisibleCandles=Math.max(24,Math.min(42,Math.floor(chartWidth/10))),initialBarSpacing=Math.max(9,Math.min(16,(chartWidth/targetVisibleCandles)*0.9));
     const chart=Charts.createChart(container,{width:chartWidth,height:Math.max(280,container.clientHeight||460),layout:{background:{type:"solid",color:"#041020"},textColor:"#cbd5e1",fontFamily:"Arial, sans-serif"},grid:{vertLines:{color:"#14263b"},horzLines:{color:"#14263b"}},rightPriceScale:{borderColor:"#34465c",autoScale:true},timeScale:{borderColor:"#34465c",timeVisible:true,secondsVisible:false,barSpacing:initialBarSpacing,minBarSpacing:2,rightOffset:5,fixLeftEdge:true,tickMarkFormatter:(time,tickType)=>nexfxFormatForexLocalTime(time,tickType)},crosshair:{mode:Charts.CrosshairMode.Normal},localization:{locale:language==="ar"?"ar":"en-US",timeFormatter:(time)=>nexfxFormatForexCrosshairTime(time)}});
     const series=chart.addCandlestickSeries({upColor:"#16a36a",downColor:"#e05260",borderUpColor:"#16a36a",borderDownColor:"#e05260",wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:true,priceFormat:{type:"price",precision:nexfxForexPricePrecision(symbol),minMove:Number((10**-nexfxForexPricePrecision(symbol)).toFixed(nexfxForexPricePrecision(symbol)))}});
     series.setData(candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
+    const firstRecorded=result.olderCount&&candles.find(c=>c.recorded);
+    if(firstRecorded)series.setMarkers([{time:firstRecorded.time,position:"belowBar",color:"#e8b94a",shape:"arrowUp",text:"Finnhub"}]);
     chart.timeScale().setVisibleLogicalRange({from:Math.max(0,candles.length-targetVisibleCandles),to:candles.length+5});
     nexfxCryptoChart=chart;nexfxCryptoCandleSeries=series;nexfxCryptoStreamCandles=new Map();
     nexfxCryptoResizeObserver=new ResizeObserver(entries=>{if(generation!==chartGeneration||nexfxCryptoChart!==chart)return;const width=Math.floor(entries[0].contentRect.width),height=Math.floor(entries[0].contentRect.height);if(width>0&&height>0)chart.applyOptions({width,height});});
