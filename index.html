@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.9.2 · 2026-12-24</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.10 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7180,6 +7180,7 @@ function stopNexfxForexStream(){
   const connection=nexfxForexConnection;nexfxForexConnection=null;
   if(connection){try{void connection.stop();}catch(_){}}
   nexfxForexLastTickStamp=0;nexfxForexActiveSymbol="";nexfxForexActiveInterval="";
+  nexfxBidAskStop();
 }
 function nexfxForexApplyCandle(raw,generation){
   if(generation!==chartGeneration||!nexfxCryptoCandleSeries||!raw)return;
@@ -7223,6 +7224,7 @@ function nexfxForexApplyTick(tick,generation){
   // Align the live candle to the SAME grid as the history bars (BiQuote may open 4h/1d bars on broker time, not UTC).
   const bucket=last?last.time+Math.max(0,Math.floor((stamp-last.time)/seconds))*seconds:Math.floor(stamp/seconds)*seconds;
   nexfxForexLastTickMs=Date.now();nexfxForexLastTickPrice=price;
+  nexfxBidAskTick(tick,price,generation);
   if(last&&stamp>=last.time){
     const candle=bucket===last.time?{time:bucket,open:last.open,high:Math.max(last.high,price),low:Math.min(last.low,price),close:price}:{time:bucket,open:price,high:price,low:price,close:price};
     try{nexfxCryptoCandleSeries.update(candle);}catch(error){console.warn("NEXFX forex tick-to-candle:",error);}
@@ -7339,6 +7341,69 @@ async function nexfxBqStart(symbol,interval,generation){
     nexfxStartForexFallback(symbol,generation);
   }
 }
+// ---- MT5-style Bid (green) / Ask (red) lines on the forex and metals chart. Display only:
+// candles, analysis and trade monitoring never read these values. ----
+const NEXFX_SPREAD_POLL_MS=5000,NEXFX_SPREAD_MAX_AGE_MS=60000,NEXFX_BID_QUIET_MS=15000;
+let nexfxBidAsk=null;
+function nexfxBidAskDraw(){
+  const st=nexfxBidAsk;
+  if(!st||st.generation!==chartGeneration||st.series!==nexfxCryptoCandleSeries||!(st.bid>0))return;
+  try{
+    const digits=nexfxForexPricePrecision(st.symbol),round=v=>Number(v.toFixed(digits));
+    const line=(price,color)=>({price:round(price),color,lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""});
+    if(st.bidLine)st.bidLine.applyOptions({price:round(st.bid)});else st.bidLine=st.series.createPriceLine(line(st.bid,"#16a36a"));
+    if(st.spread===null){
+      // No trustworthy spread: show one line rather than a wrong second one.
+      if(st.askLine){st.series.removePriceLine(st.askLine);st.askLine=null;}
+    }else if(st.askLine)st.askLine.applyOptions({price:round(st.bid+st.spread)});
+    else st.askLine=st.series.createPriceLine(line(st.bid+st.spread,"#ef4444"));
+  }catch(error){console.warn("NEXFX bid/ask lines:",error);}
+}
+function nexfxBidAskSpread(quote){
+  const bid=Number(quote&&quote.bid),ask=Number(quote&&quote.ask);
+  return bid>0&&ask>=bid&&(ask-bid)/bid<0.02?ask-bid:null;
+}
+// A live price for the lines. A BiQuote tick carries its own bid/ask; a Finnhub tick is a single price used as Bid.
+function nexfxBidAskTick(tick,price,generation){
+  const st=nexfxBidAsk;
+  if(!st||st.generation!==generation||tick.seed===true)return;
+  const spread=nexfxBidAskSpread(tick);
+  if(spread!==null){st.bid=Number(tick.bid);st.spread=spread;st.spreadAt=Date.now();}
+  else st.bid=price;
+  st.tickAt=Date.now();
+  nexfxBidAskDraw();
+}
+async function nexfxBidAskPoll(){
+  const st=nexfxBidAsk;
+  if(!st||st.generation!==chartGeneration||st.busy||document.hidden)return;
+  st.busy=true;
+  try{
+    const spread=nexfxBidAskSpread(await fetchForexQuote(st.symbol,true));
+    if(spread!==null){st.spread=spread;st.spreadAt=Date.now();}
+  }catch(_){}
+  st.busy=false;
+  if(nexfxBidAsk!==st||st.generation!==chartGeneration)return;
+  if(Date.now()-st.spreadAt>NEXFX_SPREAD_MAX_AGE_MS)st.spread=null;
+  // Without recent ticks (closed or quiet market) keep Bid on the last candle's close.
+  if(Date.now()-st.tickAt>NEXFX_BID_QUIET_MS){
+    const bars=st.series.data(),last=bars[bars.length-1];
+    if(last)st.bid=last.close;
+  }
+  nexfxBidAskDraw();
+}
+function nexfxBidAskStart(series,symbol,generation){
+  nexfxBidAskStop();
+  const bars=series.data(),last=bars[bars.length-1];
+  series.nexfxBidAsk=true;
+  nexfxBidAsk={series,symbol,generation,bid:last?last.close:0,spread:null,spreadAt:0,tickAt:0,busy:false,bidLine:null,askLine:null,timer:null};
+  nexfxBidAskDraw();
+  nexfxBidAsk.timer=setInterval(()=>{void nexfxBidAskPoll();},NEXFX_SPREAD_POLL_MS);
+  void nexfxBidAskPoll();
+}
+function nexfxBidAskStop(){
+  if(nexfxBidAsk&&nexfxBidAsk.timer)clearInterval(nexfxBidAsk.timer);
+  nexfxBidAsk=null;
+}
 async function renderForexChart(){
   const generation=++chartGeneration;
   stopNexfxCryptoChart();
@@ -7357,7 +7422,7 @@ async function renderForexChart(){
     const candles=result.candles;
     const chartWidth=Math.max(320,container.clientWidth||600),targetVisibleCandles=Math.max(24,Math.min(42,Math.floor(chartWidth/10))),initialBarSpacing=Math.max(9,Math.min(16,(chartWidth/targetVisibleCandles)*0.9));
     const chart=Charts.createChart(container,{width:chartWidth,height:Math.max(280,container.clientHeight||460),layout:{background:{type:"solid",color:"#041020"},textColor:"#cbd5e1",fontFamily:"Arial, sans-serif"},grid:{vertLines:{color:"#14263b"},horzLines:{color:"#14263b"}},rightPriceScale:{borderColor:"#34465c",autoScale:true},timeScale:{borderColor:"#34465c",timeVisible:true,secondsVisible:false,barSpacing:initialBarSpacing,minBarSpacing:2,rightOffset:5,fixLeftEdge:true,tickMarkFormatter:(time,tickType)=>nexfxFormatForexLocalTime(time,tickType)},crosshair:{mode:Charts.CrosshairMode.Normal},localization:{locale:language==="ar"?"ar":"en-US",timeFormatter:(time)=>nexfxFormatForexCrosshairTime(time)}});
-    const series=chart.addCandlestickSeries({upColor:"#16a36a",downColor:"#e05260",borderUpColor:"#16a36a",borderDownColor:"#e05260",wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:true,priceFormat:{type:"price",precision:nexfxForexPricePrecision(symbol),minMove:Number((10**-nexfxForexPricePrecision(symbol)).toFixed(nexfxForexPricePrecision(symbol)))}});
+    const series=chart.addCandlestickSeries({upColor:"#16a36a",downColor:"#e05260",borderUpColor:"#16a36a",borderDownColor:"#e05260",wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:false,lastValueVisible:false,priceFormat:{type:"price",precision:nexfxForexPricePrecision(symbol),minMove:Number((10**-nexfxForexPricePrecision(symbol)).toFixed(nexfxForexPricePrecision(symbol)))}});
     series.setData(candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
     const firstRecorded=result.olderCount&&candles.find(c=>c.recorded);
     if(firstRecorded)series.setMarkers([{time:firstRecorded.time,position:"belowBar",color:"#e8b94a",shape:"arrowUp",text:"Finnhub"}]);
@@ -7367,6 +7432,7 @@ async function renderForexChart(){
     nexfxCryptoResizeObserver.observe(container);
     placeholder.style.display="none";
     setCryptoChartStatus(nexfxForexHistoryLabel(result,interval));
+    nexfxBidAskStart(series,symbol,generation);
     // Seed the price and its provider timestamp before the streaming connection starts.
     try{
       const quote=await fetchForexQuote(symbol,true);
@@ -11275,7 +11341,7 @@ const dataFor=(t,c)=>t==="ha"?heikin(c):t==="bars"?c:c.map(x=>({time:x.time,valu
 let chart=null,cs=null,over=null,priceLine=null,applied="candles",sig="",shape="",hover=null,hooked=null;
 const fine=window.matchMedia("(pointer:fine)");
 function solid(yes){
-  cs.applyOptions({upColor:yes?UP:NONE,downColor:yes?DOWN:NONE,borderVisible:yes,wickVisible:yes,lastValueVisible:yes,priceLineVisible:yes});
+  cs.applyOptions({upColor:yes?UP:NONE,downColor:yes?DOWN:NONE,borderVisible:yes,wickVisible:yes,lastValueVisible:yes&&!cs.nexfxBidAsk,priceLineVisible:yes&&!cs.nexfxBidAsk});
 }
 function apply(){
   if(over){try{chart.removeSeries(over);}catch(_){}over=null;}
@@ -11316,7 +11382,7 @@ function sync(){
       if(nextShape===shape)over.update(pts[pts.length-1]);else over.setData(pts);
       shape=nextShape;
       const o={price:last.close,color:last.close>=last.open?UP:DOWN,lineWidth:1,lineStyle:2,axisLabelVisible:true,title:""};
-      if(priceLine)priceLine.applyOptions(o);else priceLine=cs.createPriceLine(o);
+      if(!cs.nexfxBidAsk){if(priceLine)priceLine.applyOptions(o);else priceLine=cs.createPriceLine(o);}
     }
   }
   draw();
