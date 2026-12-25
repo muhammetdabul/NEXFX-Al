@@ -1536,6 +1536,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#15365b 0%,#0b1b30 58%,#071326
 .chart-market-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;font-size:10px;line-height:1.4}
 .chart-market-meta strong{direction:ltr;color:var(--gold2);font-size:12px;white-space:nowrap}
 #chartLivePrice{direction:ltr;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.navlinks .nx-more-link{display:none!important}
 .nexfx-spread-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .nexfx-spread-box[hidden]{display:none!important}
 .nexfx-spread-ctrl{display:inline-flex;gap:4px;align-items:center}
@@ -3472,7 +3473,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.11.2 · 2026-12-25</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.12 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4698,7 +4699,7 @@ function nexfxSyncSourceTexts(){
     if(market==="crypto")desc.textContent=at("technicalDesc");
     else if(fx){
       const tick=nexfxFhOn()?nexfxForexTickSource:"BiQuote";
-      desc.textContent=ar?"تحليل من شموع BiQuote المكتملة، والسعر الحي من "+tick+"، للأصل والفريم المختارين.":"Uses completed BiQuote candles with the live price from "+tick+" for the selected asset and timeframe.";
+      desc.textContent=ar?"تحليل من الشموع المكتملة والسعر الحي للأصل والفريم المختارين.":"Uses completed candles and the live price for the selected asset and timeframe.";
     }else desc.textContent=ar?"التحليل الفني غير مفعّل لهذا الأصل بعد؛ المتاح عرض الشارت فقط.":"Technical analysis is not enabled for this asset yet; chart view only.";
   }
   const label=document.querySelector('label[for="manualCryptoPair"]'),input=$("manualCryptoPair"),hint=$("manualCryptoPairHint");
@@ -4976,6 +4977,7 @@ host.appendChild(box);
 const sel=box.querySelector("select");sel.value=nexfxForexTzMode();
 sel.addEventListener("change",()=>{try{localStorage.setItem("nexfxForexTz",sel.value);}catch(_){}if(nexfxLiveFxMode())renderChart();});
 }
+const ar=language==="ar",opt=box.querySelectorAll("option");box.querySelector("span").textContent=ar?"التوقيت":"Time";if(opt[1])opt[1].textContent=ar?"توقيت جهازي":"My device";
 box.style.display=show?"inline-flex":"none";
 }
 // History and live price from the same provider: use the relay's recorded Finnhub candles.
@@ -5104,7 +5106,7 @@ async function fetchSelectedMarketCandles(asset, marketName, interval){
     if(uniqueCandles.length<34)throw new Error(at("insufficient")+" (34 completed candles are required; received "+uniqueCandles.length+").");
     return {symbol,interval,candles:uniqueCandles,source:"Binance Spot API",asOf:new Date(uniqueCandles[uniqueCandles.length-1].closeTime??uniqueCandles[uniqueCandles.length-1].time).toISOString()};
   }
-  if(!NEXFX_API_BASE)throw new Error(at("serverNeeded"));
+  if(!NEXFX_API_BASE)throw new Error(language==="ar"?"التحليل لهذا القسم قريباً.":"Analysis for this section is coming soon.");
   const url=NEXFX_API_BASE+"/api/market/klines?market="+encodeURIComponent(marketName)+"&symbol="+encodeURIComponent(tvSymbol)+"&interval="+encodeURIComponent(interval)+"&limit=250";
   const response=await fetchNexfxWithTimeout(url,{cache:"no-store",headers:{Accept:"application/json"}},12000);
   if(!response.ok){let message="Market data HTTP "+response.status;try{const body=await response.json();if(body.error)message=body.error;}catch(_){}throw new Error(message);}
@@ -5423,7 +5425,8 @@ function nexfxTradeCurrentDisplayPrice(trade){
   const symbol=String(trade&&trade.symbol||"").toUpperCase();
   const live=nexfxTradeLivePrices.get(symbol);
   if(live&&Number.isFinite(live.price)&&Date.now()-Number(live.time||0)<15000)return live.price;
-  return Number(trade&&trade.lastPrice);
+  const last=Number(trade&&trade.lastPrice);
+  return last>0?last+nexfxExitShift(trade):last;
 }
 function nexfxCanApproveAnalysis(data=lastAnalysis){
   const imported=!!data&&data.mode==="external";
@@ -5474,7 +5477,7 @@ function nexfxFindActiveDuplicate(dataOrKey){
     const unknown=v=>!v||v==="unknown"||v==="—";
     const other=nexfxNormalizeTradeTimeframe(t.timeframe);
     if(!unknown(timeframe)&&!unknown(other)&&timeframe!==other)return false;
-    return near(data.entry,t.entry)&&near(data.stop,t.stop)&&near(data.tp1,t.tp1)&&(!data.tp2||near(data.tp2,t.tp2));
+    return near(data.entry,t.signalEntry||t.entry)&&near(data.stop,t.stop)&&near(data.tp1,t.tp1)&&(!data.tp2||near(data.tp2,t.tp2));
   };
   return nexfxReadTrades().find(t=>{
     if(!t||!activeStatuses.has(t.status))return false;
@@ -5548,11 +5551,19 @@ async function nexfxApproveCurrentTrade(data=lastAnalysis){
     if(![entry,stop,tp1,tp2].every(value=>Number.isFinite(value)&&value>0))throw new Error("Invalid approved trade levels");
     const buy=data.direction==="buy";
     if(data.mode==="external"&&((buy&&(price<=stop||price>=tp1))||(!buy&&(price>=stop||price<=tp1))))throw new Error("تغير السعر ووصل إلى وقف الخسارة أو الهدف الأول قبل الاعتماد؛ أعد فحص التوصية أولاً.");
-    const alreadyEntered=buy?price>=entry:price<=entry;
-    const invalidBeforeEntry=!alreadyEntered&&(buy?price<=stop:price>=stop);
+    const spread=isFx?nexfxSpreadFor(symbol):0;
+    const marketPrice=buy?price+spread:price;
+    const alreadyEntered=buy?marketPrice>=entry:marketPrice<=entry;
+    const invalidBeforeEntry=!alreadyEntered&&(buy?price<=stop:price+spread>=stop);
     const initialStatus=invalidBeforeEntry?"expired":alreadyEntered?"open":"pending";
     const approvalCandleOpenTime=Math.floor(now/60000)*60000;
     const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.mode,feed:isFx?"fx":"binance",symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
+    if(isFx){
+      trade.mt5=true;trade.spread=spread;trade.signalEntry=entry;
+      // Entering immediately is a market order: the fill is the current Ask (buy) or Bid (sell), as in MT5.
+      const inside=buy?marketPrice>stop&&marketPrice<tp1:marketPrice<stop&&marketPrice>tp1;
+      if(alreadyEntered&&inside)trade.entry=Number(marketPrice.toFixed(Math.round(-Math.log10(nexfxSpreadPoint(symbol)))));
+    }
     // Re-read after the network wait to avoid overwriting changes made by the monitor/cloud sync.
     const latestTrades=nexfxReadTrades();
     const duplicateAfterQuote=nexfxFindActiveDuplicate(data);
@@ -5569,7 +5580,7 @@ function nexfxTradeAction(id,action){
   if(action==="close"){
     if(!confirm("هل تريد إغلاق هذه الصفقة يدوياً؟"))return;
     const halfDone=trade.status==="tp1";
-    trade.status="closed";trade.closedAt=Date.now();trade.exitPrice=Number(trade.lastPrice)||null;trade.exitReason="إغلاق يدوي من المستخدم";trade.result=trade.exitPrice==null?null:(trade.direction==="buy"?trade.exitPrice-trade.entry:trade.entry-trade.exitPrice);
+    trade.status="closed";trade.closedAt=Date.now();trade.exitPrice=Number(trade.lastPrice)>0?Number(trade.lastPrice)+nexfxExitShift(trade):null;trade.exitReason="إغلاق يدوي من المستخدم";trade.result=trade.exitPrice==null?null:(trade.direction==="buy"?trade.exitPrice-trade.entry:trade.entry-trade.exitPrice);
     if(halfDone&&trade.exitPrice!=null){trade.splitExit=true;trade.result=nexfxSplitResult(trade,trade.exitPrice);}
     trade.pointsResult=trade.result;
   }else if(action==="cancel"){
@@ -5607,10 +5618,14 @@ function nexfxTradePointValue(trade){
   if(trade.status==="tp1")return nexfxSplitResult(trade,price);
   return buy?price-Number(trade.entry):Number(trade.entry)-price;
 }
+function nexfxToPoints(trade,value){
+  if(value===null||!trade||trade.feed!=="fx")return value;
+  return Math.round(value/nexfxSpreadPoint(String(trade.symbol||"").toUpperCase()));
+}
 function nexfxTradePointText(value){
   if(value===null||!Number.isFinite(value))return "—";
   const rounded=Math.abs(value)<1e-10?0:value;
-  return (rounded>0?"+":"")+nexfxTradeNumber(rounded);
+  return (rounded>0?"+":"")+(Number.isInteger(rounded)?String(rounded):nexfxTradeNumber(rounded));
 }
 // Plain-language account of what the price did to a recommendation (display only).
 function nexfxTradeStory(t){
@@ -5656,9 +5671,9 @@ function renderTradeMonitor(){
   // Include manually closed trades in realized point totals by the sign of their saved result.
   // Older records may have pointsResult without result, so read either field safely.
   const realizedItems=all.filter(t=>["win","loss","closed"].includes(t.status));
-  const realizedWins=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.max(0,value));},0);
-  const realizedLosses=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.abs(Math.min(0,value)));},0);
-  const floating=all.filter(t=>["open","tp1"].includes(t.status)).reduce((sum,t)=>sum+(nexfxTradePointValue(t)||0),0);
+  const realizedWins=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.max(0,nexfxToPoints(t,value)));},0);
+  const realizedLosses=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.abs(Math.min(0,nexfxToPoints(t,value))));},0);
+  const floating=all.filter(t=>["open","tp1"].includes(t.status)).reduce((sum,t)=>sum+(nexfxToPoints(t,nexfxTradePointValue(t))||0),0);
   const setPointStat=(id,value,tone)=>{const el=$(id);if(el){el.textContent=nexfxTradePointText(value);el.className=tone||"";}};
   setPointStat("tradePointsWins",realizedWins,"tone-positive");setPointStat("tradePointsLosses",-realizedLosses,"tone-negative");setPointStat("tradePointsNet",realizedWins-realizedLosses,(realizedWins-realizedLosses)>=0?"tone-positive":"tone-negative");setPointStat("tradePointsFloating",floating,floating>=0?"tone-positive":"tone-negative");
   const expandedTradeIds=new Set(Array.from(body.querySelectorAll(".nexfx-trade-row[open]")).map(el=>el.dataset.tradeId).filter(Boolean));
@@ -5682,7 +5697,7 @@ function renderTradeMonitor(){
     const list=document.createElement("div");list.className="nexfx-trade-list";section.append(heading,list);body.appendChild(section);
     if(!groupItems.length){const empty=document.createElement("div");empty.className="nexfx-trade-empty";empty.textContent="لا توجد سجلات في هذا القسم ضمن الفترة المختارة.";list.appendChild(empty);return;}
     groupItems.slice().sort((a,b)=>Number(b.closedAt||b.createdAt||0)-Number(a.closedAt||a.createdAt||0)).forEach(t=>{
-      const nxUsd=nexfxUsdWrap(t),points=nexfxTradePointValue(t),closed=["win","loss","closed","expired","cancelled","canceled"].includes(t.status);
+      const nxUsd=nexfxUsdWrap(t),points=nexfxToPoints(t,nexfxTradePointValue(t)),closed=["win","loss","closed","expired","cancelled","canceled"].includes(t.status);
       const statusTone=t.status==="win"?"win":t.status==="loss"?"loss":t.direction==="buy"?"buy":"sell";
       const row=document.createElement("details");row.className="nexfx-trade-row status-"+(t.status||"pending");row.dataset.tradeId=String(t.id);if(expandedTradeIds.has(String(t.id)))row.open=true;
       const summary=document.createElement("summary");summary.className="nexfx-trade-row-summary";
@@ -5699,6 +5714,7 @@ function renderTradeMonitor(){
       const addTile=(label,value,iconName,tone="neutral")=>{const tile=document.createElement("div");tile.className="nexfx-trade-tile tone-"+tone;const small=document.createElement("small");small.append(makeIcon(iconName,tone),document.createTextNode(label));const b=document.createElement("b");b.textContent=value;tile.append(small,b);grid.appendChild(tile);};
       addTile("سعر الدخول",nxUsd(nexfxTradeNumber(t.entry,t)),"entry","entry");addTile(closed?(t.splitExit?"إغلاق النصف الثاني":"سعر الإغلاق"):"السعر الحالي",nxUsd(nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t),t)),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
       addTile(t.status==="tp1"||t.splitExit?"الوقف (صار على الدخول)":"وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.status==="tp1"||t.splitExit?t.entry:t.stop,t)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1,t)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2,t)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
+      if(t.mt5)addTile("السبريد المحتسب (نقاط MT5)",String(Math.round(nexfxTradeSpread(t)/nexfxSpreadPoint(String(t.symbol||"").toUpperCase()))),"price","gold");
       addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nxUsd(nexfxTradeNumber(t.signalPrice,t)),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
       addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");if(t.direction==="sell"&&(t.symbol||"").toUpperCase().endsWith("USDT"))addTile("تنبيه البيع","إشارة بيع للمراقبة أو العقود الآجلة؛ ليست أمراً للبيع الفوري على Binance Spot","source","neutral");
       addTile("موافقة المستخدم",t.approved===false?"لم يوافق":"تمت الموافقة","status","gold");addTile("وقت الموافقة",t.approvedAt?nexfxFormatIstanbulDateTime(t.approvedAt):"غير مسجل","clock","gold");addTile("تنفيذ الصفقة على المنصة", "يدوي خارج الموقع — غير متصل", "entry", "entry");
@@ -5711,10 +5727,10 @@ function renderTradeMonitor(){
       const calcHint=document.createElement("p");calcHint.textContent="اكتب قيمة الصفقة كاملة بالدولار (وليس الهامش المستخدم مع الرافعة). سيحسب الموقع نتيجة تقديرية من سعر الدخول والإغلاق والرسوم.";calcBox.appendChild(calcHint);
       const calcFields=document.createElement("div");calcFields.className="nexfx-personal-calc-fields";
       const amountLabel=document.createElement("label");amountLabel.appendChild(document.createTextNode("قيمة الصفقة"));const amountWrap=document.createElement("span");amountWrap.className="nexfx-currency-input";const currencyMark=document.createElement("b");currencyMark.textContent="$";const amountInput=document.createElement("input");amountInput.type="number";amountInput.min="0.01";amountInput.max="100000000";amountInput.step="0.01";amountInput.inputMode="decimal";amountInput.placeholder="مثال: 20";amountInput.value=t.userTradeValueUSD==null?"":String(t.userTradeValueUSD);amountWrap.append(currencyMark,amountInput);amountLabel.appendChild(amountWrap);
-      const feeLabel=document.createElement("label");feeLabel.appendChild(document.createTextNode("رسوم كل جهة (%)"));const feeInput=document.createElement("input");feeInput.type="number";feeInput.min="0";feeInput.max="5";feeInput.step="0.01";feeInput.inputMode="decimal";feeInput.value=t.userFeePercent==null?"0.1":String(t.userFeePercent);feeLabel.appendChild(feeInput);calcFields.append(amountLabel,feeLabel);calcBox.appendChild(calcFields);
+      const feeLabel=document.createElement("label");feeLabel.appendChild(document.createTextNode("رسوم كل جهة (%)"));const feeInput=document.createElement("input");feeInput.type="number";feeInput.min="0";feeInput.max="5";feeInput.step="0.01";feeInput.inputMode="decimal";const feeKey=t.feed==="fx"?"userFxFeePercent":"userFeePercent",feeDefault=t.feed==="fx"?0:0.1;feeInput.value=t[feeKey]==null?String(feeDefault):String(t[feeKey]);feeLabel.appendChild(feeInput);calcFields.append(amountLabel,feeLabel);calcBox.appendChild(calcFields);
       const calcResult=document.createElement("div");calcResult.className="nexfx-personal-calc-result";calcResult.setAttribute("aria-live","polite");calcBox.appendChild(calcResult);
       const updatePersonalCalc=()=>{const amount=Number(amountInput.value),fee=Number(feeInput.value),lastExit=closed?Number(t.exitPrice):Number(nexfxTradeCurrentDisplayPrice(t)),exitValue=(t.splitExit||t.status==="tp1")&&lastExit>0?(Number(t.tp1)+lastExit)/2:lastExit;if(!(amount>0)||!Number.isFinite(amount)){calcResult.textContent="أدخل قيمة الصفقة حتى تظهر النتيجة التقديرية.";calcResult.className="nexfx-personal-calc-result";return;}if(!(Number(t.entry)>0)||!(exitValue>0)||!Number.isFinite(exitValue)){calcResult.textContent="لا تتوفر أسعار كافية لحساب النتيجة حالياً.";return;}const gross=((t.direction==="buy"?exitValue-Number(t.entry):Number(t.entry)-exitValue)/Number(t.entry))*100;const feePct=Number.isFinite(fee)?Math.max(0,Math.min(5,fee)):0;const feesPct=feePct*2;const netPct=gross-feesPct;const grossUsd=amount*gross/100;const feesUsd=amount*feesPct/100;const netUsd=amount*netPct/100;const money=n=>(n<0?"−":"+")+"$"+Math.abs(n).toFixed(2);calcResult.className="nexfx-personal-calc-result "+(netUsd>=0?"is-profit":"is-loss");calcResult.innerHTML=`<div><span>النتيجة قبل الرسوم</span><b>${money(grossUsd)}</b></div><div><span>الرسوم التقديرية ذهاباً وإياباً</span><b>−$${feesUsd.toFixed(2)}</b></div><div class="net"><span>صافي النتيجة التقديرية</span><b>${money(netUsd)} (${netPct>=0?"+":""}${netPct.toFixed(2)}%)</b></div>`;};
-      const savePersonalCalc=()=>{const trades=nexfxReadTrades(),current=trades.find(item=>String(item.id)===String(t.id));if(!current)return;current.userTradeValueUSD=amountInput.value===""?null:Number(amountInput.value);current.userFeePercent=feeInput.value===""?0.1:Number(feeInput.value);current.updatedAt=Date.now();nexfxWriteTrades(trades);updatePersonalCalc();};
+      const savePersonalCalc=()=>{const trades=nexfxReadTrades(),current=trades.find(item=>String(item.id)===String(t.id));if(!current)return;current.userTradeValueUSD=amountInput.value===""?null:Number(amountInput.value);current[feeKey]=feeInput.value===""?feeDefault:Number(feeInput.value);current.updatedAt=Date.now();nexfxWriteTrades(trades);updatePersonalCalc();};
       amountInput.addEventListener("input",()=>{updatePersonalCalc();savePersonalCalc();});feeInput.addEventListener("input",()=>{updatePersonalCalc();savePersonalCalc();});amountInput.addEventListener("change",savePersonalCalc);feeInput.addEventListener("change",savePersonalCalc);updatePersonalCalc();detail.appendChild(calcBox);
       const milestones=document.createElement("div");milestones.className="nexfx-trade-milestones nexfx-trade-progress";
       const progressTitle=document.createElement("strong");progressTitle.textContent="مراحل متابعة الصفقة";milestones.appendChild(progressTitle);
@@ -5887,13 +5903,14 @@ async function nexfxMonitorTradesOnce(){
       let processedThrough=checkpoint;
       for(const candle of relevant){
         processedThrough=Math.max(processedThrough,candle.closeTime);
-        const entryHit=candle.low<=trade.entry&&candle.high>=trade.entry;
+        const inShift=nexfxEntryShift(trade),outShift=nexfxExitShift(trade),exitLow=candle.low+outShift,exitHigh=candle.high+outShift;
+        const entryHit=candle.low+inShift<=trade.entry&&candle.high+inShift>=trade.entry;
         // After TP1, half is already closed; the other half has its stop at the entry price.
         // Keep the original stop in originalStop for audit/history; never loosen protection.
         const protectedStop=trade.tp1Reached?trade.entry:trade.stop;
-        const stopHit=trade.direction==="buy"?candle.low<=protectedStop:candle.high>=protectedStop;
-        const tp1Hit=trade.direction==="buy"?candle.high>=trade.tp1:candle.low<=trade.tp1;
-        const tp2Hit=trade.direction==="buy"?candle.high>=trade.tp2:candle.low<=trade.tp2;
+        const stopHit=trade.direction==="buy"?exitLow<=protectedStop:exitHigh>=protectedStop;
+        const tp1Hit=trade.direction==="buy"?exitHigh>=trade.tp1:exitLow<=trade.tp1;
+        const tp2Hit=trade.direction==="buy"?exitHigh>=trade.tp2:exitLow<=trade.tp2;
         if(trade.status==="pending"){
           // A pending setup is not a live position. If price reaches its stop level
           // before the entry level, expire the setup; do not book a trading loss.
@@ -5928,18 +5945,19 @@ async function nexfxMonitorTradesOnce(){
           if(stopHit){trade.tp1PullbackSeen=true;trade.status="win";trade.closedAt=candle.closeTime;trade.exitPrice=protectedStop;trade.splitExit=true;trade.result=nexfxSplitResult(trade,protectedStop);trade.pointsResult=trade.result;trade.resultLabel="تحقق TP1 ثم رجع السعر إلى الدخول؛ أُغلق النصف الثاني بلا خسارة";trade.exitReason="رجوع إلى سعر الدخول بعد TP1";trade.protectedExit=true;trade.lastEventMessage="تنبيه: رجع السعر إلى الدخول بعد TP1؛ أُغلق النصف الثاني بلا خسارة وبقي ربح النصف الأول";trade.lastEventAt=candle.closeTime;break;}
           if(tp2Hit){trade.tp2Reached=true;trade.tp2ReachedAt=candle.closeTime;trade.status="win";trade.closedAt=candle.closeTime;trade.exitPrice=trade.tp2;trade.splitExit=true;trade.result=nexfxSplitResult(trade,trade.tp2);trade.pointsResult=trade.result;trade.resultLabel="تحقق TP1 و TP2";trade.exitReason="TP2 بعد TP1";trade.lastEventMessage="تم تحقيق الهدف الثاني TP2 بعد تحقق TP1";trade.lastEventAt=candle.closeTime;break;}
           const best=Number.isFinite(Number(trade.bestPriceAfterTP1))?Number(trade.bestPriceAfterTP1):Number(trade.tp1);
-          const candleFavorable=trade.direction==="buy"?candle.high>best:candle.low<best;
-          const candlePullback=trade.direction==="buy"?(candle.close<best&&candle.close>trade.entry):(candle.close>best&&candle.close<trade.entry);
-          if(candleFavorable)trade.bestPriceAfterTP1=trade.direction==="buy"?candle.high:candle.low;
+          const candleFavorable=trade.direction==="buy"?exitHigh>best:exitLow<best;
+          const exitClose=candle.close+outShift;
+          const candlePullback=trade.direction==="buy"?(exitClose<best&&exitClose>trade.entry):(exitClose>best&&exitClose<trade.entry);
+          if(candleFavorable)trade.bestPriceAfterTP1=trade.direction==="buy"?exitHigh:exitLow;
           if(candlePullback&&!trade.tp1PullbackSeen){trade.tp1PullbackSeen=true;trade.lastEventMessage="تنبيه: السعر بدأ يرتد بعد TP1؛ النصف الثاني مستمر نحو TP2 ووقفه على سعر الدخول";trade.lastEventAt=candle.closeTime;}
           trade.status="tp1";continue;
         }
         if(stopHit&&(tp1Hit||tp2Hit)){trade.status="review";trade.closedAt=candle.closeTime;trade.reviewReason="stop_and_target_same_candle";trade.result=null;trade.pointsResult=null;trade.exitPrice=null;trade.exitReason="تعذّر تحديد ترتيب وقف الخسارة والهدف داخل شمعة واحدة";break;}
         if(stopHit){trade.status="loss";trade.closedAt=candle.closeTime;trade.exitPrice=trade.stop;trade.result=trade.direction==="buy"?trade.stop-trade.entry:trade.entry-trade.stop;trade.pointsResult=trade.result;trade.resultLabel="إغلاق عند وقف الخسارة";trade.exitReason="SL";trade.lastEventMessage="وصلت التوصية إلى وقف الخسارة قبل تحقق TP1";trade.lastEventAt=candle.closeTime;break;}
         if(tp1Hit&&tp2Hit){trade.tp1Reached=true;trade.tp1ReachedAt=candle.closeTime;trade.tp2Reached=true;trade.tp2ReachedAt=candle.closeTime;trade.status="win";trade.closedAt=candle.closeTime;trade.exitPrice=trade.tp2;trade.splitExit=true;trade.result=nexfxSplitResult(trade,trade.tp2);trade.pointsResult=trade.result;trade.resultLabel="تحقق TP1 و TP2 ضمن شمعة المراقبة";trade.exitReason="TP2 بعد TP1";trade.lastEventMessage="تم تسجيل تحقق TP1 و TP2 ضمن حركة شمعة واحدة";trade.lastEventAt=candle.closeTime;break;}
-        if(tp1Hit){trade.tp1Reached=true;trade.tp1ReachedAt=candle.closeTime;trade.bestPriceAfterTP1=trade.direction==="buy"?candle.high:candle.low;trade.tp1Event="تم تحقيق الهدف الأول TP1";trade.status="tp1";trade.lastEventMessage="تم تحقيق الهدف الأول TP1؛ تستمر المراقبة نحو TP2";trade.lastEventAt=candle.closeTime;continue;}
+        if(tp1Hit){trade.tp1Reached=true;trade.tp1ReachedAt=candle.closeTime;trade.bestPriceAfterTP1=trade.direction==="buy"?exitHigh:exitLow;trade.tp1Event="تم تحقيق الهدف الأول TP1";trade.status="tp1";trade.lastEventMessage="تم تحقيق الهدف الأول TP1؛ تستمر المراقبة نحو TP2";trade.lastEventAt=candle.closeTime;continue;}
         const candleEndedOnWaitingSide=trade.direction==="buy"?candle.close<trade.entry:candle.close>trade.entry;
-        if(candleEndedOnWaitingSide){trade.status="pending";trade.lastReturnedToWaitingAt=candle.closeTime;}
+        if(candleEndedOnWaitingSide&&!trade.mt5){trade.status="pending";trade.lastReturnedToWaitingAt=candle.closeTime;}
       }
       trade.lastCheckedAt=processedThrough;trade.lastMonitorAt=feed.now;changed=true;
     }
@@ -7386,6 +7404,16 @@ function nexfxSpreadSet(points){
   try{localStorage.setItem(NEXFX_SPREAD_STORE,JSON.stringify(nexfxSpreadOwn));}catch(_){}
   nexfxBidAskDraw();
 }
+// MT5-style execution prices for forex/metals trades: candles and live prices are Bid, Ask = Bid + spread.
+// A buy enters at Ask and exits at Bid; a sell enters at Bid and exits at Ask. The spread is fixed per trade
+// at approval time. Older trades have no spread stored and keep their previous behaviour.
+function nexfxSpreadFor(symbol){
+  const points=nexfxSpreadPoints({symbol,spread:null});
+  return points===null?0:points*nexfxSpreadPoint(symbol);
+}
+function nexfxTradeSpread(trade){return trade&&trade.feed==="fx"&&trade.mt5?Number(trade.spread)||0:0;}
+function nexfxEntryShift(trade){return trade.direction==="buy"?nexfxTradeSpread(trade):0;}
+function nexfxExitShift(trade){return trade.direction==="buy"?0:nexfxTradeSpread(trade);}
 function nexfxSpreadPanel(force){
   const box=$("nexfxSpreadBox");if(!box)return;
   const st=nexfxBidAsk;box.hidden=!st;if(!st)return;
