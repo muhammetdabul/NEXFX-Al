@@ -3472,7 +3472,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.11.1 · 2026-12-25</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.11.2 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7365,7 +7365,7 @@ let nexfxBidAsk=null;
 // replace it with his own broker's number (saved on his device). Symbols without a default use BiQuote.
 const NEXFX_SPREAD_DEFAULTS={EURUSD:3,GBPUSD:4,USDJPY:112,USDCHF:5,AUDUSD:4,USDCAD:4,NZDUSD:4,EURGBP:5,EURJPY:6,GBPJPY:91,
   EURCHF:54,EURAUD:8,EURCAD:24,EURNZD:16,GBPCHF:7,GBPAUD:52,GBPCAD:15,AUDJPY:7,AUDCAD:29,AUDNZD:6,CADJPY:10,CHFJPY:97,
-  NZDJPY:16,NZDCAD:7,USDTRY:17054,USDCNH:17,USDSGD:6,USDMXN:1402,USDZAR:202,USDNOK:4102,XAUUSD:1644,XAGUSD:6,XPTUSD:11710,XPDUSD:11870};
+  NZDJPY:16,NZDCAD:7,USDTRY:17054,USDCNH:17,USDSGD:6,USDMXN:1402,USDZAR:202,USDNOK:4102,USDSEK:222,XAUUSD:1644,XAGUSD:6,XPTUSD:11710,XPDUSD:11870};
 const NEXFX_SPREAD_STORE="nexfx.spread.v1";
 // One MT5 point for the symbol (the unit the MT5 quotes screen shows the spread in).
 function nexfxSpreadPoint(symbol){return symbol==="XAUUSD"?0.01:/^X(AG|PT|PD)USD$/.test(symbol)||symbol.endsWith("JPY")?0.001:0.00001;}
