@@ -3456,7 +3456,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.10 · 2026-12-25</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.10.1 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7345,6 +7345,8 @@ async function nexfxBqStart(symbol,interval,generation){
 // candles, analysis and trade monitoring never read these values. ----
 const NEXFX_SPREAD_POLL_MS=5000,NEXFX_SPREAD_MAX_AGE_MS=60000,NEXFX_BID_QUIET_MS=15000;
 let nexfxBidAsk=null;
+// Fixed spreads measured on the owner's MT5 broker (BiQuote's spread is much wider). Other symbols use BiQuote.
+const NEXFX_FIXED_SPREAD={EURUSD:0.00003};
 function nexfxBidAskDraw(){
   const st=nexfxBidAsk;
   if(!st||st.generation!==chartGeneration||st.series!==nexfxCryptoCandleSeries||!(st.bid>0))return;
@@ -7352,11 +7354,12 @@ function nexfxBidAskDraw(){
     const digits=nexfxForexPricePrecision(st.symbol),round=v=>Number(v.toFixed(digits));
     const line=(price,color)=>({price:round(price),color,lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""});
     if(st.bidLine)st.bidLine.applyOptions({price:round(st.bid)});else st.bidLine=st.series.createPriceLine(line(st.bid,"#16a36a"));
-    if(st.spread===null){
+    const spread=NEXFX_FIXED_SPREAD[st.symbol]??st.spread;
+    if(spread===null){
       // No trustworthy spread: show one line rather than a wrong second one.
       if(st.askLine){st.series.removePriceLine(st.askLine);st.askLine=null;}
-    }else if(st.askLine)st.askLine.applyOptions({price:round(st.bid+st.spread)});
-    else st.askLine=st.series.createPriceLine(line(st.bid+st.spread,"#ef4444"));
+    }else if(st.askLine)st.askLine.applyOptions({price:round(st.bid+spread)});
+    else st.askLine=st.series.createPriceLine(line(st.bid+spread,"#ef4444"));
   }catch(error){console.warn("NEXFX bid/ask lines:",error);}
 }
 function nexfxBidAskSpread(quote){
