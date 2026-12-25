@@ -1,6 +1,6 @@
 # NEXFX-AI — Project State
 
-> Last updated: 2026-12-25
+> Last updated: 2026-12-25 (Claude, see section 12)
 > Shared handoff document for ChatGPT, Claude, and the project owner.
 > Repository: https://github.com/muhammetdabul/NEXFX-Al
 > Live site: https://muhammetdabul.github.io/NEXFX-Al/
@@ -188,3 +188,43 @@ Stocks are explicitly deferred to a later, separate test phase.
 - The market was closed during the discussion, so live comparison must wait for open market hours.
 - Next: securely obtain/store the Tiingo token (never in chat, source code, or GitHub), inspect official product/plan documentation for each selected instrument and feed type, then prepare a controlled test without changing production traffic. Compare results with MT5 before proposing any production switch.
 - Do not write this plan into application code or Cloudflare configuration without a separate explicit approval.
+
+## 12. Claude update — 2026-12-25 (night): verified state, corrections, one finding to decide
+
+Documentation only. No application, Worker or deployment change.
+
+### Implemented and pushed today (current build v3.12.1, commit 4041d21)
+- Forex/metals chart: recorded Finnhub candles with older BiQuote history (v3.9); 5-decimal analysis levels (v3.9.2).
+- MT5-style Bid (green) / Ask (red) lines; per-symbol spread in MT5 points with a user-editable box saved on the device (v3.10–v3.11).
+- Forex/metals trade monitoring like MT5: buy enters at Ask and exits at Bid, sell the reverse; points shown in MT5 units; no crypto fee by default in the FX calculator (v3.12).
+- Market-close spread values removed; those symbols use the live BiQuote spread (v3.12.1).
+- Changed file: `index.html`.
+
+### Test evidence
+- Mocked-browser tests (simulated prices, stubbed chart library): spread lines, box, trade scenarios passed.
+- Owner's screenshot: Bid/Ask lines render on the real EUR/USD M5 chart (v3.10).
+- Owner compared Finnhub candles with MT5 (EUR/USD and XAU/USD, M1 and M5): they matched.
+- Not tested: open-market behaviour of v3.11–v3.12.1, a real trade under the new monitoring, drawing tools, sign-in/sync, real iPad/iPhone.
+
+### Corrections to earlier sections
+- Site scope is 30 forex pairs and 4 metals, not five pairs.
+- The deployed Worker was recording candles when queried on 2026-12-24, so the recorder is deployed.
+
+### Owner decisions
+- Timeframes under test: 1m and 5m first.
+- Hide data-source names only after all testing is done.
+- No paid VPS or paid data until there are subscribers. No solution that needs the owner's computer to stay on.
+- Stocks, bot/MT5 link and subscriptions come later.
+
+### Finding the owner has not reviewed yet (affects section 11)
+- Tiingo pricing page: the free Starter plan is "Internal Use Only" (no display to others), 50 requests/hour, 1,000/day. https://www.tiingo.com/pricing
+- Tiingo forex page: showing data outside your organization needs a redistribution licence listed at $250/month (startups). https://www.tiingo.com/products/forex-api
+- The page does not say whether Tiingo OHLC bars are bid, ask or mid.
+- So Tiingo cannot be the free public primary. Internal comparison testing is still possible.
+- Finnhub free terms (quoted second-hand) are personal use only; BiQuote terms allow display, including to paying users. https://biquote.io/terms.html
+
+### Open items
+- Bottom tab bar stays Arabic in English mode (confirmed, not fixed).
+
+### Next step
+- Owner decides on Tiingo given the licence finding. Meanwhile: test 1m/5m and the new monitoring when the market opens.
