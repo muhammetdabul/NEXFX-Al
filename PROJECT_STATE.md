@@ -135,3 +135,56 @@ No application source files, Worker code, deployment settings, or market-data in
 5. Perform only the agreed work and run relevant tests.
 6. Update this file with factual results, exact changed paths, commit/deployment references, and remaining work.
 7. Clearly distinguish completed, tested, deployed, and proposed work.
+
+## 11. Newly agreed market-data direction and subscription model (approved proposal; not implemented)
+
+The owner has now agreed on the following target direction. This is a planning decision only; it does not mean Tiingo has been integrated, tested, or deployed.
+
+### Primary and fallback providers
+- **Tiingo** is the intended single primary provider for market data across supported Forex, Gold & Metals, and Stocks markets, subject to verifying actual product coverage, symbol availability, plan limits, and successful testing.
+- Use Tiingo consistently for quotes (Bid/Ask and spread where supplied), historical candles, and live/current candle updates wherever the relevant Tiingo product supports them.
+- Do not mix one provider's prices with another provider's candles inside the same market-data series/candle. Preserve provider/source metadata and timestamps.
+- **Finnhub** is the first fallback.
+- **BiQuote** is the last-resort fallback.
+- Do not remove or change the existing providers until the Tiingo tests pass and the owner explicitly approves the migration.
+- When fallback is needed, apply a clear source transition policy, identify the source of each quote/candle, and avoid silently combining incompatible feeds.
+
+### Initial Tiingo test set
+Test these five instruments first, subject to Tiingo confirming the exact supported symbols and feed products:
+- XAUUSD — Gold
+- XAGUSD — Silver
+- XPTUSD — Platinum
+- EURUSD — Euro / US Dollar
+- GBPUSD — British Pound / US Dollar
+
+Stocks are explicitly deferred to a later, separate test phase.
+
+### Test requirements
+- Compare Tiingo with the owner's MT5 feed during open market hours.
+- Compare Bid, Ask, spread, timestamps, quote freshness/latency, and price differences.
+- Compare candle OHLC and candle boundaries/completeness on all project timeframes: 1m, 5m, 15m, 30m, 1h, 4h, and 1d.
+- Verify how Tiingo constructs OHLC candles (including whether they represent bid, ask, midpoint, or another basis) before claiming equivalence with MT5.
+- Verify live candle update behavior, historical candle availability, missing bars, reconnect behavior, and consistency between quote and candle data.
+- Record measurable results per symbol and timeframe. Do not declare Tiingo the production primary until the owner reviews successful evidence and approves the switch.
+
+### Centralized collection, storage, and distribution
+- Target a centralized Cloudflare-based collection/fan-out design, using a Worker and Durable Object where appropriate and permitted.
+- Reuse shared latest quotes and stored historical candles so users do not each create duplicate upstream requests.
+- Coalesce identical history requests; update the active candle incrementally; persist historical data in suitable storage rather than relying on in-memory WebSocket state alone.
+- Manage supported symbols, market groups, and timeframes centrally.
+- Measure provider requests, data transfer, storage, connection counts, freshness, and reliability. Centralization reduces duplicate provider requests but does not eliminate provider or Cloudflare limits.
+- Do not implement or deploy this architecture until the relevant source code, provider constraints, and Cloudflare configuration are reviewed and the owner approves the specific changes.
+
+### Subscription and usage approach
+- Keep a limited free tier so visitors can try selected parts of the platform.
+- Allocate broader feature access and higher usage limits to defined paid subscription tiers.
+- Gate feature usage and expensive analysis/request workloads by subscription entitlements, rather than giving every free user unrestricted access to every feature.
+- Reuse centrally collected market data across entitled users to control provider consumption; avoid unnecessary per-user upstream requests.
+- Detailed tier limits and entitlements remain to be designed; no subscription or access-control code is changed by this decision.
+
+### Current status and immediate next step
+- This plan was agreed by the owner on 2026-12-25.
+- No Tiingo API token was added, no Tiingo connection was made, and no live market test was performed as part of this update.
+- The market was closed during the discussion, so live comparison must wait for open market hours.
+- Next: securely obtain/store the Tiingo token (never in chat, source code, or GitHub), inspect official product/plan documentation for each selected instrument and feed type, then prepare a controlled test without changing production traffic. Compare results with MT5 before proposing any production switch.
+- Do not write this plan into application code or Cloudflare configuration without a separate explicit approval.
