@@ -1536,6 +1536,13 @@ body{background:radial-gradient(ellipse at 50% 0%,#15365b 0%,#0b1b30 58%,#071326
 .chart-market-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;font-size:10px;line-height:1.4}
 .chart-market-meta strong{direction:ltr;color:var(--gold2);font-size:12px;white-space:nowrap}
 #chartLivePrice{direction:ltr;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.nexfx-spread-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nexfx-spread-box[hidden]{display:none!important}
+.nexfx-spread-ctrl{display:inline-flex;gap:4px;align-items:center}
+.nexfx-spread-box button{min-width:32px;min-height:32px;padding:2px 10px;background:#0b1f38;color:#fff;border:1px solid #34465c;border-radius:6px;cursor:pointer;font-size:14px}
+.nexfx-spread-box button:disabled{opacity:.4;cursor:default}
+.nexfx-spread-box .nexfx-spread-reset{font-size:11px}
+.nexfx-spread-box input{width:72px;min-height:32px;margin:0;padding:2px 6px;text-align:center;background:#041020;color:#fff;border:1px solid #34465c;border-radius:6px;font-size:16px}
 .chart-live-source{color:var(--muted);font-size:9px}
 #chartLiveState{color:#16a34a;font-weight:700}
 #chartTimeframeStatus{font-size:9px;line-height:1.4;min-height:13px}
@@ -3048,6 +3055,15 @@ html.nx-skip #nx-cover{display:none!important}
           <span id="chartLivePrice">—</span>
           <span class="chart-live-source">Binance Spot · <b id="chartLiveState">جارٍ الاتصال…</b></span>
         </div>
+        <div class="nexfx-spread-box" id="nexfxSpreadBox" hidden>
+          <label id="nexfxSpreadLabel" for="nexfxSpreadInput">السبريد</label>
+          <span class="nexfx-spread-ctrl" dir="ltr">
+            <button type="button" data-step="-1" aria-label="-1">−</button>
+            <input id="nexfxSpreadInput" type="number" inputmode="numeric" min="0" step="1">
+            <button type="button" data-step="1" aria-label="+1">+</button>
+          </span>
+          <button type="button" class="nexfx-spread-reset" id="nexfxSpreadReset">الافتراضي</button>
+        </div>
         <span class="muted" id="chartTimeframeStatus">اختَر الفريم ليتغيّر الشارت والتحليل معاً.</span>
       </div>
       <div class="tradingview-box">
@@ -3456,7 +3472,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.10.1 · 2026-12-25</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.11 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7345,16 +7361,62 @@ async function nexfxBqStart(symbol,interval,generation){
 // candles, analysis and trade monitoring never read these values. ----
 const NEXFX_SPREAD_POLL_MS=5000,NEXFX_SPREAD_MAX_AGE_MS=60000,NEXFX_BID_QUIET_MS=15000;
 let nexfxBidAsk=null;
-// Fixed spreads measured on the owner's MT5 broker (BiQuote's spread is much wider). Other symbols use BiQuote.
-const NEXFX_FIXED_SPREAD={EURUSD:0.00003};
+// Default spread per symbol in MT5 points, read from the owner's MT5 demo quotes (2026-12-25). A trader can
+// replace it with his own broker's number (saved on his device). Symbols without a default use BiQuote.
+const NEXFX_SPREAD_DEFAULTS={EURUSD:3,GBPUSD:4,USDJPY:112,USDCHF:5,AUDUSD:4,USDCAD:4,NZDUSD:4,EURGBP:5,EURJPY:6,GBPJPY:91,
+  EURCHF:54,EURAUD:8,EURCAD:24,EURNZD:16,GBPCHF:7,GBPAUD:52,GBPCAD:15,AUDJPY:7,AUDCAD:29,AUDNZD:6,CADJPY:10,CHFJPY:97,
+  NZDJPY:16,NZDCAD:7,USDTRY:17054,USDCNH:17,USDSGD:6,USDMXN:1402,USDZAR:202,USDNOK:4102,XAGUSD:6,XPTUSD:11710,XPDUSD:11870};
+const NEXFX_SPREAD_STORE="nexfx.spread.v1";
+// One MT5 point for the symbol (the unit the MT5 quotes screen shows the spread in).
+function nexfxSpreadPoint(symbol){return symbol==="XAUUSD"?0.01:/^X(AG|PT|PD)USD$/.test(symbol)||symbol.endsWith("JPY")?0.001:0.00001;}
+let nexfxSpreadOwn={};
+try{const saved=JSON.parse(localStorage.getItem(NEXFX_SPREAD_STORE)||"{}");if(saved&&typeof saved==="object")nexfxSpreadOwn=saved;}catch(_){}
+function nexfxSpreadPoints(st){
+  const own=nexfxSpreadOwn[st.symbol];
+  if(Number.isInteger(own)&&own>=0)return own;
+  const fixed=NEXFX_SPREAD_DEFAULTS[st.symbol];
+  if(fixed!==undefined)return fixed;
+  return st.spread===null?null:Math.round(st.spread/nexfxSpreadPoint(st.symbol));
+}
+// points: a number saves the trader's own spread; null goes back to the default.
+function nexfxSpreadSet(points){
+  const st=nexfxBidAsk;if(!st)return;
+  if(points===null)delete nexfxSpreadOwn[st.symbol];
+  else if(Number.isFinite(points))nexfxSpreadOwn[st.symbol]=Math.min(1000000,Math.max(0,Math.round(points)));
+  try{localStorage.setItem(NEXFX_SPREAD_STORE,JSON.stringify(nexfxSpreadOwn));}catch(_){}
+  nexfxBidAskDraw();
+}
+function nexfxSpreadPanel(force){
+  const box=$("nexfxSpreadBox");if(!box)return;
+  const st=nexfxBidAsk;box.hidden=!st;if(!st)return;
+  const ar=language==="ar",input=$("nexfxSpreadInput"),points=nexfxSpreadPoints(st),reset=$("nexfxSpreadReset");
+  $("nexfxSpreadLabel").textContent=ar?"السبريد":"Spread";
+  reset.textContent=ar?"الافتراضي":"Default";
+  reset.disabled=nexfxSpreadOwn[st.symbol]===undefined;
+  if(force||document.activeElement!==input)input.value=points===null?"":String(points);
+}
+document.addEventListener("click",event=>{
+  const button=event.target&&event.target.closest&&event.target.closest("#nexfxSpreadBox button");
+  if(!button||!nexfxBidAsk)return;
+  if(button.id==="nexfxSpreadReset")nexfxSpreadSet(null);
+  else nexfxSpreadSet((nexfxSpreadPoints(nexfxBidAsk)||0)+Number(button.dataset.step));
+  nexfxSpreadPanel(true);
+});
+document.addEventListener("change",event=>{
+  if(!event.target||event.target.id!=="nexfxSpreadInput")return;
+  const text=String(event.target.value).trim();
+  nexfxSpreadSet(text===""?null:Number(text));
+  nexfxSpreadPanel(true);
+});
 function nexfxBidAskDraw(){
   const st=nexfxBidAsk;
   if(!st||st.generation!==chartGeneration||st.series!==nexfxCryptoCandleSeries||!(st.bid>0))return;
   try{
-    const digits=nexfxForexPricePrecision(st.symbol),round=v=>Number(v.toFixed(digits));
+    const point=nexfxSpreadPoint(st.symbol),digits=Math.max(nexfxForexPricePrecision(st.symbol),Math.round(-Math.log10(point))),round=v=>Number(v.toFixed(digits));
     const line=(price,color)=>({price:round(price),color,lineWidth:1,lineStyle:0,axisLabelVisible:true,title:""});
     if(st.bidLine)st.bidLine.applyOptions({price:round(st.bid)});else st.bidLine=st.series.createPriceLine(line(st.bid,"#16a36a"));
-    const spread=NEXFX_FIXED_SPREAD[st.symbol]??st.spread;
+    const points=nexfxSpreadPoints(st),spread=points===null?null:points*point;
+    nexfxSpreadPanel();
     if(spread===null){
       // No trustworthy spread: show one line rather than a wrong second one.
       if(st.askLine){st.series.removePriceLine(st.askLine);st.askLine=null;}
@@ -7406,6 +7468,7 @@ function nexfxBidAskStart(series,symbol,generation){
 function nexfxBidAskStop(){
   if(nexfxBidAsk&&nexfxBidAsk.timer)clearInterval(nexfxBidAsk.timer);
   nexfxBidAsk=null;
+  nexfxSpreadPanel();
 }
 async function renderForexChart(){
   const generation=++chartGeneration;
