@@ -3473,7 +3473,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.12 · 2026-12-25</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.12.1 · 2026-12-25</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -5551,7 +5551,7 @@ async function nexfxApproveCurrentTrade(data=lastAnalysis){
     if(![entry,stop,tp1,tp2].every(value=>Number.isFinite(value)&&value>0))throw new Error("Invalid approved trade levels");
     const buy=data.direction==="buy";
     if(data.mode==="external"&&((buy&&(price<=stop||price>=tp1))||(!buy&&(price>=stop||price<=tp1))))throw new Error("تغير السعر ووصل إلى وقف الخسارة أو الهدف الأول قبل الاعتماد؛ أعد فحص التوصية أولاً.");
-    const spread=isFx?nexfxSpreadFor(symbol):0;
+    const spread=isFx?await nexfxSpreadForTrade(symbol):0;
     const marketPrice=buy?price+spread:price;
     const alreadyEntered=buy?marketPrice>=entry:marketPrice<=entry;
     const invalidBeforeEntry=!alreadyEntered&&(buy?price<=stop:price+spread>=stop);
@@ -7380,10 +7380,11 @@ async function nexfxBqStart(symbol,interval,generation){
 const NEXFX_SPREAD_POLL_MS=5000,NEXFX_SPREAD_MAX_AGE_MS=60000,NEXFX_BID_QUIET_MS=15000;
 let nexfxBidAsk=null;
 // Default spread per symbol in MT5 points, read from the owner's MT5 demo quotes (2026-12-25). A trader can
-// replace it with his own broker's number (saved on his device). Symbols without a default use BiQuote.
-const NEXFX_SPREAD_DEFAULTS={EURUSD:3,GBPUSD:4,USDJPY:112,USDCHF:5,AUDUSD:4,USDCAD:4,NZDUSD:4,EURGBP:5,EURJPY:6,GBPJPY:91,
-  EURCHF:54,EURAUD:8,EURCAD:24,EURNZD:16,GBPCHF:7,GBPAUD:52,GBPCAD:15,AUDJPY:7,AUDCAD:29,AUDNZD:6,CADJPY:10,CHFJPY:97,
-  NZDJPY:16,NZDCAD:7,USDTRY:17054,USDCNH:17,USDSGD:6,USDMXN:1402,USDZAR:202,USDNOK:4102,USDSEK:222,XAUUSD:1644,XAGUSD:6,XPTUSD:11710,XPDUSD:11870};
+// replace it with his own broker's number (saved on his device). Symbols without a default use the live BiQuote
+// spread (values captured at market close were abnormally wide, so they are not stored).
+const NEXFX_SPREAD_DEFAULTS={EURUSD:3,GBPUSD:4,USDCHF:5,AUDUSD:4,USDCAD:4,NZDUSD:4,EURGBP:5,EURJPY:6,
+  EURAUD:8,EURCAD:24,EURNZD:16,GBPCHF:7,GBPCAD:15,AUDJPY:7,AUDCAD:29,AUDNZD:6,CADJPY:10,
+  NZDJPY:16,NZDCAD:7,USDCNH:17,USDSGD:6,XAGUSD:6};
 const NEXFX_SPREAD_STORE="nexfx.spread.v1";
 // One MT5 point for the symbol (the unit the MT5 quotes screen shows the spread in).
 function nexfxSpreadPoint(symbol){return symbol==="XAUUSD"?0.01:/^X(AG|PT|PD)USD$/.test(symbol)||symbol.endsWith("JPY")?0.001:0.00001;}
@@ -7410,6 +7411,10 @@ function nexfxSpreadSet(points){
 function nexfxSpreadFor(symbol){
   const points=nexfxSpreadPoints({symbol,spread:null});
   return points===null?0:points*nexfxSpreadPoint(symbol);
+}
+async function nexfxSpreadForTrade(symbol){
+  if(Number.isInteger(nexfxSpreadOwn[symbol])||NEXFX_SPREAD_DEFAULTS[symbol]!==undefined)return nexfxSpreadFor(symbol);
+  try{return nexfxBidAskSpread(await fetchForexQuote(symbol,true))||0;}catch(_){return 0;}
 }
 function nexfxTradeSpread(trade){return trade&&trade.feed==="fx"&&trade.mt5?Number(trade.spread)||0:0;}
 function nexfxEntryShift(trade){return trade.direction==="buy"?nexfxTradeSpread(trade):0;}
