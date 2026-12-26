@@ -3182,6 +3182,7 @@ html.nx-skip #nx-cover{display:none!important}
       <div class="signal-box">
         <h3 id="resultTitle" data-t="notRun">لم يتم تشغيل تحليل</h3>
         <p class="muted" id="resultText"></p>
+        <p id="nxStaleNote" data-nx-noi18n role="status" dir="auto" hidden style="margin:8px 0;padding:8px 10px;border:1px solid #d9a52e;border-radius:8px;background:rgba(217,165,46,.12);color:#ffe39a;font-weight:700"></p>
         <div class="nexfx-result-copy-row"><button type="button" class="secondary" id="copyAnalysisRecommendation" disabled>نسخ التوصية</button><small id="copyAnalysisRecommendationStatus" aria-live="polite">انسخ تفاصيل التحليل كاملة للاحتفاظ بها أو مشاركتها.</small></div>
 
         <div class="signal-grid nexfx-result-grid">
@@ -3473,7 +3474,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.20 · 2026-12-26</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.21 · 2026-12-26</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12360,6 +12361,23 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
 }
 </style>
 <style>html[dir="ltr"] :is(#nxTabs,#accountMenu,.nxd-fly,.nx33-tabs,.nexfx-analysis-column,.nexfx-analysis-column *,#tradeMonitorStats,#tradePointsStats,#tradeMonitorRows,#trades,#trades *){direction:ltr!important}</style>
+<script id="nx-stale-note">
+// Warns when the technical/manual result on screen is older than one candle of its timeframe (2 to 60 minutes).
+(function(){
+  var TXT={ar:"⚠ هذا التحليل صار قديماً، أعد التحليل.",en:"⚠ This analysis is out of date. Run it again.",fr:"⚠ Cette analyse n’est plus à jour. Relancez-la.",tr:"⚠ Bu analiz eskidi. Yeniden çalıştırın.",de:"⚠ Diese Analyse ist veraltet. Bitte neu ausführen.",es:"⚠ Este análisis está desactualizado. Vuelve a ejecutarlo.",pt:"⚠ Esta análise está desatualizada. Execute-a novamente.",it:"⚠ Questa analisi non è più aggiornata. Ripetila.",ru:"⚠ Этот анализ устарел. Запустите его снова.",zh:"⚠ 该分析已过时，请重新分析。",ja:"⚠ この分析は古くなりました。もう一度分析してください。",ko:"⚠ 이 분석은 오래되었습니다. 다시 분석하세요.",hi:"⚠ यह विश्लेषण पुराना हो गया है। दोबारा विश्लेषण करें।",id:"⚠ Analisis ini sudah usang. Jalankan lagi.",nl:"⚠ Deze analyse is verouderd. Voer haar opnieuw uit."};
+  var MIN={"1m":2,"5m":5,"15m":15,"30m":30};
+  function check(){
+    var note=document.getElementById("nxStaleNote");if(!note)return;
+    var a=lastAnalysis,old=false;
+    if(a&&a.generatedAt)old=Date.now()-a.generatedAt>(MIN[String(a.timeframe||"")]||60)*60000;
+    var text=TXT[language]||TXT.en;
+    if(note.textContent!==text)note.textContent=text;
+    if(note.hidden===old)note.hidden=!old;
+  }
+  setInterval(check,3000);
+  document.addEventListener("visibilitychange",check);
+})();
+</script>
 <script src="i18n.js?v=3.20"></script>
 </body>
 </html>
