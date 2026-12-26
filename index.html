@@ -3473,7 +3473,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.19 · 2026-12-26</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.20 · 2026-12-26</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7663,6 +7663,11 @@ function nexfxMilestoneText(validityState,tp1Reached){
       es:{target1:"TP1 alcanzado; TP2 aún no está confirmado.",target2:"Se alcanzaron TP1 y TP2.",stoppedAfterTP1:"Se alcanzó TP1 antes de que se activara el stop-loss."},
       ru:{target1:"TP1 достигнут; TP2 пока не подтверждён.",target2:"Достигнуты обе цели TP1 и TP2.",stoppedAfterTP1:"Сначала достигнут TP1, затем сработал стоп-лосс."},
       zh:{target1:"已达到 TP1；尚未确认达到 TP2。",target2:"TP1 和 TP2 均已达到。",stoppedAfterTP1:"先达到 TP1，之后触发止损。"},
+      pt:{target1:"TP1 atingido; TP2 ainda não confirmado.",target2:"TP1 e TP2 foram atingidos.",stoppedAfterTP1:"O TP1 foi atingido antes do stop loss."},
+      it:{target1:"TP1 raggiunto; TP2 non ancora confermato.",target2:"TP1 e TP2 raggiunti.",stoppedAfterTP1:"TP1 raggiunto prima dello stop loss."},
+      hi:{target1:"TP1 हासिल; TP2 की अभी पुष्टि नहीं।",target2:"TP1 और TP2 दोनों हासिल हुए।",stoppedAfterTP1:"स्टॉप लॉस से पहले TP1 हासिल हुआ था।"},
+      id:{target1:"TP1 tercapai; TP2 belum terkonfirmasi.",target2:"TP1 dan TP2 tercapai.",stoppedAfterTP1:"TP1 tercapai sebelum stop loss tersentuh."},
+      nl:{target1:"TP1 bereikt; TP2 nog niet bevestigd.",target2:"TP1 en TP2 zijn bereikt.",stoppedAfterTP1:"TP1 werd bereikt vóór de stop-loss."},
       ja:{target1:"TP1に到達しました。TP2はまだ確認されていません。",target2:"TP1とTP2の両方に到達しました。",stoppedAfterTP1:"TP1到達後にストップロスに到達しました。"},
       ko:{target1:"TP1 도달; TP2는 아직 확인되지 않았습니다.",target2:"TP1과 TP2 모두 도달했습니다.",stoppedAfterTP1:"TP1 도달 후 손절가에 도달했습니다."}
     };
@@ -9719,7 +9724,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     if(!Number.isFinite(stamp)||stamp<=0||Date.now()-stamp>maxAge)throw new Error('بيانات آخر شمعة قديمة أو وقتها غير موثوق؛ لا يمكن تأكيد الحالة');
    }
    if(!Number.isFinite(price)||price<=0)throw new Error(tr('unavailable'));
-  }catch(e){return {state:'unavailable',label:tr('unavailable'),reason:tr('priceUnavailable')+' '+String(e?.message||'')};}
+  }catch(e){return {state:'unavailable',label:tr('unavailable'),reason:tr('priceUnavailable')+' '+String(window.nexfxTr?window.nexfxTr(e?.message||''):e?.message||'')};}
   const requiredTradeFields=['directionMissing','entryMissing','stopMissing','tp1Missing'];
   const missingTrade=requiredTradeFields.some(k=>r.missing.includes(k));
   if(r.errors.length)return {state:'review',label:tr('review'),reason:tr('incomplete'),price,source};
@@ -9846,8 +9851,9 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const w=words[lang]||words.en;
   if(h.ambiguous)return '';
   const out=[];
-  const extra=lang==='ar'?{beyond:'السعر تجاوز',by:'بمقدار',noTarget:'لم يتحقق أي هدف بعد'}:{beyond:'Price is already beyond',by:'by',noTarget:'No target reached yet'};
-  const eventTime=stamp=>Number.isFinite(stamp)?' ('+(lang==='ar'?'ضمن شمعة الدقيقة: ':'1m candle: ')+nexfxFormatIstanbulDateTime(stamp)+')':'';
+  const extraAll={"ar":{"beyond":"السعر تجاوز","by":"بمقدار","noTarget":"لم يتحقق أي هدف بعد","candle":"ضمن شمعة الدقيقة"},"en":{"beyond":"Price is already beyond","by":"by","noTarget":"No target reached yet","candle":"1m candle"},"fr":{"beyond":"Le prix a déjà dépassé","by":"de","noTarget":"Aucun objectif atteint pour l’instant","candle":"bougie 1m"},"tr":{"beyond":"Fiyat şu seviyeyi geçti:","by":"fark","noTarget":"Henüz hedefe ulaşılmadı","candle":"1 dk mumu"},"de":{"beyond":"Der Kurs liegt bereits jenseits von","by":"um","noTarget":"Noch kein Ziel erreicht","candle":"1-Min-Kerze"},"es":{"beyond":"El precio ya superó","by":"por","noTarget":"Aún no se alcanzó ningún objetivo","candle":"vela de 1m"},"pt":{"beyond":"O preço já ultrapassou","by":"em","noTarget":"Nenhum alvo atingido ainda","candle":"vela de 1m"},"it":{"beyond":"Il prezzo ha già superato","by":"di","noTarget":"Nessun obiettivo ancora raggiunto","candle":"candela 1m"},"ru":{"beyond":"Цена уже прошла","by":"на","noTarget":"Цели пока не достигнуты","candle":"свеча 1м"},"zh":{"beyond":"价格已超过","by":"幅度","noTarget":"尚未达到任何目标","candle":"1分钟K线"},"ja":{"beyond":"価格はすでに超えています：","by":"差","noTarget":"まだ目標に到達していません","candle":"1分足"},"ko":{"beyond":"가격이 이미 넘어섰습니다:","by":"차이","noTarget":"아직 도달한 목표가 없습니다","candle":"1분 캔들"},"hi":{"beyond":"कीमत पहले ही पार कर चुकी है","by":"अंतर","noTarget":"अभी कोई लक्ष्य हासिल नहीं हुआ","candle":"1 मिनट कैंडल"},"id":{"beyond":"Harga sudah melewati","by":"sebesar","noTarget":"Belum ada target tercapai","candle":"candle 1m"},"nl":{"beyond":"De koers is al voorbij","by":"met","noTarget":"Nog geen doel bereikt","candle":"1m-candle"}};
+  const extra=extraAll[lang]||extraAll.en;
+  const eventTime=stamp=>Number.isFinite(stamp)?' ('+extra.candle+': '+nexfxFormatIstanbulDateTime(stamp)+')':'';
   if(h.entered)out.push(w.entered+eventTime(h.entryAt));
   if(v.state==='entry-zone'&&!h.tp1Reached&&!h.tp2Reached)out.push(extra.noTarget);
   if(h.tp2Reached||v.state==='target2')out.push(w.tp1+eventTime(h.tp1At),w.tp2+eventTime(h.tp2At));
@@ -12354,7 +12360,7 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
 }
 </style>
 <style>html[dir="ltr"] :is(#nxTabs,#accountMenu,.nxd-fly,.nx33-tabs,.nexfx-analysis-column,.nexfx-analysis-column *,#tradeMonitorStats,#tradePointsStats,#tradeMonitorRows,#trades,#trades *){direction:ltr!important}</style>
-<script src="i18n.js?v=3.17"></script>
+<script src="i18n.js?v=3.20"></script>
 </body>
 </html>
 
