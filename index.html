@@ -3473,7 +3473,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.18 · 2026-12-26</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.19 · 2026-12-26</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -10237,6 +10237,12 @@ body.nxapp main#home>section{animation:nxIn .35s ease both}
   var tabs=[].slice.call(document.querySelectorAll('#nxTabs .nx-tab'));
   var tops=[].slice.call(document.querySelectorAll('.navlinks-top a'));
   function set(s,id,fromTab){
+    // Leaving the analysis section discards the shown result (prices go stale); language changes keep it.
+    if(B.getAttribute('data-nx-screen')==='analysis'&&s!=='analysis'){
+      try{clearAnalysisOutput(t('enterLevels'));}catch(e){console.warn('NEXFX clear analysis:',e);}
+      var rd=document.getElementById('externalSignalParseDetails'),rc=document.getElementById('clearExternalSignalBtn');
+      if(rd&&rc&&!rd.hidden)rc.click();
+    }
     B.setAttribute('data-nx-screen',s);
     tabs.forEach(function(t){t.classList.toggle('on',t.getAttribute('data-s')===s)});
     tops.forEach(function(a){var h=(a.getAttribute('href')||'').slice(1).toLowerCase();a.classList.toggle('nx-on',(MAP[h]||'')===s&&h!=='home')});
