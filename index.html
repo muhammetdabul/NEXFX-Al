@@ -3473,7 +3473,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.17 · 2026-12-26</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.18 · 2026-12-26</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -7653,6 +7653,25 @@ function renderAutomaticVisual(data){
     // Reference levels are not repeated here; the dedicated level fields remain the only place for them.
   }
 }
+function nexfxMilestoneText(validityState,tp1Reached){
+    const messages={
+      ar:{target1:"تم الوصول إلى TP1؛ لم يتأكد الوصول إلى TP2 بعد.",target2:"تم الوصول إلى TP1 و TP2؛ اكتملت الأهداف.",stoppedAfterTP1:"تم الوصول إلى TP1 ثم ضُرب وقف الخسارة لاحقاً."},
+      en:{target1:"TP1 reached; TP2 has not been confirmed yet.",target2:"Both TP1 and TP2 were reached; targets completed.",stoppedAfterTP1:"TP1 was reached before the stop loss was hit."},
+      tr:{target1:"TP1 ulaşıldı; TP2 henüz doğrulanmadı.",target2:"TP1 ve TP2 hedeflerine ulaşıldı.",stoppedAfterTP1:"Önce TP1'e, ardından zarar durdurmaya ulaşıldı."},
+      fr:{target1:"TP1 atteint ; TP2 n’est pas encore confirmé.",target2:"TP1 et TP2 ont été atteints.",stoppedAfterTP1:"TP1 a été atteint avant le stop-loss."},
+      de:{target1:"TP1 erreicht; TP2 ist noch nicht bestätigt.",target2:"TP1 und TP2 wurden erreicht.",stoppedAfterTP1:"TP1 wurde vor dem Stop-Loss erreicht."},
+      es:{target1:"TP1 alcanzado; TP2 aún no está confirmado.",target2:"Se alcanzaron TP1 y TP2.",stoppedAfterTP1:"Se alcanzó TP1 antes de que se activara el stop-loss."},
+      ru:{target1:"TP1 достигнут; TP2 пока не подтверждён.",target2:"Достигнуты обе цели TP1 и TP2.",stoppedAfterTP1:"Сначала достигнут TP1, затем сработал стоп-лосс."},
+      zh:{target1:"已达到 TP1；尚未确认达到 TP2。",target2:"TP1 和 TP2 均已达到。",stoppedAfterTP1:"先达到 TP1，之后触发止损。"},
+      ja:{target1:"TP1に到達しました。TP2はまだ確認されていません。",target2:"TP1とTP2の両方に到達しました。",stoppedAfterTP1:"TP1到達後にストップロスに到達しました。"},
+      ko:{target1:"TP1 도달; TP2는 아직 확인되지 않았습니다.",target2:"TP1과 TP2 모두 도달했습니다.",stoppedAfterTP1:"TP1 도달 후 손절가에 도달했습니다."}
+    };
+    const lang=String(language||"en").split("-")[0];const pack=messages[lang]||messages.en;
+    if(validityState==="target1"||validityState==="target")return pack.target1;
+    if(validityState==="target2")return pack.target2;
+    if(validityState==="stopped"&&tp1Reached)return pack.stoppedAfterTP1;
+    return "";
+}
 function displaySavedAnalysis(){
   if(lastAnalysis && lastAnalysis.mode==="technical" && lastAnalysis.pair!==selected[0])lastAnalysis=null;
   syncAnalysisResultMode(lastAnalysis?.mode||$("analysisMode").value);
@@ -7675,6 +7694,17 @@ function displaySavedAnalysis(){
     ? (savedDirection==="buy"?t("buy"):t("sell"))
     : savedDirection==="buy"?adt("buyAction"):savedDirection==="sell"?adt("sellAction"):adt("neutralAction");
   $("resultTitle").textContent=savedTitle||lastAnalysis.title||t("notRun");
+  // Rebuild generated sentences from saved data so they follow the current language.
+  if(lastAnalysis.mode==="technical"&&lastAnalysis.marketBias){
+    const bias=lastAnalysis.marketBias,biasLine=adt(bias==="bull"?"bullBias":bias==="bear"?"bearBias":"neutralBias");
+    const rr=n=>Number.isFinite(n)?n.toFixed(2):"—";
+    lastAnalysis.title=savedTitle;
+    lastAnalysis.text=savedDirection==="neutral"?`${biasLine}. ${adt(bias==="bull"?"bullWait":bias==="bear"?"bearWait":"neutralWait")}`:`${biasLine}. ${reportText("rewardRisk")}: TP1 ${rr(lastAnalysis.rewardRiskTP1)}R | TP2 ${rr(lastAnalysis.rewardRiskTP2)}R`;
+  }else if(lastAnalysis.mode==="manual"&&lastAnalysis.validityState){
+    const milestone=nexfxMilestoneText(lastAnalysis.validityState,lastAnalysis.tp1Reached);
+    lastAnalysis.title=savedTitle;
+    lastAnalysis.text=`${reportText("status")}: ${manualValidityText(lastAnalysis.validityState)}${milestone?"\n"+milestone:""}\n${reportText("rewardRisk")}: TP1 ${lastAnalysis.rewardRiskTP1}R | TP2 ${lastAnalysis.rewardRiskTP2}R`;
+  }
   let savedAnalysisText=lastAnalysis.text||"";
   if(lastAnalysis.mode==="technical"||lastAnalysis.mode==="auto"){
     savedAnalysisText=lastAnalysis.text|| (savedDirection==="neutral"?adt("waitLevelsNote"):"");
@@ -7998,32 +8028,14 @@ async function runAnalysis(){
     }
     else if(!entered){validity=reportText("within");validityState="valid";}
   }
-  const milestoneText=(()=>{
-    const messages={
-      ar:{target1:"تم الوصول إلى TP1؛ لم يتأكد الوصول إلى TP2 بعد.",target2:"تم الوصول إلى TP1 و TP2؛ اكتملت الأهداف.",stoppedAfterTP1:"تم الوصول إلى TP1 ثم ضُرب وقف الخسارة لاحقاً."},
-      en:{target1:"TP1 reached; TP2 has not been confirmed yet.",target2:"Both TP1 and TP2 were reached; targets completed.",stoppedAfterTP1:"TP1 was reached before the stop loss was hit."},
-      tr:{target1:"TP1 ulaşıldı; TP2 henüz doğrulanmadı.",target2:"TP1 ve TP2 hedeflerine ulaşıldı.",stoppedAfterTP1:"Önce TP1'e, ardından zarar durdurmaya ulaşıldı."},
-      fr:{target1:"TP1 atteint ; TP2 n’est pas encore confirmé.",target2:"TP1 et TP2 ont été atteints.",stoppedAfterTP1:"TP1 a été atteint avant le stop-loss."},
-      de:{target1:"TP1 erreicht; TP2 ist noch nicht bestätigt.",target2:"TP1 und TP2 wurden erreicht.",stoppedAfterTP1:"TP1 wurde vor dem Stop-Loss erreicht."},
-      es:{target1:"TP1 alcanzado; TP2 aún no está confirmado.",target2:"Se alcanzaron TP1 y TP2.",stoppedAfterTP1:"Se alcanzó TP1 antes de que se activara el stop-loss."},
-      ru:{target1:"TP1 достигнут; TP2 пока не подтверждён.",target2:"Достигнуты обе цели TP1 и TP2.",stoppedAfterTP1:"Сначала достигнут TP1, затем сработал стоп-лосс."},
-      zh:{target1:"已达到 TP1；尚未确认达到 TP2。",target2:"TP1 和 TP2 均已达到。",stoppedAfterTP1:"先达到 TP1，之后触发止损。"},
-      ja:{target1:"TP1に到達しました。TP2はまだ確認されていません。",target2:"TP1とTP2の両方に到達しました。",stoppedAfterTP1:"TP1到達後にストップロスに到達しました。"},
-      ko:{target1:"TP1 도달; TP2는 아직 확인되지 않았습니다.",target2:"TP1과 TP2 모두 도달했습니다.",stoppedAfterTP1:"TP1 도달 후 손절가에 도달했습니다."}
-    };
-    const lang=String(language||"en").split("-")[0];const pack=messages[lang]||messages.en;
-    if(validityState==="target1"||validityState==="target")return pack.target1;
-    if(validityState==="target2")return pack.target2;
-    if(validityState==="stopped"&&tp1Reached)return pack.stoppedAfterTP1;
-    return "";
-  })();
+  const milestoneText=nexfxMilestoneText(validityState,tp1Reached);
   const text=`${reportText("status")}: ${validity}${milestoneText?"\n"+milestoneText:""}\n${reportText("rewardRisk")}: TP1 ${rr1}R | TP2 ${rr2}R`;
   $("resultTitle").textContent=title; $("resultText").textContent=text; paintAnalysisDirection(validityState==="valid"?direction:"neutral");
   $("outMode").textContent=t("manual"); $("outPair").textContent=manualAsset[0];
   $("outEntry").textContent=entry; $("outStop").textContent=stop; $("outTP1").textContent=tp1; $("outTP2").textContent=tp2;
   $("outSupport").textContent="—"; $("outResistance").textContent="—";
   $("outResultTimeframe").textContent=manualTimeframe; $("outResultUpdated").textContent=issuedLocal; $("outResultSource").textContent="—";
-  lastAnalysis={title,text,mode:"manual",pair:manualAsset[0],symbol,entry,stop,tp1,tp2,direction,rewardRiskTP1:rr1,rewardRiskTP2:rr2,timeframe,issuedAt,asOf:issuedAt,livePrice,signalPrice:Number(livePrice),source:isFx?"BiQuote":"Binance Spot",feed:isFx?"fx":"binance",generatedAt:Date.now(),validityState};
+  lastAnalysis={title,text,mode:"manual",pair:manualAsset[0],symbol,entry,stop,tp1,tp2,direction,rewardRiskTP1:rr1,rewardRiskTP2:rr2,timeframe,issuedAt,asOf:issuedAt,livePrice,signalPrice:Number(livePrice),source:isFx?"BiQuote":"Binance Spot",feed:isFx?"fx":"binance",generatedAt:Date.now(),validityState,tp1Reached:!!tp1Reached};
   saveState();
   renderTradeApproval();
 }
