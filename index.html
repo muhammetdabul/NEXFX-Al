@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.26 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.27 · 2026-12-27</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4822,7 +4822,7 @@ function nexfxResolveCryptoPair(raw){
 }
 function formatMarketPrice(value){
   const n=Number(value); if(!Number.isFinite(n))return "—";
-  const opts=n>=1000?{minimumFractionDigits:2,maximumFractionDigits:2}:n>=1?{minimumFractionDigits:2,maximumFractionDigits:4}:{minimumFractionDigits:4,maximumFractionDigits:8};
+  const opts=n>=100?{minimumFractionDigits:2,maximumFractionDigits:2}:n>=1?{minimumFractionDigits:2,maximumFractionDigits:4}:{minimumFractionDigits:4,maximumFractionDigits:8};
   return new Intl.NumberFormat("en-US-u-nu-latn",opts).format(n);
 }
 // Forex pairs need 5 decimals (3 for JPY). Metals and crypto keep the general market format.
@@ -4866,7 +4866,7 @@ function sma(values,period){
   const slice=values.slice(-period);
   return slice.reduce((sum,value)=>sum+value,0)/period;
 }
-function findRecentPriceLevels(candles,lookback=80,at){
+function findRecentPriceLevels(candles,lookback=80,at,gap=0){
   const rows=candles.slice(-lookback);
   const supports=[],resistances=[];
   for(let i=2;i<rows.length-2;i++){
@@ -4875,8 +4875,8 @@ function findRecentPriceLevels(candles,lookback=80,at){
     if(c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high)resistances.push(c.high);
   }
   const price=at>0?at:rows[rows.length-1]?.close;
-  const support=supports.filter(v=>v<price).sort((a,b)=>b-a)[0]??null;
-  const resistance=resistances.filter(v=>v>price).sort((a,b)=>a-b)[0]??null;
+  const support=supports.filter(v=>v<price-gap).sort((a,b)=>b-a)[0]??null;
+  const resistance=resistances.filter(v=>v>price+gap).sort((a,b)=>a-b)[0]??null;
   return {support,resistance,lookback:rows.length};
 }
 function ema(values,period){
@@ -5226,7 +5226,7 @@ async function runMarketAnalysis(mode){
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
     if((marketName==="forex"||(marketName==="metals"&&nexfxMetalLiveSym(asset)))&&!liveEntry)throw new Error("لا يمكن إصدار تحليل فني للفوركس الآن: لم يصل سعر حي موثوق وحديث من المصدر. أعد المحاولة عندما يعود التحديث المباشر.");
     const entry=liveEntry?liveEntry.price:last.close,distance=atr*1.5;
-    priceLevels=findRecentPriceLevels(candles,80,entry);
+    priceLevels=findRecentPriceLevels(candles,80,entry,atr*0.25);
     const entryAt=liveEntry?liveEntry.at:(last.closeTime??last.time);
     const entrySourceLabel=liveEntry?liveEntry.source:(marketName==="crypto"?"Binance Spot candle close (live price unavailable)":"Last completed candle close");
     const stop=direction==="buy"?entry-distance:direction==="sell"?entry+distance:null;
@@ -10259,7 +10259,7 @@ body.nxapp main#home>section{animation:nxIn .35s ease both}
   function set(s,id,fromTab){
     // Leaving the analysis section discards the shown result (prices go stale); language changes keep it.
     if(B.getAttribute('data-nx-screen')==='analysis'&&s!=='analysis'){
-      try{clearAnalysisOutput(t('enterLevels'));}catch(e){console.warn('NEXFX clear analysis:',e);}
+      try{if(!(lastAnalysis&&lastAnalysis.mode==='technical'&&Date.now()-lastAnalysis.generatedAt<1800000))clearAnalysisOutput(t('enterLevels'));}catch(e){console.warn('NEXFX clear analysis:',e);}
       var rd=document.getElementById('externalSignalParseDetails'),rc=document.getElementById('clearExternalSignalBtn');
       if(rd&&rc&&!rd.hidden)rc.click();
     }
@@ -10894,7 +10894,7 @@ function applyLayout(){
 }
 function enterFs(){
   if(fs)return;fs=true;box.classList.add("nx-fs");document.documentElement.classList.add("nx-fs-lock");
-  buildChips();open=true;setMode("pan");applyLayout();updateUI();
+  buildChips();open=false;setMode("pan");applyLayout();updateUI();
   try{
     const req=box.requestFullscreen||box.webkitRequestFullscreen;
     const r=req&&req.call(box);
@@ -12498,7 +12498,7 @@ function extend(d){
 }
 function makeRoom(){
   try{const ts=nexfxCryptoChart.timeScale(),n=nexfxCryptoCandleSeries.data().length,r=ts.getVisibleLogicalRange();
-    if(r){const width=Math.max(24,r.to-r.from),room=Math.max(8,Math.round(width*0.22));ts.setVisibleLogicalRange({from:n+room-width,to:n+room});}}catch(_){}
+    if(r){const width=Math.max(24,r.to-r.from),plot=Math.max(200,$("tradingviewChart").clientWidth-60),room=Math.round(Math.min(width*0.45,Math.max(8,width*170/plot)));ts.setVisibleLogicalRange({from:n+room-width,to:n+room});}}catch(_){}
 }
 function toggleDrawing(){
   if(drawing){const d=drawing;clearDrawing();hidden=d;}
@@ -12546,9 +12546,9 @@ function zones(){
     const [ex,ey]=points[points.length-1],[px,py]=points[points.length-2],ang=Math.atan2(ey-py,ex-px),s=10;
     const head=[[ex,ey],[ex-s*Math.cos(ang-.45),ey-s*Math.sin(ang-.45)],[ex-s*Math.cos(ang+.45),ey-s*Math.sin(ang+.45)]].map(q=>f(q[0])+","+f(q[1])).join(" ");
     let out='<polyline data-path points="'+points.map(q=>f(q[0])+","+f(q[1])).join(" ")+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="'+head+'" fill="'+color+'"/>';
-    if(label)out+='<text x="'+f(Math.max(4,points[0][0]-6))+'" y="'+f(Math.max(12,Math.min(H-4,points[1][1]+(up?-6:14))))+'" text-anchor="'+(language==="ar"?"start":"end")+'" font-size="12" font-weight="700" fill="'+color+'" stroke="#041020" stroke-width="3" paint-order="stroke" direction="'+(language==="ar"?"rtl":"ltr")+'">'+esc(label)+"</text>";
+    if(label)out+='<text x="'+(d.trade?8:f(Math.max(4,points[0][0]-6)))+'" y="'+(d.trade?18:f(Math.max(12,Math.min(H-4,points[1][1]+(up?-6:14)))))+'" text-anchor="'+((language==="ar")!==d.trade?"start":"end")+'" font-size="12" font-weight="700" fill="'+color+'" stroke="#041020" stroke-width="3" paint-order="stroke" direction="'+(language==="ar"?"rtl":"ltr")+'">'+esc(label)+"</text>";
     return out;};
-  const end=W-6,from=Math.max(0,Math.min(lastX,end-56)),span=end-from,cl=y=>Math.max(8,Math.min(H-8,y));
+  const end=W-Math.min(78,W*0.22),from=Math.max(0,Math.min(lastX,end-56)),span=end-from,cl=y=>Math.max(8,Math.min(H-8,y));
   if(startY!=null){
     if(d.trade){
       const y1=Y(d.tp1),y2=Y(d.tp2);
@@ -12565,29 +12565,23 @@ function zones(){
   const html='<svg width="'+W+'" height="'+H+'" style="display:block;overflow:hidden">'+svg+"</svg>";
   if(z.dataset.svg!==html){z.dataset.svg=html;z.innerHTML=html;}
 }
-// Swing highs and lows (same 5-candle rule as support/resistance), the latest few only.
-function findSwings(candles){
-  const rows=candles.slice(-80),highs=[],lows=[];
-  for(let i=2;i<rows.length-2;i++){const c=rows[i];
-    if(c.low<rows[i-1].low&&c.low<rows[i-2].low&&c.low<=rows[i+1].low&&c.low<=rows[i+2].low)lows.push({time:sec(c.time),high:false});
-    if(c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high)highs.push({time:sec(c.time),high:true});}
-  return highs.slice(-4).concat(lows.slice(-4));
-}
-// Alternating peak-to-low line through the recent swings.
+// Peak-to-low line through the real swings only: moves smaller than 1.5 ATR are ignored.
 function findZigzag(candles){
-  const rows=candles.slice(-80),pts=[];
+  const rows=candles.slice(-150),pts=[],min=(calculateAtr(candles,14)||0)*1.5;
   for(let i=2;i<rows.length-2;i++){const c=rows[i];
     const low=c.low<rows[i-1].low&&c.low<rows[i-2].low&&c.low<=rows[i+1].low&&c.low<=rows[i+2].low;
     const high=c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high;
     for(const [ok,isHigh,price] of [[high,true,c.high],[low,false,c.low]]){if(!ok)continue;
       const prev=pts[pts.length-1],p={time:sec(c.time),price,high:isHigh};
-      if(prev&&prev.high===isHigh){if(isHigh?price>prev.price:price<prev.price)pts[pts.length-1]=p;}else pts.push(p);}}
-  return pts.slice(-8);
+      if(!prev)pts.push(p);
+      else if(prev.high===isHigh){if(isHigh?price>prev.price:price<prev.price)pts[pts.length-1]=p;}
+      else if(Math.abs(price-prev.price)>=min)pts.push(p);}}
+  return pts.slice(-10);
 }
 // A marker is drawn only when it really happened in the last completed candles.
 function findSignal(candles,up,price){
   const n=candles.length,atr=calculateAtr(candles,14);if(n<40||!(atr>0))return null;
-  const live=price>0?price:candles[n-1].close,before=findRecentPriceLevels(candles.slice(0,n-5),80),now=findRecentPriceLevels(candles,80,live);
+  const live=price>0?price:candles[n-1].close,before=findRecentPriceLevels(candles.slice(0,n-5),80),now=findRecentPriceLevels(candles,80,live,atr*0.25);
   const broken=up?before.resistance:before.support;
   for(let i=n-1;i>=n-5;i--){const c=candles[i],p=candles[i-1];
     if(broken!=null&&(up?p.close<=broken&&c.close>broken:p.close>=broken&&c.close<broken)&&(up?live>broken:live<broken))return {kind:"breakout",up,time:sec(c.time)};}
@@ -12618,9 +12612,10 @@ async function analyzeAndDraw(){
     const a=lastAnalysis,candles=nexfxLastAnalysisCandles;
     if(!a||a.pair!==pair||!candles){cardState={error:$("resultText").textContent};render();return;}
     if(!await waitForChart()||selected[2]!==symbol||tfNow()!==tf){message("failed");return;}
-    const num=v=>nexfxParseMarketPrice(v),levels=findRecentPriceLevels(candles,80,num(a.entry)),trade=a.direction==="buy"||a.direction==="sell";
+    const num=v=>nexfxParseMarketPrice(v),levels=findRecentPriceLevels(candles,80,num(a.entry),(calculateAtr(candles,14)||0)*0.25),trade=a.direction==="buy"||a.direction==="sell";
     const d={series:nexfxCryptoCandleSeries,symbol,tf,lines:[],trade,direction:a.direction,support:levels.support,resistance:levels.resistance,
-      entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,price:num(a.entry),swings:findSwings(candles),signal:trade?findSignal(candles,a.direction==="buy",num(a.entry)):null,signals:[],zig:findZigzag(candles)};
+      entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,price:num(a.entry),swings:[],signal:trade?findSignal(candles,a.direction==="buy",num(a.entry)):null,signals:[],zig:findZigzag(candles)};
+    d.swings=d.zig.slice(-4);
     d.signals=trade?[d.signal].filter(Boolean):[findSignal(candles,true,num(a.entry)),findSignal(candles,false,num(a.entry))].filter(Boolean).sort((x,y)=>y.time-x.time).slice(0,1);
     const data=d.series.data();d.lastTime=data[data.length-1].time;
     extend(d);
@@ -12656,14 +12651,16 @@ async function approve(){
   const c=cardState;if(!c||!c.analysis)return;
   const tracked=nexfxFindActiveDuplicate(c.analysis);
   if(tracked){document.querySelector('a[href="#trades"]')?.click();setTimeout(()=>nexfxRevealTrade(tracked),350);return;}
-  if(isOld(c)||lastAnalysis!==c.analysis){c.at=0;render();return;}
+  if(isOld(c)){render();return;}
   const b=el("nxbApprove");if(b)b.disabled=true;
   await nexfxApproveCurrentTrade(c.analysis);
   render();
 }
 async function copyTrade(){
   const c=cardState;if(!c||!c.analysis)return;
-  const text=[c.analysis.pair+" "+c.d.tf,c.d.direction.toUpperCase(),"Entry: "+c.text.entry,"SL: "+c.text.stop,"TP1: "+c.text.tp1,"TP2: "+c.text.tp2].join("\n");
+  const w=new Date(c.analysis.generatedAt||c.at),two=n=>String(n).padStart(2,"0"),off=-w.getTimezoneOffset(),
+    stamp=w.getFullYear()+"-"+two(w.getMonth()+1)+"-"+two(w.getDate())+" "+two(w.getHours())+":"+two(w.getMinutes())+" UTC"+(off<0?"-":"+")+two(Math.floor(Math.abs(off)/60))+":"+two(Math.abs(off)%60);
+  const text=[c.analysis.pair,"TIMEFRAME: "+c.d.tf,"DATE: "+stamp,c.d.direction.toUpperCase(),"Entry: "+c.text.entry,"SL: "+c.text.stop,"TP1: "+c.text.tp1,"TP2: "+c.text.tp2].join("\n");
   try{await navigator.clipboard.writeText(text);el("nxbCopy").textContent=tr("copied");}catch(_){prompt(tr("copy"),text);}
 }
 
