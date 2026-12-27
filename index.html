@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.23 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.24 · 2026-12-27</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -5170,6 +5170,31 @@ async function nexfxFetchLiveEntryPrice(marketName,asset){
     return Number.isFinite(price)&&price>0?{price,at:Date.now(),source:"Binance Spot live price"}:null;
   }catch(error){console.warn("NEXFX live entry price:",error);return null;}
 }
+let nexfxLastAnalysisCandles=null;
+function nexfxSignalFrom(candles){
+    const closes=candles.map(c=>c.close);
+    const ema9=ema(closes,9),ema21=ema(closes,21);
+    const ema50=closes.length>=50?ema(closes,50):null;
+    const sma20=sma(closes,20),sma50=sma(closes,50);
+    const rsi14=rsi(closes,14);
+    const ema12Series=emaSeries(closes,12),ema26Series=emaSeries(closes,26);
+    const macdSeries=[];
+    // Align the seeded EMA series by candle index before deriving MACD signal.
+    for(let i=0;i<ema26Series.length;i++)macdSeries.push(ema12Series[i+14]-ema26Series[i]);
+    const macdLine=macdSeries[macdSeries.length-1];
+    const signal=ema(macdSeries,9),atr=calculateAtr(candles,14);
+    if([ema9,ema21,rsi14,macdLine,signal,atr].some(v=>!Number.isFinite(v))||atr<=0)throw new Error("Indicator calculation incomplete");
+    // Separate market bias from an actionable entry decision.
+    const bullishBias=ema9>ema21&&macdLine>signal;
+    const bearishBias=ema9<ema21&&macdLine<signal;
+    // Keep EMA + MACD agreement mandatory, while widening RSI confirmation bands
+    // so ordinary trend conditions are not unnecessarily classified as WAIT.
+    const bullish=bullishBias&&rsi14>=45&&rsi14<75;
+    const bearish=bearishBias&&rsi14<=55&&rsi14>25;
+    const direction=bullish?"buy":bearish?"sell":"neutral";
+    const marketBias=bullishBias?"bull":bearishBias?"bear":"neutral";
+    return {ema9,ema21,ema50,sma20,sma50,rsi14,macdLine,signal,atr,marketBias,direction};
+}
 async function runMarketAnalysis(mode){
   renderAutomaticVisual(null);
   syncAnalysisResultMode(mode);
@@ -5192,28 +5217,11 @@ async function runMarketAnalysis(mode){
     }
     const {symbol,interval:usedInterval,candles,source}=await fetchSelectedMarketCandles(asset,marketName,interval);
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market||usedInterval!==intervalForSelectedTimeframe())return;
-    const closes=candles.map(c=>c.close),last=candles[candles.length-1];
-    const ema9=ema(closes,9),ema21=ema(closes,21);
-    const ema50=closes.length>=50?ema(closes,50):null;
-    const sma20=sma(closes,20),sma50=sma(closes,50);
+    const last=candles[candles.length-1];
+    nexfxLastAnalysisCandles=candles;
     const priceLevels=findRecentPriceLevels(candles,80);
-    const rsi14=rsi(closes,14);
-    const ema12Series=emaSeries(closes,12),ema26Series=emaSeries(closes,26);
-    const macdSeries=[];
-    // Align the seeded EMA series by candle index before deriving MACD signal.
-    for(let i=0;i<ema26Series.length;i++)macdSeries.push(ema12Series[i+14]-ema26Series[i]);
-    const macdLine=macdSeries[macdSeries.length-1];
-    const signal=ema(macdSeries,9),atr=calculateAtr(candles,14);
-    if([ema9,ema21,rsi14,macdLine,signal,atr].some(v=>!Number.isFinite(v))||atr<=0)throw new Error("Indicator calculation incomplete");
-    // Separate market bias from an actionable entry decision.
-    const bullishBias=ema9>ema21&&macdLine>signal;
-    const bearishBias=ema9<ema21&&macdLine<signal;
-    // Keep EMA + MACD agreement mandatory, while widening RSI confirmation bands
-    // so ordinary trend conditions are not unnecessarily classified as WAIT.
-    const bullish=bullishBias&&rsi14>=45&&rsi14<75;
-    const bearish=bearishBias&&rsi14<=55&&rsi14>25;
-    const direction=bullish?"buy":bearish?"sell":"neutral";
-    const marketBias=bullishBias?"bull":bearishBias?"bear":"neutral";
+    const {ema9,ema21,ema50,sma20,sma50,rsi14,macdLine,signal,atr,marketBias,direction}=nexfxSignalFrom(candles);
+    const bullishBias=marketBias==="bull",bearishBias=marketBias==="bear";
     const liveEntry=await nexfxFetchLiveEntryPrice(marketName,asset);
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
     if((marketName==="forex"||(marketName==="metals"&&nexfxMetalLiveSym(asset)))&&!liveEntry)throw new Error("لا يمكن إصدار تحليل فني للفوركس الآن: لم يصل سعر حي موثوق وحديث من المصدر. أعد المحاولة عندما يعود التحديث المباشر.");
@@ -7528,7 +7536,7 @@ async function renderForexChart(){
     const series=chart.addCandlestickSeries({upColor:"#16a36a",downColor:"#e05260",borderUpColor:"#16a36a",borderDownColor:"#e05260",wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:false,lastValueVisible:false,priceFormat:{type:"price",precision:nexfxForexPricePrecision(symbol),minMove:Number((10**-nexfxForexPricePrecision(symbol)).toFixed(nexfxForexPricePrecision(symbol)))}});
     series.setData(candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
     const firstRecorded=result.olderCount&&candles.find(c=>c.recorded);
-    if(firstRecorded)series.setMarkers([{time:firstRecorded.time,position:"belowBar",color:"#e8b94a",shape:"arrowUp",text:"Finnhub"}]);
+    if(firstRecorded){series.nexfxBaseMarkers=[{time:firstRecorded.time,position:"belowBar",color:"#e8b94a",shape:"arrowUp",text:"Finnhub"}];series.setMarkers(series.nexfxBaseMarkers);}
     chart.timeScale().setVisibleLogicalRange({from:Math.max(0,candles.length-targetVisibleCandles),to:candles.length+5});
     nexfxCryptoChart=chart;nexfxCryptoCandleSeries=series;nexfxCryptoStreamCandles=new Map();
     nexfxCryptoResizeObserver=new ResizeObserver(entries=>{if(generation!==chartGeneration||nexfxCryptoChart!==chart)return;const width=Math.floor(entries[0].contentRect.width),height=Math.floor(entries[0].contentRect.height);if(width>0&&height>0)chart.applyOptions({width,height});});
@@ -12388,6 +12396,310 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
 })();
 </script>
 <script src="i18n.js?v=3.20"></script>
+<style>
+#nxBot{margin:10px 0;padding:12px;border:1px solid #f2b90d88;border-radius:12px;background:linear-gradient(180deg,#0e1f38,#081427);text-align:start}
+#nxBot h3{margin:0 0 8px;font-size:16px;color:#f2b90d}
+#nxBot .nxb-row{display:flex;flex-wrap:wrap;gap:8px}
+#nxBot button{flex:1 1 140px;min-height:44px;padding:9px 10px;border-radius:10px;border:1px solid #3a5075;background:#0b1a30;color:#e8eefb;font:inherit;font-weight:700;cursor:pointer}
+#nxBot button.nxb-main{background:#f2b90d!important;color:#141000!important;border-color:#f2b90d!important}
+#nxBot button.nxb-ok{background:#16a36a!important;border-color:#16a36a!important;color:#fff!important;width:100%;margin-top:8px}
+#nxBot button:disabled{opacity:.55;cursor:default}
+#nxBot [hidden]{display:none!important}
+#nxBot .nxb-card{margin-top:10px;padding:10px;border-radius:10px;background:#081427;border:1px solid #22385c;overflow-wrap:anywhere}
+#nxBot .nxb-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+@media(max-width:480px){#nxBot .nxb-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#nxBot .nxb-nums span{background:#0e1f38;border-radius:8px;padding:6px;text-align:center;font-size:12px;color:#9fb2d2}
+#nxBot .nxb-nums b{display:block;font-size:14px;color:#fff;direction:ltr}
+#nxBot .nxb-buy{color:#35d18c}#nxBot .nxb-sell{color:#ff6b74}#nxBot .nxb-wait{color:#f2b90d}
+#nxBot .nxb-warn{color:#fbbf24;font-size:13px;margin-top:8px}
+#nxBot .nxb-note{color:#8fa3c4;font-size:12px;margin:8px 0 0;line-height:1.6}
+#nxBot .nxb-opp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+#nxBot .nxb-opp button{flex:0 0 auto}
+#nxZones{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#nxZones i{position:absolute;display:block}
+</style>
+<script id="nx-bot">
+(function(){
+"use strict";
+const LANGS=["ar","en","fr","tr","de","es","pt","it","ru","zh","ja","ko","hi","id","nl"];
+const T={
+title:"🤖 بوت NEXFX|🤖 NEXFX Bot|🤖 Bot NEXFX|🤖 NEXFX Botu|🤖 NEXFX-Bot|🤖 Bot NEXFX|🤖 Robô NEXFX|🤖 Bot NEXFX|🤖 Бот NEXFX|🤖 NEXFX 机器人|🤖 NEXFX ボット|🤖 NEXFX 봇|🤖 NEXFX बॉट|🤖 Bot NEXFX|🤖 NEXFX-bot",
+draw:"✏️ حلّل وارسم|✏️ Analyze & draw|✏️ Analyser et tracer|✏️ Analiz et ve çiz|✏️ Analysieren & zeichnen|✏️ Analizar y dibujar|✏️ Analisar e desenhar|✏️ Analizza e disegna|✏️ Анализ и разметка|✏️ 分析并画图|✏️ 分析して描画|✏️ 분석하고 그리기|✏️ विश्लेषण करें और बनाएं|✏️ Analisis & gambar|✏️ Analyseren en tekenen",
+scan:"🔍 دوّر على فرصة|🔍 Find an opportunity|🔍 Chercher une opportunité|🔍 Fırsat ara|🔍 Chance suchen|🔍 Buscar oportunidad|🔍 Procurar oportunidade|🔍 Cerca opportunità|🔍 Найти возможность|🔍 寻找机会|🔍 チャンスを探す|🔍 기회 찾기|🔍 अवसर खोजें|🔍 Cari peluang|🔍 Kans zoeken",
+alertOn:"🔔 نبّهني|🔔 Alert me|🔔 M'alerter|🔔 Beni uyar|🔔 Benachrichtigen|🔔 Avisarme|🔔 Avisar-me|🔔 Avvisami|🔔 Уведомлять|🔔 提醒我|🔔 通知する|🔔 알림 받기|🔔 मुझे सूचित करें|🔔 Beri tahu saya|🔔 Waarschuw mij",
+alertOff:"🔕 وقّف التنبيه|🔕 Stop alerts|🔕 Arrêter les alertes|🔕 Uyarıyı durdur|🔕 Alarme stoppen|🔕 Parar avisos|🔕 Parar alertas|🔕 Ferma avvisi|🔕 Отключить|🔕 停止提醒|🔕 通知を停止|🔕 알림 끄기|🔕 सूचना बंद करें|🔕 Hentikan notifikasi|🔕 Meldingen stoppen",
+hide:"إخفاء الرسم|Hide drawing|Masquer le tracé|Çizimi gizle|Zeichnung ausblenden|Ocultar dibujo|Ocultar desenho|Nascondi disegno|Скрыть разметку|隐藏画线|描画を隠す|그림 숨기기|ड्रॉइंग छिपाएं|Sembunyikan gambar|Tekening verbergen",
+buy:"شراء|Buy|Achat|Alış|Kauf|Compra|Compra|Acquisto|Покупка|买入|買い|매수|खरीदें|Beli|Kopen",
+sell:"بيع|Sell|Vente|Satış|Verkauf|Venta|Venda|Vendita|Продажа|卖出|売り|매도|बेचें|Jual|Verkopen",
+wait:"انتظر — ما في صفقة واضحة|Wait — no clear trade|Attendre — pas de trade clair|Bekle — net bir işlem yok|Warten — kein klarer Trade|Espera — sin operación clara|Aguarde — sem operação clara|Attendi — nessuna operazione chiara|Ждите — нет чёткой сделки|等待 — 没有明确交易|待機 — 明確な取引なし|대기 — 뚜렷한 거래 없음|प्रतीक्षा करें — कोई स्पष्ट सौदा नहीं|Tunggu — belum ada transaksi jelas|Wachten — geen duidelijke trade",
+entry:"دخول|Entry|Entrée|Giriş|Einstieg|Entrada|Entrada|Ingresso|Вход|入场|エントリー|진입|प्रवेश|Masuk|Instap",
+stop:"وقف|Stop|Stop|Stop|Stop|Stop|Stop|Stop|Стоп|止损|損切り|손절|स्टॉप|Stop|Stop",
+tp1:"هدف 1|Target 1|Objectif 1|Hedef 1|Ziel 1|Objetivo 1|Alvo 1|Obiettivo 1|Цель 1|目标 1|目標 1|목표 1|लक्ष्य 1|Target 1|Doel 1",
+tp2:"هدف 2|Target 2|Objectif 2|Hedef 2|Ziel 2|Objetivo 2|Alvo 2|Obiettivo 2|Цель 2|目标 2|目標 2|목표 2|लक्ष्य 2|Target 2|Doel 2",
+sup:"دعم|Support|Support|Destek|Unterstützung|Soporte|Suporte|Supporto|Поддержка|支撑|サポート|지지|सपोर्ट|Support|Steun",
+res:"مقاومة|Resistance|Résistance|Direnç|Widerstand|Resistencia|Resistência|Resistenza|Сопротивление|阻力|レジスタンス|저항|रेज़िस्टेंस|Resistance|Weerstand",
+bounce:"ارتداد|Bounce|Rebond|Tepki|Abprall|Rebote|Repique|Rimbalzo|Отскок|反弹|反発|반등|उछाल|Pantulan|Terugkaatsing",
+breakout:"اختراق|Breakout|Cassure|Kırılım|Ausbruch|Ruptura|Rompimento|Rottura|Пробой|突破|ブレイク|돌파|ब्रेकआउट|Tembus|Uitbraak",
+rBounceB:"ارتد السعر من الدعم|Price bounced off support|Le prix a rebondi sur le support|Fiyat destekten döndü|Kurs prallte an der Unterstützung ab|El precio rebotó en el soporte|O preço repicou no suporte|Il prezzo è rimbalzato sul supporto|Цена отскочила от поддержки|价格从支撑位反弹|価格がサポートで反発|가격이 지지선에서 반등|कीमत सपोर्ट से उछली|Harga memantul dari support|Koers kaatste terug van steun",
+rBounceS:"ارتد السعر من المقاومة|Price was rejected at resistance|Le prix a été rejeté à la résistance|Fiyat dirençten döndü|Kurs am Widerstand abgewiesen|El precio fue rechazado en la resistencia|O preço foi rejeitado na resistência|Il prezzo è stato respinto dalla resistenza|Цена отбилась от сопротивления|价格在阻力位受阻回落|価格がレジスタンスで反落|가격이 저항선에서 밀림|कीमत रेज़िस्टेंस से लौटी|Harga ditolak di resistance|Koers afgewezen bij weerstand",
+rBreakB:"اخترق السعر المقاومة|Price broke above resistance|Le prix a cassé la résistance|Fiyat direnci yukarı kırdı|Kurs brach über den Widerstand|El precio rompió la resistencia|O preço rompeu a resistência|Il prezzo ha rotto la resistenza|Цена пробила сопротивление вверх|价格向上突破阻力|価格がレジスタンスを上抜け|가격이 저항선을 돌파|कीमत रेज़िस्टेंस के ऊपर निकली|Harga menembus resistance|Koers brak door de weerstand",
+rBreakS:"كسر السعر الدعم|Price broke below support|Le prix a cassé le support|Fiyat desteği aşağı kırdı|Kurs brach unter die Unterstützung|El precio rompió el soporte|O preço rompeu o suporte|Il prezzo ha rotto il supporto|Цена пробила поддержку вниз|价格跌破支撑|価格がサポートを下抜け|가격이 지지선을 이탈|कीमत सपोर्ट के नीचे टूटी|Harga menembus support ke bawah|Koers brak onder de steun",
+rTrend:"المؤشرات باتجاه واحد (EMA و MACD و RSI)|Indicators agree (EMA, MACD, RSI)|Indicateurs concordants (EMA, MACD, RSI)|Göstergeler aynı yönde (EMA, MACD, RSI)|Indikatoren stimmen überein (EMA, MACD, RSI)|Indicadores coinciden (EMA, MACD, RSI)|Indicadores alinhados (EMA, MACD, RSI)|Indicatori concordi (EMA, MACD, RSI)|Индикаторы согласны (EMA, MACD, RSI)|指标方向一致（EMA、MACD、RSI）|指標が一致（EMA・MACD・RSI）|지표 방향 일치 (EMA, MACD, RSI)|संकेतक एक दिशा में (EMA, MACD, RSI)|Indikator searah (EMA, MACD, RSI)|Indicatoren wijzen dezelfde kant op (EMA, MACD, RSI)",
+warnR:"⚠️ انتبه: في مقاومة قبل الهدف {n}|⚠️ Note: resistance before target {n}|⚠️ Attention : résistance avant l'objectif {n}|⚠️ Dikkat: hedef {n} öncesinde direnç var|⚠️ Achtung: Widerstand vor Ziel {n}|⚠️ Atención: resistencia antes del objetivo {n}|⚠️ Atenção: resistência antes do alvo {n}|⚠️ Attenzione: resistenza prima dell'obiettivo {n}|⚠️ Внимание: сопротивление до цели {n}|⚠️ 注意：目标 {n} 之前有阻力|⚠️ 注意：目標 {n} の手前にレジスタンス|⚠️ 주의: 목표 {n} 앞에 저항선|⚠️ ध्यान दें: लक्ष्य {n} से पहले रेज़िस्टेंस|⚠️ Perhatian: ada resistance sebelum target {n}|⚠️ Let op: weerstand vóór doel {n}",
+warnS:"⚠️ انتبه: في دعم قبل الهدف {n}|⚠️ Note: support before target {n}|⚠️ Attention : support avant l'objectif {n}|⚠️ Dikkat: hedef {n} öncesinde destek var|⚠️ Achtung: Unterstützung vor Ziel {n}|⚠️ Atención: soporte antes del objetivo {n}|⚠️ Atenção: suporte antes do alvo {n}|⚠️ Attenzione: supporto prima dell'obiettivo {n}|⚠️ Внимание: поддержка до цели {n}|⚠️ 注意：目标 {n} 之前有支撑|⚠️ 注意：目標 {n} の手前にサポート|⚠️ 주의: 목표 {n} 앞에 지지선|⚠️ ध्यान दें: लक्ष्य {n} से पहले सपोर्ट|⚠️ Perhatian: ada support sebelum target {n}|⚠️ Let op: steun vóór doel {n}",
+approve:"✅ اعتماد الصفقة للمتابعة|✅ Approve trade for tracking|✅ Valider et suivre le trade|✅ Onayla ve takip et|✅ Trade bestätigen und verfolgen|✅ Aprobar y seguir|✅ Aprovar e acompanhar|✅ Approva e segui|✅ Подтвердить и отслеживать|✅ 确认并跟踪交易|✅ 承認して追跡|✅ 승인하고 추적|✅ स्वीकृत करें और ट्रैक करें|✅ Setujui & pantau|✅ Goedkeuren en volgen",
+already:"✓ قيد المتابعة — اعرضها|✓ Already tracked — view|✓ Déjà suivi — voir|✓ Zaten takipte — gör|✓ Wird verfolgt — ansehen|✓ Ya en seguimiento — ver|✓ Já acompanhada — ver|✓ Già seguita — vedi|✓ Уже отслеживается — открыть|✓ 已在跟踪 — 查看|✓ 追跡中 — 表示|✓ 추적 중 — 보기|✓ पहले से ट्रैक — देखें|✓ Sudah dipantau — lihat|✓ Wordt gevolgd — bekijken",
+old:"التحليل صار قديم — اضغط «حلّل وارسم» من جديد|Analysis is outdated — press Analyze again|Analyse dépassée — relancez-la|Analiz eskidi — yeniden analiz edin|Analyse veraltet — neu analysieren|Análisis antiguo — analiza de nuevo|Análise antiga — analise novamente|Analisi superata — rianalizza|Анализ устарел — повторите|分析已过时 — 请重新分析|分析が古いです — 再分析してください|분석이 오래됨 — 다시 분석하세요|विश्लेषण पुराना है — दोबारा करें|Analisis sudah lama — ulangi|Analyse verouderd — analyseer opnieuw",
+copy:"📋 انسخ الصفقة|📋 Copy trade|📋 Copier le trade|📋 İşlemi kopyala|📋 Trade kopieren|📋 Copiar operación|📋 Copiar operação|📋 Copia operazione|📋 Копировать сделку|📋 复制交易|📋 取引をコピー|📋 거래 복사|📋 सौदा कॉपी करें|📋 Salin transaksi|📋 Trade kopiëren",
+copied:"✓ تم النسخ|✓ Copied|✓ Copié|✓ Kopyalandı|✓ Kopiert|✓ Copiado|✓ Copiado|✓ Copiato|✓ Скопировано|✓ 已复制|✓ コピーしました|✓ 복사됨|✓ कॉपी हो गया|✓ Disalin|✓ Gekopieerd",
+log:"السجل: رابحة {w} · خاسرة {l} · شغالة {a}|Record: won {w} · lost {l} · active {a}|Historique : gagnés {w} · perdus {l} · actifs {a}|Kayıt: kazanan {w} · kaybeden {l} · açık {a}|Verlauf: gewonnen {w} · verloren {l} · aktiv {a}|Registro: ganadas {w} · perdidas {l} · activas {a}|Registro: ganhas {w} · perdidas {l} · ativas {a}|Registro: vinte {w} · perse {l} · attive {a}|Журнал: прибыльные {w} · убыточные {l} · активные {a}|记录：盈利 {w} · 亏损 {l} · 进行中 {a}|記録：勝ち {w} · 負け {l} · 進行中 {a}|기록: 수익 {w} · 손실 {l} · 진행 {a}|रिकॉर्ड: जीते {w} · हारे {l} · सक्रिय {a}|Catatan: untung {w} · rugi {l} · aktif {a}|Logboek: winst {w} · verlies {l} · actief {a}",
+working:"عم حلّل…|Working…|Analyse…|Çalışıyor…|Wird analysiert…|Analizando…|Analisando…|Analisi…|Анализ…|分析中…|分析中…|분석 중…|काम जारी…|Memproses…|Bezig…",
+none:"ما في فرصة واضحة هلأ على فريم {tf}|No clear opportunity on {tf} right now|Aucune opportunité claire en {tf}|{tf} diliminde şu an net fırsat yok|Derzeit keine klare Chance auf {tf}|No hay oportunidad clara en {tf}|Sem oportunidade clara em {tf}|Nessuna opportunità chiara su {tf}|Сейчас нет чётких возможностей на {tf}|{tf} 周期目前没有明确机会|{tf} では今は明確なチャンスなし|{tf}에서 지금은 뚜렷한 기회 없음|अभी {tf} पर कोई स्पष्ट अवसर नहीं|Belum ada peluang jelas di {tf}|Nu geen duidelijke kans op {tf}",
+closed:"السوق مسكّر أو البيانات مو محدّثة هلأ|Market is closed or data is not up to date|Marché fermé ou données non à jour|Piyasa kapalı veya veri güncel değil|Markt geschlossen oder Daten nicht aktuell|Mercado cerrado o datos desactualizados|Mercado fechado ou dados desatualizados|Mercato chiuso o dati non aggiornati|Рынок закрыт или данные не обновлены|市场休市或数据未更新|市場が閉じているかデータが未更新です|시장이 닫혔거나 데이터가 최신이 아닙니다|बाज़ार बंद है या डेटा अद्यतन नहीं|Pasar tutup atau data belum diperbarui|Markt gesloten of data niet actueel",
+failed:"ما قدرت جيب البيانات. جرّب بعد شوي|Could not load data. Try again shortly|Données indisponibles. Réessayez|Veri alınamadı. Tekrar deneyin|Daten nicht ladbar. Erneut versuchen|No se pudieron cargar los datos. Reintenta|Não foi possível carregar. Tente novamente|Dati non caricati. Riprova|Не удалось загрузить данные. Повторите|无法加载数据，请稍后再试|データを取得できません。再試行してください|데이터를 불러올 수 없습니다. 다시 시도하세요|डेटा नहीं मिला। फिर कोशिश करें|Data gagal dimuat. Coba lagi|Data laden mislukt. Probeer opnieuw",
+show:"افتح وارسم|Open & draw|Ouvrir et tracer|Aç ve çiz|Öffnen & zeichnen|Abrir y dibujar|Abrir e desenhar|Apri e disegna|Открыть|打开并画图|開いて描画|열고 그리기|खोलें और बनाएं|Buka & gambar|Openen en tekenen",
+unsupported:"الرسم متاح للعملات الرقمية والفوركس والذهب والفضة|Drawing works for crypto, forex, gold and silver|Tracé disponible pour crypto, forex, or et argent|Çizim kripto, forex, altın ve gümüşte çalışır|Zeichnen geht für Krypto, Forex, Gold und Silber|El dibujo funciona en cripto, forex, oro y plata|O desenho funciona em cripto, forex, ouro e prata|Disegno disponibile per cripto, forex, oro e argento|Разметка: крипто, форекс, золото и серебро|画图支持加密货币、外汇、黄金和白银|描画は暗号資産・FX・金銀に対応|암호화폐, 외환, 금, 은에서 그리기 가능|ड्रॉइंग क्रिप्टो, फॉरेक्स, सोना-चांदी पर|Gambar tersedia untuk kripto, forex, emas, perak|Tekenen werkt voor crypto, forex, goud en zilver",
+alertNote:"التنبيه شغال طالما صفحة الموقع مفتوحة.|Alerts work while this page is open.|Les alertes fonctionnent tant que la page est ouverte.|Uyarılar sayfa açıkken çalışır.|Alarme funktionieren, solange die Seite offen ist.|Los avisos funcionan con la página abierta.|Os avisos funcionam com a página aberta.|Gli avvisi funzionano con la pagina aperta.|Уведомления работают, пока страница открыта.|仅在页面打开时提醒。|通知はページを開いている間のみ有効です。|알림은 페이지가 열려 있는 동안 작동합니다.|सूचनाएं पेज खुला रहने पर ही आती हैं।|Notifikasi aktif selama halaman terbuka.|Meldingen werken zolang de pagina open is.",
+risk:"تحليل تعليمي وليس نصيحة مالية. القرار والمسؤولية عليك.|Educational analysis, not financial advice. The decision is yours.|Analyse éducative, pas un conseil. La décision vous appartient.|Eğitim amaçlıdır, yatırım tavsiyesi değildir. Karar sizin.|Bildungsanalyse, keine Anlageberatung. Ihre Entscheidung.|Análisis educativo, no asesoría. La decisión es tuya.|Análise educativa, não é recomendação. A decisão é sua.|Analisi educativa, non è consulenza. La decisione è tua.|Обучающий анализ, не финсовет. Решение за вами.|仅供学习，非投资建议。决定与风险由您承担。|学習目的であり投資助言ではありません。判断は自己責任です。|교육용 분석이며 투자 조언이 아닙니다. 판단은 본인 책임입니다.|शैक्षिक विश्लेषण, वित्तीय सलाह नहीं। निर्णय आपका।|Analisis edukasi, bukan saran keuangan. Keputusan di tangan Anda.|Educatieve analyse, geen advies. De beslissing is aan jou."
+};
+for(const k in T)T[k]=T[k].split("|");
+const tr=(k,v)=>{let i=LANGS.indexOf(language);let s=T[k][i<0?1:i];for(const n in v||{})s=s.replace("{"+n+"}",v[n]);return s;};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TFSEC={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"1h":3600,"2h":7200,"4h":14400,"6h":21600,"8h":28800,"12h":43200,"1d":86400,"3d":259200,"1w":604800,"1M":2592000};
+const sec=t=>{t=Number(t);return Math.floor(t>1e11?t/1000:t);};
+const anchor=document.querySelector("#tradingviewChart")?.closest(".tradingview-box");
+if(!anchor)return;
+const box=document.createElement("div");box.id="nxBot";box.setAttribute("data-nx-noi18n","");
+anchor.after(box);
+box.innerHTML='<h3 data-k="title"></h3><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" data-k="hide" hidden></button></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
+const el=id=>document.getElementById(id);
+let drawing=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
+const seen=new Set();
+const supported=()=>market==="crypto"||nexfxLiveFxMode();
+const tfNow=()=>$("timeframe").value;
+
+/* ---------- chart drawing ---------- */
+function clearDrawing(){
+  const d=drawing;drawing=null;el("nxbHide").hidden=true;
+  document.getElementById("nxZones")?.remove();
+  if(!d||d.series!==nexfxCryptoCandleSeries)return;
+  try{d.lines.forEach(l=>d.series.removePriceLine(l));d.series.setMarkers(d.series.nexfxBaseMarkers||[]);d.series.applyOptions({autoscaleInfoProvider:original=>original()});}catch(e){console.warn("NEXFX bot clear:",e);}
+}
+function paint(){
+  const d=drawing;if(!d)return;
+  const s=d.series;
+  d.lines.forEach(l=>{try{s.removePriceLine(l);}catch(_){}});d.lines=[];
+  const add=(price,color,title,style,width)=>{if(price>0)d.lines.push(s.createPriceLine({price,color,title,lineStyle:style,lineWidth:width,axisLabelVisible:true}));};
+  add(d.support,"#38bdf8",tr("sup"),0,2);add(d.resistance,"#c084fc",tr("res"),0,2);
+  if(d.trade){add(d.entry,"#f2b90d",tr("entry"),2,2);add(d.stop,"#ff6b74",tr("stop"),2,2);add(d.tp1,"#35d18c",tr("tp1"),2,1);add(d.tp2,"#35d18c",tr("tp2"),2,1);}
+  const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
+  const marks=(s.nexfxBaseMarkers||[]).slice();
+  if(d.signal&&times.has(d.signal.time)){const up=d.signal.up;marks.push({time:d.signal.time,position:up?"belowBar":"aboveBar",color:"#4fa8ff",shape:up?"arrowUp":"arrowDown",text:tr(d.signal.kind),size:2});}
+  marks.sort((a,b)=>a.time-b.time);
+  s.setMarkers(marks);
+}
+function zones(){
+  const d=drawing;let z=document.getElementById("nxZones");
+  if(!d||!d.trade){z?.remove();return;}
+  const host=$("tradingviewChart"),chart=nexfxCryptoChart;if(!host||!chart)return;
+  if(!z){z=document.createElement("div");z.id="nxZones";z.setAttribute("dir","ltr");z.innerHTML="<i></i><i></i>";if(getComputedStyle(host).position==="static")host.style.position="relative";host.appendChild(z);}
+  let scale=60,axis=28;try{scale=chart.priceScale("right").width()||60;axis=chart.timeScale().height()||28;}catch(_){}
+  const plot=host.clientWidth-scale,height=host.clientHeight-axis;
+  let x=null;try{x=chart.timeScale().timeToCoordinate(d.lastTime);}catch(_){}
+  let left=x==null?plot*0.75:x;left=Math.max(0,Math.min(left,plot*0.82));
+  const band=(node,a,b,color)=>{const ya=d.series.priceToCoordinate(a),yb=d.series.priceToCoordinate(b);
+    if(ya==null||yb==null){node.style.display="none";return;}
+    const top=Math.max(0,Math.min(ya,yb)),bottom=Math.min(height,Math.max(ya,yb));
+    Object.assign(node.style,{display:bottom>top?"block":"none",left:left+"px",width:Math.max(0,plot-left)+"px",top:top+"px",height:Math.max(0,bottom-top)+"px",background:color});};
+  band(z.children[0],d.entry,d.tp2,"rgba(22,163,106,.18)");
+  band(z.children[1],d.entry,d.stop,"rgba(224,82,96,.18)");
+}
+// A marker is drawn only when it really happened in the last completed candles.
+function findSignal(candles,up){
+  const n=candles.length,atr=calculateAtr(candles,14);if(n<40||!(atr>0))return null;
+  const before=findRecentPriceLevels(candles.slice(0,n-5),80),now=findRecentPriceLevels(candles,80);
+  const broken=up?before.resistance:before.support;
+  for(let i=n-1;i>=n-5;i--){const c=candles[i],p=candles[i-1];
+    if(broken!=null&&(up?p.close<=broken&&c.close>broken:p.close>=broken&&c.close<broken)&&(up?candles[n-1].close>broken:candles[n-1].close<broken))return {kind:"breakout",up,time:sec(c.time)};}
+  const level=up?now.support:now.resistance;if(level==null)return null;
+  for(let i=n-1;i>=n-5;i--){const c=candles[i];
+    if(up?(c.low<=level+atr*0.3&&c.close>level&&c.close>c.open):(c.high>=level-atr*0.3&&c.close<level&&c.close<c.open))return {kind:"bounce",up,time:sec(c.time)};}
+  return null;
+}
+
+/* ---------- analyze and draw ---------- */
+function setBusy(on){busy=on;el("nxbDraw").disabled=on;el("nxbScan").disabled=on;}
+async function waitForChart(){
+  for(let i=0;i<60;i++){if(nexfxCryptoCandleSeries&&typeof nexfxCryptoCandleSeries.data==="function"&&nexfxCryptoCandleSeries.data().length)return true;await new Promise(r=>setTimeout(r,250));}
+  return false;
+}
+function message(key,v){cardState={key,v};render();}
+async function analyzeAndDraw(){
+  if(busy)return;
+  clearDrawing();
+  if(!supported()){message("unsupported");return;}
+  setBusy(true);message("working");
+  const pair=selected[0],symbol=selected[2],tf=tfNow();
+  try{
+    $("analysisMode").value="technical";
+    nexfxLastAnalysisCandles=null;
+    await runMarketAnalysis("technical");
+    if(selected[2]!==symbol||tfNow()!==tf){cardState=null;render();return;}
+    const a=lastAnalysis,candles=nexfxLastAnalysisCandles;
+    if(!a||a.pair!==pair||!candles){cardState={error:$("resultText").textContent};render();return;}
+    if(!await waitForChart()||selected[2]!==symbol||tfNow()!==tf){message("failed");return;}
+    const num=v=>nexfxParseMarketPrice(v),levels=findRecentPriceLevels(candles,80),trade=a.direction==="buy"||a.direction==="sell";
+    const d={series:nexfxCryptoCandleSeries,symbol,tf,lines:[],trade,direction:a.direction,support:levels.support,resistance:levels.resistance,
+      entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,signal:trade?findSignal(candles,a.direction==="buy"):null};
+    const data=d.series.data();d.lastTime=data[data.length-1].time;
+    const extra=[d.support,d.resistance].concat(trade?[d.entry,d.stop,d.tp1,d.tp2]:[]).filter(v=>v>0);
+    d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;return {priceRange:{minValue:Math.min(r.priceRange.minValue,...extra),maxValue:Math.max(r.priceRange.maxValue,...extra)},margins:r.margins};}});
+    drawing=d;paint();zones();el("nxbHide").hidden=false;
+    cardState={analysis:a,d,at:Date.now(),text:{entry:a.entry,stop:a.stop,tp1:a.tp1,tp2:a.tp2}};render();
+    $("tradingviewChart").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(e){console.warn("NEXFX bot:",e);message("failed");}
+  finally{setBusy(false);}
+}
+const isOld=c=>Date.now()-c.at>Math.max(2,Math.min(30,(TFSEC[c.d.tf]||3600)/60))*60000;
+function renderCard(){
+  const card=el("nxbCard"),c=cardState;card.hidden=!c;if(!c)return;
+  if(c.key){card.textContent=tr(c.key,c.v);return;}
+  if(c.error!=null){card.textContent=c.error||tr("failed");return;}
+  const d=c.d,side=d.trade?d.direction:"wait";
+  const reason=!d.trade?"":d.signal?tr(d.signal.kind==="bounce"?(d.signal.up?"rBounceB":"rBounceS"):(d.signal.up?"rBreakB":"rBreakS")):tr("rTrend");
+  let html='<strong class="nxb-'+side+'">'+esc(tr(side))+'</strong> <span dir="ltr">'+esc(c.analysis.pair)+" · "+esc(d.tf)+"</span>"+(reason?"<div>"+esc(reason)+"</div>":"");
+  const cell=(k,v)=>"<span>"+esc(tr(k))+"<b>"+esc(v)+"</b></span>";
+  const fmt=v=>nexfxFormatLevel(v,c.analysis.feed==="fx"?c.analysis.symbol:"");
+  if(d.trade){
+    html+='<div class="nxb-nums">'+cell("entry",c.text.entry)+cell("stop",c.text.stop)+cell("tp1",c.text.tp1)+cell("tp2",c.text.tp2)+"</div>";
+    const up=d.direction==="buy",level=up?d.resistance:d.support;
+    if(level!=null){const n=(up?level<d.tp1:level>d.tp1)?1:(up?level<d.tp2:level>d.tp2)?2:0;if(n)html+='<div class="nxb-warn">'+esc(tr(up?"warnR":"warnS",{n}))+"</div>";}
+    const tracked=nexfxFindActiveDuplicate(c.analysis),old=!tracked&&isOld(c);
+    html+=old?'<div class="nxb-warn">'+esc(tr("old"))+"</div>":'<button type="button" class="nxb-ok" id="nxbApprove">'+esc(tr(tracked?"already":"approve"))+"</button>";
+    html+='<div class="nxb-row" style="margin-top:8px"><button type="button" id="nxbCopy">'+esc(tr("copy"))+"</button></div>";
+  }else if(d.support!=null||d.resistance!=null){
+    html+='<div class="nxb-nums">'+(d.support!=null?cell("sup",fmt(d.support)):"")+(d.resistance!=null?cell("res",fmt(d.resistance)):"")+"</div>";
+  }
+  card.innerHTML=html;
+}
+async function approve(){
+  const c=cardState;if(!c||!c.analysis)return;
+  const tracked=nexfxFindActiveDuplicate(c.analysis);
+  if(tracked){document.querySelector('a[href="#trades"]')?.click();setTimeout(()=>nexfxRevealTrade(tracked),350);return;}
+  if(isOld(c)||lastAnalysis!==c.analysis){c.at=0;render();return;}
+  const b=el("nxbApprove");if(b)b.disabled=true;
+  await nexfxApproveCurrentTrade(c.analysis);
+  render();
+}
+async function copyTrade(){
+  const c=cardState;if(!c||!c.analysis)return;
+  const text=[c.analysis.pair+" "+c.d.tf,c.d.direction.toUpperCase(),"Entry: "+c.text.entry,"SL: "+c.text.stop,"TP1: "+c.text.tp1,"TP2: "+c.text.tp2].join("\n");
+  try{await navigator.clipboard.writeText(text);el("nxbCopy").textContent=tr("copied");}catch(_){prompt(tr("copy"),text);}
+}
+
+/* ---------- opportunity scanner ---------- */
+function watchList(){
+  const all=assets[market].filter(a=>market!=="metals"||nexfxMetalLiveSym(a));
+  const fav=all.filter(a=>isFavorite(a[2]));
+  return (fav.length?fav:all).slice(0,8);
+}
+async function scan(auto){
+  if(busy)return;
+  if(!supported()){message("unsupported");return;}
+  setBusy(true);
+  const marketName=market,tf=tfNow(),interval=binanceIntervals[tf],found=[];let ok=0,stale=0;
+  if(!auto){listState={key:"working"};render();}
+  try{
+    for(const asset of watchList()){
+      try{
+        const {candles}=await fetchSelectedMarketCandles(asset,marketName,interval);
+        const last=candles[candles.length-1];
+        if(Date.now()/1000-sec(last.time)>(TFSEC[tf]||3600)*3+120){stale++;continue;}
+        ok++;
+        const {direction}=nexfxSignalFrom(candles);
+        if(direction!=="neutral")found.push({asset,direction,market:marketName,tf,time:sec(last.time)});
+      }catch(e){console.warn("NEXFX scan "+asset[2]+":",e);}
+      if(market!==marketName||tfNow()!==tf){listState=null;render();return;}
+    }
+    if(found.length)listState={found};
+    else if(!auto)listState={key:ok?"none":stale?"closed":"failed",v:{tf}};
+    else listState=null;
+    render();
+    if(auto)notify(found);else found.forEach(f=>seen.add(id(f)));
+  }finally{setBusy(false);}
+}
+const id=f=>f.asset[2]+"|"+f.tf+"|"+f.direction;
+function notify(found){
+  const fresh=found.filter(f=>!seen.has(id(f)));
+  seen.clear();found.forEach(f=>seen.add(id(f)));
+  if(!fresh.length)return;
+  const text=fresh.map(f=>f.asset[0]+" "+tr(f.direction)+" "+f.tf).join(" · ");
+  try{if(window.Notification&&Notification.permission==="granted")new Notification(tr("title"),{body:text});}catch(_){}
+  try{navigator.vibrate&&navigator.vibrate(200);}catch(_){}
+  const t=document.createElement("div");t.setAttribute("role","alert");t.setAttribute("data-nx-noi18n","");t.textContent="🔔 "+text;
+  t.style.cssText="position:fixed;inset-inline:12px;bottom:12px;z-index:99999;background:#f2b90d;color:#141000;font-weight:700;padding:12px;border-radius:10px;text-align:center;cursor:pointer";
+  t.onclick=()=>{t.remove();document.querySelector('a[href="#markets"]')?.click();box.scrollIntoView({block:"center"});};
+  document.body.appendChild(t);setTimeout(()=>t.remove(),15000);
+}
+function toggleAlerts(){
+  if(alertTimer){clearInterval(alertTimer);alertTimer=null;render();return;}
+  if(!supported()){message("unsupported");return;}
+  try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(_){}
+  let lastSlot=null;
+  const check=()=>{const step=TFSEC[tfNow()]||3600,slot=market+"|"+tfNow()+"|"+Math.floor((Date.now()/1000-8)/step);if(slot!==lastSlot&&!busy&&supported()){lastSlot=slot;scan(true);}};
+  alertTimer=setInterval(check,5000);check();render();
+}
+async function openOpportunity(i){
+  const f=listState&&listState.found&&listState.found[i];if(!f||busy)return;
+  if(market!==f.market)setMarket(f.market);
+  if(tfNow()!==f.tf)document.querySelector('#chartTimeframeButtons [data-timeframe="'+f.tf+'"]')?.click();
+  selectAsset(f.asset);
+  await waitForChart();
+  analyzeAndDraw();
+}
+
+/* ---------- rendering ---------- */
+function renderList(){
+  const list=el("nxbList"),s=listState;list.hidden=!s;if(!s)return;
+  if(s.key){list.textContent=tr(s.key,s.v);return;}
+  list.innerHTML=s.found.map((f,i)=>'<div class="nxb-opp"><span><strong dir="ltr">'+esc(f.asset[0])+'</strong> <span class="nxb-'+f.direction+'">'+esc(tr(f.direction))+'</span> <span dir="ltr">'+esc(f.tf)+'</span></span><button type="button" data-i="'+i+'">'+esc(tr("show"))+"</button></div>").join("");
+}
+function renderLog(){
+  const all=nexfxReadTrades(),n=list=>all.filter(t=>list.includes(t.status)).length;
+  const text=tr("log",{w:n(["win"]),l:n(["loss"]),a:n(["pending","open","tp1","review"])});
+  if(el("nxbLog").textContent!==text)el("nxbLog").textContent=text;
+}
+function render(){
+  shownLang=language;
+  box.querySelectorAll("[data-k]").forEach(n=>{n.textContent=tr(n.dataset.k);});
+  el("nxbAlert").textContent=tr(alertTimer?"alertOff":"alertOn");el("nxbAlert").setAttribute("aria-pressed",alertTimer?"true":"false");
+  el("nxbAlert").title=tr("alertNote");
+  renderCard();renderList();renderLog();
+  if(alertTimer){const card=el("nxbList");if(card.hidden){card.hidden=false;card.textContent=tr("alertNote");}}
+}
+box.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="nxbDraw")analyzeAndDraw();
+  else if(b.id==="nxbScan")scan(false);
+  else if(b.id==="nxbAlert")toggleAlerts();
+  else if(b.id==="nxbHide"){clearDrawing();cardState=null;render();}
+  else if(b.id==="nxbApprove")approve();
+  else if(b.id==="nxbCopy")copyTrade();
+  else if(b.dataset.i!=null)openOpportunity(Number(b.dataset.i));
+});
+let oldMark=false;
+setInterval(()=>{
+  if(drawing&&(drawing.series!==nexfxCryptoCandleSeries||drawing.symbol!==selected[2]||drawing.tf!==tfNow())){clearDrawing();cardState=null;render();}
+  else if(cardState&&cardState.d&&(cardState.d.symbol!==selected[2]||cardState.d.tf!==tfNow())){cardState=null;render();}
+  if(language!==shownLang){if(drawing)paint();render();return;}
+  const old=!!(cardState&&cardState.d&&cardState.d.trade&&isOld(cardState));
+  if(old!==oldMark){oldMark=old;renderCard();}
+  renderLog();
+},1000);
+setInterval(zones,150);
+render();
+})();
+</script>
 </body>
 </html>
 
