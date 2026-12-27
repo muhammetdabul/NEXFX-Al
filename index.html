@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.24 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.25 · 2026-12-27</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12428,6 +12428,9 @@ draw:"✏️ حلّل وارسم|✏️ Analyze & draw|✏️ Analyser et tracer
 scan:"🔍 دوّر على فرصة|🔍 Find an opportunity|🔍 Chercher une opportunité|🔍 Fırsat ara|🔍 Chance suchen|🔍 Buscar oportunidad|🔍 Procurar oportunidade|🔍 Cerca opportunità|🔍 Найти возможность|🔍 寻找机会|🔍 チャンスを探す|🔍 기회 찾기|🔍 अवसर खोजें|🔍 Cari peluang|🔍 Kans zoeken",
 alertOn:"🔔 نبّهني|🔔 Alert me|🔔 M'alerter|🔔 Beni uyar|🔔 Benachrichtigen|🔔 Avisarme|🔔 Avisar-me|🔔 Avvisami|🔔 Уведомлять|🔔 提醒我|🔔 通知する|🔔 알림 받기|🔔 मुझे सूचित करें|🔔 Beri tahu saya|🔔 Waarschuw mij",
 alertOff:"🔕 وقّف التنبيه|🔕 Stop alerts|🔕 Arrêter les alertes|🔕 Uyarıyı durdur|🔕 Alarme stoppen|🔕 Parar avisos|🔕 Parar alertas|🔕 Ferma avvisi|🔕 Отключить|🔕 停止提醒|🔕 通知を停止|🔕 알림 끄기|🔕 सूचना बंद करें|🔕 Hentikan notifikasi|🔕 Meldingen stoppen",
+peak:"قمة|Peak|Sommet|Tepe|Hoch|Pico|Topo|Massimo|Пик|高点|高値|고점|शिखर|Puncak|Top",
+trough:"قاع|Low|Creux|Dip|Tief|Valle|Fundo|Minimo|Дно|低点|安値|저점|तल|Lembah|Bodem",
+unhide:"إظهار الرسم|Show drawing|Afficher le tracé|Çizimi göster|Zeichnung anzeigen|Mostrar dibujo|Mostrar desenho|Mostra disegno|Показать разметку|显示画线|描画を表示|그림 보기|ड्रॉइंग दिखाएं|Tampilkan gambar|Tekening tonen",
 hide:"إخفاء الرسم|Hide drawing|Masquer le tracé|Çizimi gizle|Zeichnung ausblenden|Ocultar dibujo|Ocultar desenho|Nascondi disegno|Скрыть разметку|隐藏画线|描画を隠す|그림 숨기기|ड्रॉइंग छिपाएं|Sembunyikan gambar|Tekening verbergen",
 buy:"شراء|Buy|Achat|Alış|Kauf|Compra|Compra|Acquisto|Покупка|买入|買い|매수|खरीदें|Beli|Kopen",
 sell:"بيع|Sell|Vente|Satış|Verkauf|Venta|Venda|Vendita|Продажа|卖出|売り|매도|बेचें|Jual|Verkopen",
@@ -12471,19 +12474,29 @@ const anchor=document.querySelector("#tradingviewChart")?.closest(".tradingview-
 if(!anchor)return;
 const box=document.createElement("div");box.id="nxBot";box.setAttribute("data-nx-noi18n","");
 anchor.after(box);
-box.innerHTML='<h3 data-k="title"></h3><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" data-k="hide" hidden></button></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
+box.innerHTML='<h3 data-k="title"></h3><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
 const el=id=>document.getElementById(id);
-let drawing=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
+let drawing=null,hidden=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
 const seen=new Set();
 const supported=()=>market==="crypto"||nexfxLiveFxMode();
 const tfNow=()=>$("timeframe").value;
 
 /* ---------- chart drawing ---------- */
 function clearDrawing(){
-  const d=drawing;drawing=null;el("nxbHide").hidden=true;
+  const d=drawing;drawing=null;hidden=null;el("nxbHide").hidden=true;
   document.getElementById("nxZones")?.remove();
   if(!d||d.series!==nexfxCryptoCandleSeries)return;
   try{d.lines.forEach(l=>d.series.removePriceLine(l));d.series.setMarkers(d.series.nexfxBaseMarkers||[]);d.series.applyOptions({autoscaleInfoProvider:original=>original()});}catch(e){console.warn("NEXFX bot clear:",e);}
+}
+function extend(d){
+  const extra=[d.support,d.resistance].concat(d.trade?[d.entry,d.stop,d.tp1,d.tp2]:[]).filter(v=>v>0);
+  d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;return {priceRange:{minValue:Math.min(r.priceRange.minValue,...extra),maxValue:Math.max(r.priceRange.maxValue,...extra)},margins:r.margins};}});
+}
+function toggleDrawing(){
+  if(drawing){const d=drawing;clearDrawing();hidden=d;}
+  else if(hidden){const d=hidden;hidden=null;
+    if(d.symbol===selected[2]&&d.tf===tfNow()&&nexfxCryptoCandleSeries){d.series=nexfxCryptoCandleSeries;d.lines=[];drawing=d;extend(d);paint();zones();}}
+  render();
 }
 function paint(){
   const d=drawing;if(!d)return;
@@ -12494,7 +12507,9 @@ function paint(){
   if(d.trade){add(d.entry,"#f2b90d",tr("entry"),2,2);add(d.stop,"#ff6b74",tr("stop"),2,2);add(d.tp1,"#35d18c",tr("tp1"),2,1);add(d.tp2,"#35d18c",tr("tp2"),2,1);}
   const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
   const marks=(s.nexfxBaseMarkers||[]).slice();
-  if(d.signal&&times.has(d.signal.time)){const up=d.signal.up;marks.push({time:d.signal.time,position:up?"belowBar":"aboveBar",color:"#4fa8ff",shape:up?"arrowUp":"arrowDown",text:tr(d.signal.kind),size:2});}
+  const sig=d.signals.filter(x=>times.has(x.time));
+  d.swings.forEach(w=>{if(times.has(w.time)&&!sig.some(x=>x.time===w.time))marks.push({time:w.time,position:w.high?"aboveBar":"belowBar",color:w.high?"#ff8a93":"#4ade9f",shape:w.high?"arrowDown":"arrowUp",text:tr(w.high?"peak":"trough")});});
+  sig.forEach(x=>marks.push({time:x.time,position:x.up?"belowBar":"aboveBar",color:"#4fa8ff",shape:x.up?"arrowUp":"arrowDown",text:tr(x.kind),size:2}));
   marks.sort((a,b)=>a.time-b.time);
   s.setMarkers(marks);
 }
@@ -12513,6 +12528,14 @@ function zones(){
     Object.assign(node.style,{display:bottom>top?"block":"none",left:left+"px",width:Math.max(0,plot-left)+"px",top:top+"px",height:Math.max(0,bottom-top)+"px",background:color});};
   band(z.children[0],d.entry,d.tp2,"rgba(22,163,106,.18)");
   band(z.children[1],d.entry,d.stop,"rgba(224,82,96,.18)");
+}
+// Swing highs and lows (same 5-candle rule as support/resistance), the latest few only.
+function findSwings(candles){
+  const rows=candles.slice(-80),highs=[],lows=[];
+  for(let i=2;i<rows.length-2;i++){const c=rows[i];
+    if(c.low<rows[i-1].low&&c.low<rows[i-2].low&&c.low<=rows[i+1].low&&c.low<=rows[i+2].low)lows.push({time:sec(c.time),high:false});
+    if(c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high)highs.push({time:sec(c.time),high:true});}
+  return highs.slice(-4).concat(lows.slice(-4));
 }
 // A marker is drawn only when it really happened in the last completed candles.
 function findSignal(candles,up){
@@ -12550,11 +12573,11 @@ async function analyzeAndDraw(){
     if(!await waitForChart()||selected[2]!==symbol||tfNow()!==tf){message("failed");return;}
     const num=v=>nexfxParseMarketPrice(v),levels=findRecentPriceLevels(candles,80),trade=a.direction==="buy"||a.direction==="sell";
     const d={series:nexfxCryptoCandleSeries,symbol,tf,lines:[],trade,direction:a.direction,support:levels.support,resistance:levels.resistance,
-      entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,signal:trade?findSignal(candles,a.direction==="buy"):null};
+      entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,swings:findSwings(candles),signal:trade?findSignal(candles,a.direction==="buy"):null,signals:[]};
+    d.signals=trade?[d.signal].filter(Boolean):[findSignal(candles,true),findSignal(candles,false)].filter(Boolean);
     const data=d.series.data();d.lastTime=data[data.length-1].time;
-    const extra=[d.support,d.resistance].concat(trade?[d.entry,d.stop,d.tp1,d.tp2]:[]).filter(v=>v>0);
-    d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;return {priceRange:{minValue:Math.min(r.priceRange.minValue,...extra),maxValue:Math.max(r.priceRange.maxValue,...extra)},margins:r.margins};}});
-    drawing=d;paint();zones();el("nxbHide").hidden=false;
+    extend(d);
+    drawing=d;paint();zones();
     cardState={analysis:a,d,at:Date.now(),text:{entry:a.entry,stop:a.stop,tp1:a.tp1,tp2:a.tp2}};render();
     $("tradingviewChart").scrollIntoView({behavior:"smooth",block:"nearest"});
   }catch(e){console.warn("NEXFX bot:",e);message("failed");}
@@ -12674,6 +12697,7 @@ function render(){
   box.querySelectorAll("[data-k]").forEach(n=>{n.textContent=tr(n.dataset.k);});
   el("nxbAlert").textContent=tr(alertTimer?"alertOff":"alertOn");el("nxbAlert").setAttribute("aria-pressed",alertTimer?"true":"false");
   el("nxbAlert").title=tr("alertNote");
+  el("nxbHide").hidden=!drawing&&!hidden;el("nxbHide").textContent=tr(drawing?"hide":"unhide");
   renderCard();renderList();renderLog();
   if(alertTimer){const card=el("nxbList");if(card.hidden){card.hidden=false;card.textContent=tr("alertNote");}}
 }
@@ -12682,13 +12706,14 @@ box.addEventListener("click",e=>{
   if(b.id==="nxbDraw")analyzeAndDraw();
   else if(b.id==="nxbScan")scan(false);
   else if(b.id==="nxbAlert")toggleAlerts();
-  else if(b.id==="nxbHide"){clearDrawing();cardState=null;render();}
+  else if(b.id==="nxbHide")toggleDrawing();
   else if(b.id==="nxbApprove")approve();
   else if(b.id==="nxbCopy")copyTrade();
   else if(b.dataset.i!=null)openOpportunity(Number(b.dataset.i));
 });
 let oldMark=false;
 setInterval(()=>{
+  if(hidden&&(hidden.symbol!==selected[2]||hidden.tf!==tfNow())){hidden=null;cardState=null;render();}
   if(drawing&&(drawing.series!==nexfxCryptoCandleSeries||drawing.symbol!==selected[2]||drawing.tf!==tfNow())){clearDrawing();cardState=null;render();}
   else if(cardState&&cardState.d&&(cardState.d.symbol!==selected[2]||cardState.d.tf!==tfNow())){cardState=null;render();}
   if(language!==shownLang){if(drawing)paint();render();return;}
