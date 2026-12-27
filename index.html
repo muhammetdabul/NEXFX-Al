@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.29 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.30 · 2026-12-27</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -5181,17 +5181,36 @@ async function nexfxFetchLiveEntryPrice(marketName,asset){
 let nexfxLastAnalysisCandles=null;
 // Crypto entry rule, chosen by testing many rules on past candles (see the project notes):
 // enter when a candle closes beyond the last 100 candles, only in the direction of the 800-candle average.
-const NEXFX_BREAK={channel:100,average:800,history:2000,minimum:1500};
+const NEXFX_BREAK={channel:100,average:800,history:2000,minimum:1500,valid:48};
 // Stop distance in ATR. Crypto uses a wide stop: tight stops lost to noise and fees in testing.
 const NEXFX_STOP_ATR={crypto:6,other:1.5};
+// +1 when candle i closed above the previous channel and above the average, -1 for the mirror case.
+function nexfxBreakAt(candles,i,average){
+  let high=-Infinity,low=Infinity;
+  for(let k=i-NEXFX_BREAK.channel;k<i;k++){if(candles[k].high>high)high=candles[k].high;if(candles[k].low<low)low=candles[k].low;}
+  const close=candles[i].close;
+  if(close>high&&close>average)return {d:1,level:high};
+  if(close<low&&close<average)return {d:-1,level:low};
+  return null;
+}
+// A breakout stays usable for NEXFX_BREAK.valid candles while the price is still beyond the broken level
+// and on the same side of the average. Tested on past candles: many more opportunities, no worse a result.
+function nexfxBreakState(candles,i,trend){
+  const shift=NEXFX_BREAK.average-1,close=candles[i].close;
+  for(let k=i;k>i-NEXFX_BREAK.valid;k--){
+    const b=nexfxBreakAt(candles,k,trend[k-shift]);
+    if(b)return (close-b.level)*b.d>0&&(close-trend[i-shift])*b.d>0?b.d:0;
+  }
+  return 0;
+}
 function nexfxBreakout(candles){
   if(candles.length<NEXFX_BREAK.minimum)return {direction:"neutral",reason:"data",level:null,bias:"neutral"};
-  const trend=emaSeries(candles.map(c=>c.close),NEXFX_BREAK.average),average=trend[trend.length-1],close=candles[candles.length-1].close;
-  let high=-Infinity,low=Infinity;
-  for(let i=candles.length-1-NEXFX_BREAK.channel;i<candles.length-1;i++){if(candles[i].high>high)high=candles[i].high;if(candles[i].low<low)low=candles[i].low;}
-  const bias=close>average?"bull":"bear",level=bias==="bull"?high:low;
-  const broke=bias==="bull"?close>high:close<low;
-  return {direction:broke?(bias==="bull"?"buy":"sell"):"neutral",reason:broke?null:(bias==="bull"?"breakUp":"breakDown"),level,bias};
+  const trend=emaSeries(candles.map(c=>c.close),NEXFX_BREAK.average),last=candles.length-1;
+  const bias=candles[last].close>trend[trend.length-1]?"bull":"bear",state=nexfxBreakState(candles,last,trend);
+  if(state)return {direction:state>0?"buy":"sell",reason:null,level:null,bias};
+  // the price a next candle has to close beyond
+  const channel=candles.slice(-NEXFX_BREAK.channel),level=bias==="bull"?Math.max(...channel.map(c=>c.high)):Math.min(...channel.map(c=>c.low));
+  return {direction:"neutral",reason:bias==="bull"?"breakUp":"breakDown",level,bias};
 }
 function nexfxSignalFrom(candles,marketName="crypto"){
     const closes=candles.map(c=>c.close);
@@ -12492,6 +12511,7 @@ sup:"دعم|Support|Support|Destek|Unterstützung|Soporte|Suporte|Supporto|По�
 res:"مقاومة|Resistance|Résistance|Direnç|Widerstand|Resistencia|Resistência|Resistenza|Сопротивление|阻力|レジスタンス|저항|रेज़िस्टेंस|Resistance|Weerstand",
 bounce:"ارتداد|Bounce|Rebond|Tepki|Abprall|Rebote|Repique|Rimbalzo|Отскок|反弹|反発|반등|उछाल|Pantulan|Terugkaatsing",
 breakout:"اختراق|Breakout|Cassure|Kırılım|Ausbruch|Ruptura|Rompimento|Rottura|Пробой|突破|ブレイク|돌파|ब्रेकआउट|Tembus|Uitbraak",
+rChannel:"خرج السعر من حدود آخر 100 شمعة، مع الاتجاه العام|Price left its 100-candle range, with the main trend|Le prix est sorti de sa zone de 100 bougies, dans la tendance|Fiyat son 100 mumluk aralığı ana trend yönünde kırdı|Kurs verließ die 100-Kerzen-Spanne in Trendrichtung|El precio salió del rango de 100 velas, a favor de la tendencia|O preço saiu da faixa de 100 velas, a favor da tendência|Il prezzo è uscito dal range di 100 candele, nel trend|Цена вышла из диапазона 100 свечей по тренду|价格顺大趋势突破近100根K线区间|価格が直近100本のレンジをトレンド方向に抜けました|가격이 최근 100개 캔들 범위를 추세 방향으로 벗어났습니다|कीमत मुख्य रुझान के साथ पिछली 100 कैंडल की सीमा से बाहर निकली|Harga keluar dari rentang 100 candle searah tren utama|Koers brak met de trend uit de range van 100 candles",
 rBounceB:"ارتد السعر من الدعم|Price bounced off support|Le prix a rebondi sur le support|Fiyat destekten döndü|Kurs prallte an der Unterstützung ab|El precio rebotó en el soporte|O preço repicou no suporte|Il prezzo è rimbalzato sul supporto|Цена отскочила от поддержки|价格从支撑位反弹|価格がサポートで反発|가격이 지지선에서 반등|कीमत सपोर्ट से उछली|Harga memantul dari support|Koers kaatste terug van steun",
 rBounceS:"ارتد السعر من المقاومة|Price was rejected at resistance|Le prix a été rejeté à la résistance|Fiyat dirençten döndü|Kurs am Widerstand abgewiesen|El precio fue rechazado en la resistencia|O preço foi rejeitado na resistência|Il prezzo è stato respinto dalla resistenza|Цена отбилась от сопротивления|价格在阻力位受阻回落|価格がレジスタンスで反落|가격이 저항선에서 밀림|कीमत रेज़िस्टेंस से लौटी|Harga ditolak di resistance|Koers afgewezen bij weerstand",
 rBreakB:"اخترق السعر المقاومة|Price broke above resistance|Le prix a cassé la résistance|Fiyat direnci yukarı kırdı|Kurs brach über den Widerstand|El precio rompió la resistencia|O preço rompeu a resistência|Il prezzo ha rotto la resistenza|Цена пробила сопротивление вверх|价格向上突破阻力|価格がレジスタンスを上抜け|가격이 저항선을 돌파|कीमत रेज़िस्टेंस के ऊपर निकली|Harga menembus resistance|Koers brak door de weerstand",
@@ -12677,7 +12697,7 @@ function renderCard(){
   if(c.key){card.textContent=tr(c.key,c.v);return;}
   if(c.error!=null){card.textContent=c.error||tr("failed");return;}
   const d=c.d,side=d.trade?d.direction:"wait";
-  const reason=!d.trade?(c.analysis.filterReason?nexfxFilterText(c.analysis.filterReason,c.analysis.filterLevel):""):d.signal?tr(d.signal.kind==="bounce"?(d.signal.up?"rBounceB":"rBounceS"):(d.signal.up?"rBreakB":"rBreakS")):tr("rTrend");
+  const reason=!d.trade?(c.analysis.filterReason?nexfxFilterText(c.analysis.filterReason,c.analysis.filterLevel):""):c.analysis.feed!=="fx"?tr("rChannel"):d.signal?tr(d.signal.kind==="bounce"?(d.signal.up?"rBounceB":"rBounceS"):(d.signal.up?"rBreakB":"rBreakS")):tr("rTrend");
   let html='<strong class="nxb-'+side+'">'+esc(tr(side))+'</strong> <span dir="ltr">'+esc(c.analysis.pair)+" · "+esc(d.tf)+"</span>"+(reason?"<div>"+esc(reason)+"</div>":"");
   const cell=(k,v)=>"<span>"+esc(tr(k))+"<b>"+esc(v)+"</b></span>";
   const fmt=v=>nexfxFormatLevel(v,c.analysis.feed==="fx"?c.analysis.symbol:"");
@@ -12741,16 +12761,14 @@ async function history(symbol,interval){
 // The same entry rule and the same plan the trade log follows: half is closed at target 1, the stop moves to the entry.
 // When one candle touches both the stop and a target, it counts as the stop.
 async function replay(candles,alive){
-  const START=1000,size=NEXFX_BREAK.channel,out={w:0,l:0,net:0,n:0,from:candles[START]&&candles[START].time};
-  const closes=candles.map(c=>c.close),trend=emaSeries(closes,NEXFX_BREAK.average),shift=NEXFX_BREAK.average-1,atr=[];
+  const START=1000,out={w:0,l:0,net:0,n:0,from:candles[START]&&candles[START].time};
+  const closes=candles.map(c=>c.close),trend=emaSeries(closes,NEXFX_BREAK.average),atr=[];
   let a=0;
   for(let i=1;i<candles.length;i++){const c=candles[i],p=candles[i-1],t=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));a=i<=14?a+(t-a)/i:(a*13+t)/14;atr[i]=a;}
   let i=START,steps=0;
   while(i<candles.length){
     if(++steps%500===0){await new Promise(r=>setTimeout(r));if(!alive())return null;}
-    let high=-Infinity,low=Infinity;
-    for(let k=i-size;k<i;k++){if(candles[k].high>high)high=candles[k].high;if(candles[k].low<low)low=candles[k].low;}
-    const e=closes[i],avg=trend[i-shift],d=e>high&&e>avg?1:e<low&&e<avg?-1:0;
+    const e=closes[i],d=nexfxBreakState(candles,i,trend);
     if(!d){i++;continue;}
     const risk=atr[i]*NEXFX_STOP_ATR.crypto,t1=e+d*risk,t2=e+d*risk*2;
     let half=false,r=null,j=i+1;
