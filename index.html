@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.31 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.32 · 2026-12-28</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12866,10 +12866,11 @@ let worker=null;
 function prepareWorker(){if(!worker&&navigator.serviceWorker)worker=navigator.serviceWorker.register("nx-sw.js").then(()=>navigator.serviceWorker.ready).catch(()=>null);}
 async function showNotice(title,body){
   try{
-    if(!window.Notification||Notification.permission!=="granted")return;
+    if(!window.Notification||Notification.permission!=="granted")return false;
     const reg=worker&&await worker;
     if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag:"nexfx-bot",renotify:true});else new Notification(title,{body});
-  }catch(e){console.warn("NEXFX notification:",e);}
+    return true;
+  }catch(e){console.warn("NEXFX notification:",e);return false;}
 }
 function notify(found){
   const fresh=found.filter(f=>!seen.has(id(f)));
@@ -12884,12 +12885,30 @@ function notify(found){
   t.onclick=()=>{t.remove();document.querySelector('a[href="#markets"]')?.click();box.scrollIntoView({block:"center"});};
   document.body.appendChild(t);setTimeout(()=>t.remove(),15000);
 }
+// Turning alerts on sends one test notification, or says on screen why none can be shown.
+const NOTICE={
+on:"✅ التنبيه شغال|✅ Alerts are on|✅ Alertes activées|✅ Uyarılar açık|✅ Benachrichtigungen an|✅ Alertas activadas|✅ Alertas ativados|✅ Avvisi attivi|✅ Оповещения включены|✅ 提醒已开启|✅ アラートはオンです|✅ 알림이 켜졌습니다|✅ अलर्ट चालू है|✅ Peringatan aktif|✅ Meldingen staan aan",
+blocked:"🔕 الإشعارات غير مسموحة لهذا الموقع. فعّلها من إعدادات المتصفح.|🔕 Notifications are not allowed for this site. Enable them in the browser settings.|🔕 Notifications non autorisées pour ce site. Activez-les dans le navigateur.|🔕 Bu site için bildirimlere izin yok. Tarayıcı ayarlarından açın.|🔕 Benachrichtigungen für diese Seite gesperrt. Im Browser erlauben.|🔕 Las notificaciones no están permitidas para este sitio. Actívalas en el navegador.|🔕 Notificações não permitidas para este site. Ative no navegador.|🔕 Notifiche non consentite per questo sito. Attivale nel browser.|🔕 Уведомления для сайта запрещены. Разрешите их в настройках браузера.|🔕 本网站未获通知权限，请在浏览器设置中开启。|🔕 このサイトの通知が許可されていません。ブラウザ設定で有効にしてください。|🔕 이 사이트의 알림이 차단되어 있습니다. 브라우저 설정에서 허용하세요.|🔕 इस साइट के लिए सूचनाएँ बंद हैं। ब्राउज़र सेटिंग में चालू करें।|🔕 Notifikasi belum diizinkan untuk situs ini. Aktifkan di pengaturan browser.|🔕 Meldingen zijn niet toegestaan voor deze site. Zet ze aan in de browser.",
+none:"🔕 هذا المتصفح لا يدعم الإشعارات.|🔕 This browser does not support notifications.|🔕 Ce navigateur ne gère pas les notifications.|🔕 Bu tarayıcı bildirimleri desteklemiyor.|🔕 Dieser Browser unterstützt keine Benachrichtigungen.|🔕 Este navegador no admite notificaciones.|🔕 Este navegador não suporta notificações.|🔕 Questo browser non supporta le notifiche.|🔕 Этот браузер не поддерживает уведомления.|🔕 此浏览器不支持通知。|🔕 このブラウザは通知に対応していません。|🔕 이 브라우저는 알림을 지원하지 않습니다.|🔕 यह ब्राउज़र सूचनाएँ नहीं दिखाता।|🔕 Browser ini tidak mendukung notifikasi.|🔕 Deze browser ondersteunt geen meldingen."};
+function noticeText(k){return NOTICE[k].split("|")[Math.max(0,LANGS.indexOf(language))];}
+function banner(text){
+  const t=document.createElement("div");t.setAttribute("role","status");t.setAttribute("data-nx-noi18n","");t.textContent=text;
+  t.style.cssText="position:fixed;inset-inline:12px;bottom:12px;z-index:99999;background:#f2b90d;color:#141000;font-weight:700;padding:12px;border-radius:10px;text-align:center;cursor:pointer";
+  t.onclick=()=>t.remove();document.body.appendChild(t);setTimeout(()=>t.remove(),12000);
+}
+async function testNotice(){
+  if(!window.Notification){banner(noticeText("none"));return;}
+  let state=Notification.permission;
+  if(state==="default"){try{state=await Notification.requestPermission();}catch(_){}}
+  if(state!=="granted"){banner(noticeText("blocked"));return;}
+  if(!await showNotice(tr("title"),noticeText("on")))banner(noticeText("none"));
+}
 function toggleAlerts(){
   if(alertTimer){clearInterval(alertTimer);alertTimer=null;render();return;}
   if(!supported()){message("unsupported");return;}
-  try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(_){}
   prepareWorker();
   chime(); // lets the user hear the sound, and unlocks audio for later alerts
+  testNotice();
   let lastSlot=null;
   const check=()=>{const step=TFSEC[tfNow()]||3600,slot=market+"|"+tfNow()+"|"+Math.floor((Date.now()/1000-8)/step);if(slot!==lastSlot&&!busy&&supported()){lastSlot=slot;scan(true);}};
   alertTimer=setInterval(check,5000);check();render();
