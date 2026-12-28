@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.30 · 2026-12-27</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.31 · 2026-12-27</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12850,13 +12850,35 @@ async function scan(auto){
   }finally{setBusy(false);}
 }
 const id=f=>f.asset[2]+"|"+f.tf+"|"+f.direction;
+// Alert sound, generated in the page. Browsers only allow audio after a tap, so it is unlocked by the alert button.
+let audio=null;
+function chime(){
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    audio=audio||new C();if(audio.state!=="running")audio.resume();
+    [880,1175,1568,880,1175,1568].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*0.18+(i>2?0.35:0);
+      o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+      o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+0.17);});
+  }catch(e){console.warn("NEXFX chime:",e);}
+}
+// Phones only show notifications through a service worker; computers also accept the direct form.
+let worker=null;
+function prepareWorker(){if(!worker&&navigator.serviceWorker)worker=navigator.serviceWorker.register("nx-sw.js").then(()=>navigator.serviceWorker.ready).catch(()=>null);}
+async function showNotice(title,body){
+  try{
+    if(!window.Notification||Notification.permission!=="granted")return;
+    const reg=worker&&await worker;
+    if(reg&&reg.showNotification)await reg.showNotification(title,{body,tag:"nexfx-bot",renotify:true});else new Notification(title,{body});
+  }catch(e){console.warn("NEXFX notification:",e);}
+}
 function notify(found){
   const fresh=found.filter(f=>!seen.has(id(f)));
   seen.clear();found.forEach(f=>seen.add(id(f)));
   if(!fresh.length)return;
   const text=fresh.map(f=>f.asset[0]+" "+tr(f.direction)+" "+f.tf).join(" · ");
-  try{if(window.Notification&&Notification.permission==="granted")new Notification(tr("title"),{body:text});}catch(_){}
-  try{navigator.vibrate&&navigator.vibrate(200);}catch(_){}
+  showNotice(tr("title"),text);
+  chime();
+  try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
   const t=document.createElement("div");t.setAttribute("role","alert");t.setAttribute("data-nx-noi18n","");t.textContent="🔔 "+text;
   t.style.cssText="position:fixed;inset-inline:12px;bottom:12px;z-index:99999;background:#f2b90d;color:#141000;font-weight:700;padding:12px;border-radius:10px;text-align:center;cursor:pointer";
   t.onclick=()=>{t.remove();document.querySelector('a[href="#markets"]')?.click();box.scrollIntoView({block:"center"});};
@@ -12866,6 +12888,8 @@ function toggleAlerts(){
   if(alertTimer){clearInterval(alertTimer);alertTimer=null;render();return;}
   if(!supported()){message("unsupported");return;}
   try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(_){}
+  prepareWorker();
+  chime(); // lets the user hear the sound, and unlocks audio for later alerts
   let lastSlot=null;
   const check=()=>{const step=TFSEC[tfNow()]||3600,slot=market+"|"+tfNow()+"|"+Math.floor((Date.now()/1000-8)/step);if(slot!==lastSlot&&!busy&&supported()){lastSlot=slot;scan(true);}};
   alertTimer=setInterval(check,5000);check();render();
