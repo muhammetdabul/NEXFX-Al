@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.33 · 2026-12-28</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.34 · 2026-12-28</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -9877,7 +9877,11 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
    if(ambiguous)return {state:'unverified',label:tr('unverified'),reason:readerHistoryText('candleAmbiguous'),price,source,history:{complete:true,ambiguous:true,candles:history.candles}};
    const historyMeta={complete:true,entered,tp1Reached,tp2Reached,entryAt,tp1At,tp2At,stopAt,terminal,candles:history.candles.slice(-10)};
    if(terminal==='stopped-after-tp1')return {state:'stopped',label:tr('stopped'),reason:readerMilestoneText('stoppedAfterTP1'),milestone:'TP1',price,source,history:historyMeta};
-   if(terminal==='stopped')return {state:'stopped',label:tr('stopped'),reason:tr('stopReason'),price,source,history:historyMeta};
+   if(terminal==='stopped'){
+    const back=r.direction==='buy'?price>r.stop:price<r.stop;
+    const past="ضرب وقف الخسارة سابقاً، ثم رجع السعر|The stop-loss was hit earlier; the price has since come back|Le stop a été touché plus tôt ; le prix est revenu depuis|Zarar durdur daha önce tetiklendi; fiyat sonra geri döndü|Der Stop-Loss wurde früher ausgelöst; der Kurs ist seither zurück|El stop se tocó antes; el precio volvió después|O stop foi atingido antes; o preço voltou depois|Lo stop è stato toccato prima; poi il prezzo è tornato|Стоп сработал раньше; затем цена вернулась|此前已触及止损，之后价格回升|損切りは以前に到達し、その後価格は戻りました|손절가에 이미 닿았고 이후 가격이 되돌아왔습니다|स्टॉप पहले लग चुका; बाद में कीमत लौट आई|Stop loss sudah tersentuh; harga kemudian kembali|De stop-loss is eerder geraakt; daarna kwam de koers terug".split('|')[Math.max(0,['ar','en','fr','tr','de','es','pt','it','ru','zh','ja','ko','hi','id','nl'].indexOf(language))];
+    return {state:'stopped',label:back?past:tr('stopped'),reason:back?past:tr('stopReason'),price,source,history:historyMeta};
+   }
    if(terminal==='target2')return {state:'target2',label:readerMilestoneText('target2'),reason:readerMilestoneText('target2'),milestone:'TP2',price,source,history:historyMeta};
    if(terminal==='expired')return {state:'expired',label:tr('expired'),reason:tr('expiredReason'),price,source};
    if(terminal==='passed-entry')return {state:'passed-entry',label:tr('passed'),reason:tr('passedNoApproval'),price,source,history:historyMeta};
@@ -12487,11 +12491,24 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
 #nxBot .nxb-nums b{display:block;font-size:14px;color:#fff;direction:ltr}
 #nxBot .nxb-buy{color:#35d18c}#nxBot .nxb-sell{color:#ff6b74}#nxBot .nxb-wait{color:#f2b90d}
 #nxBot .nxb-warn{color:#fbbf24;font-size:13px;margin-top:8px}
-#nxBot .nxb-small{font-size:12px;opacity:.75}#nxBot .nxb-gl{font-weight:700;margin-top:8px}#nxBot .nxb-src{font-size:12px;border:1px solid currentColor;border-radius:999px;padding:1px 8px}#nxBot hr{opacity:.2}
+#nxBot .nxb-small{font-size:12px;opacity:.75;margin-top:8px}#nxBot .nxb-src{font-size:11px;border:1px solid #3a5075;border-radius:999px;padding:1px 8px;color:#9fb2d2}#nxBot hr{opacity:.2}
+#nxBot #nxbTf{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;color:#9fb2d2}
+#nxBot #nxbTf button{flex:1;min-height:36px;padding:4px 8px;font-size:13px}
+#nxBot #nxbTf button[aria-pressed="true"]{background:#f2b90d!important;color:#141000!important;border-color:#f2b90d!important}
+#nxBot .nxb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+#nxBot button.nxb-x{flex:0 0 auto;min-height:32px;width:32px;padding:0;border-radius:8px;font-size:14px}
+#nxBot .nxb-tag{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px}
+#nxBot .nxb-t-buy{background:#16a36a33;color:#35d18c}#nxBot .nxb-t-sell{background:#e0526033;color:#ff6b74}#nxBot .nxb-t-wait{background:#f2b90d26;color:#f2b90d}
+#nxBot .nxb-nums.nxb-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nxBot .nxb-nums .nxb-red b{color:#ff6b74}#nxBot .nxb-nums .nxb-green b{color:#35d18c}
+#nxBot .nxb-past{font-size:13px;margin-top:8px}
+#nxBot .nxb-small-row button{min-height:38px;font-size:13px;margin-top:8px}
+#nxBot button.nxb-go{width:100%;min-height:38px;margin-top:8px}
+#nxBot button.nxb-opp{display:flex;width:100%;flex:none;align-items:center;gap:10px;min-height:42px;margin-top:6px;padding:6px 10px;font-size:14px;text-align:start}
+#nxBot .nxb-opp strong{min-width:52px;text-align:start}#nxBot .nxb-opp i{margin-inline-start:auto;font-style:normal;color:#6f86ad}
+#nxBot .nxb-lv{font-size:13px;font-weight:500}
 #nxbWeak.nxb-warn{color:#fbbf24;font-size:13px}#nxbOpinion{margin-top:8px;font-size:14px;line-height:1.7}
 #nxBot .nxb-note{color:#8fa3c4;font-size:12px;margin:8px 0 0;line-height:1.6}
-#nxBot .nxb-opp{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
-#nxBot .nxb-opp button{flex:0 0 auto}
 #nxZones{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:hidden}
 </style>
 <script id="nx-bot">
@@ -12563,8 +12580,22 @@ agree:"🤖 البوت موافق: عنده نفس الاتجاه على فري�
 disagree:"🤖 البوت مو موافق: إشارته عكسها على فريم {tf}|🤖 The bot disagrees: its {tf} signal is opposite|🤖 Le bot n'est pas d'accord : signal inverse en {tf}|🤖 Bot katılmıyor: {tf} sinyali ters|🤖 Der Bot widerspricht: {tf}-Signal ist gegenläufig|🤖 El bot no coincide: señal contraria en {tf}|🤖 O robô discorda: sinal contrário em {tf}|🤖 Il bot non concorda: segnale opposto su {tf}|🤖 Бот не согласен: сигнал {tf} обратный|🤖 机器人不同意：{tf} 信号相反|🤖 ボットは反対：{tf} のシグナルは逆|🤖 봇 반대: {tf} 신호가 반대|🤖 बॉट असहमत: {tf} संकेत उलटा है|🤖 Bot tidak setuju: sinyal {tf} berlawanan|🤖 De bot is het oneens: {tf}-signaal is tegengesteld",
 noview:"🤖 البوت ما عنده إشارة على هي العملة هلأ (ساعة و4 ساعات)|🤖 The bot has no signal on this coin now (1h and 4h)|🤖 Le bot n'a pas de signal sur cette crypto (1h et 4h)|🤖 Botun bu coinde şu an sinyali yok (1s ve 4s)|🤖 Der Bot hat derzeit kein Signal (1h und 4h)|🤖 El bot no tiene señal ahora (1h y 4h)|🤖 O robô não tem sinal agora (1h e 4h)|🤖 Il bot non ha segnale ora (1h e 4h)|🤖 У бота сейчас нет сигнала (1ч и 4ч)|🤖 机器人目前没有该币信号（1小时和4小时）|🤖 このコインの現在のシグナルはありません（1時間・4時間）|🤖 지금 이 코인 신호 없음(1시간·4시간)|🤖 अभी इस कॉइन पर कोई संकेत नहीं (1h, 4h)|🤖 Bot belum punya sinyal (1j dan 4j)|🤖 De bot heeft nu geen signaal (1u en 4u)"
 });
+Object.assign(T,{
+botTf:"فريم البوت:|Bot timeframe:|Unité du bot :|Bot zaman dilimi:|Bot-Zeitrahmen:|Marco del bot:|Tempo do robô:|Timeframe del bot:|Таймфрейм бота:|机器人周期：|ボットの時間足：|봇 시간대:|बॉट टाइमफ्रेम:|Timeframe bot:|Bot-tijdframe:",
+h1:"ساعة 1H|1 hour|1 heure|1 saat|1 Stunde|1 hora|1 hora|1 ora|1 час|1小时|1時間|1시간|1 घंटा|1 jam|1 uur",
+h4:"4 ساعات 4H|4 hours|4 heures|4 saat|4 Stunden|4 horas|4 horas|4 ore|4 часа|4小时|4時間|4시간|4 घंटे|4 jam|4 uur",
+onlyOn:"صفقة {pair} على فريم {tf} — الرسم بيظهر على {tf} بس|{pair} is on {tf} — the drawing shows on {tf} only|{pair} est en {tf} — tracé visible en {tf} seulement|{pair} {tf} diliminde — çizim yalnız {tf}'de görünür|{pair} ist auf {tf} — Zeichnung nur auf {tf}|{pair} está en {tf} — el dibujo solo se ve en {tf}|{pair} está em {tf} — o desenho só aparece em {tf}|{pair} è su {tf} — disegno visibile solo su {tf}|{pair} на {tf} — разметка только на {tf}|{pair} 属于 {tf} 周期 — 画线仅在 {tf} 显示|{pair} は {tf} — 描画は {tf} のみ表示|{pair} 는 {tf} — 그림은 {tf} 에서만 표시|{pair} {tf} पर है — ड्रॉइंग सिर्फ़ {tf} पर|{pair} di {tf} — gambar hanya di {tf}|{pair} staat op {tf} — tekening alleen op {tf}",
+goTf:"رجّعني على {tf}|Go to {tf}|Aller en {tf}|{tf}'e dön|Zu {tf}|Ir a {tf}|Ir para {tf}|Vai a {tf}|Перейти на {tf}|切换到 {tf}|{tf} に戻る|{tf} 로 이동|{tf} पर जाएँ|Ke {tf}|Naar {tf}",
+close:"إغلاق|Close|Fermer|Kapat|Schließen|Cerrar|Fechar|Chiudi|Закрыть|关闭|閉じる|닫기|बंद करें|Tutup|Sluiten",
+gain:"ربح ممكن|Possible profit|Gain possible|Olası kâr|Möglicher Gewinn|Ganancia posible|Lucro possível|Profitto possibile|Возможная прибыль|可能盈利|想定利益|예상 이익|संभावित लाभ|Potensi untung|Mogelijke winst",
+loss:"خسارة ممكنة|Possible loss|Perte possible|Olası zarar|Möglicher Verlust|Pérdida posible|Perda possível|Perdita possibile|Возможный убыток|可能亏损|想定損失|예상 손실|संभावित घाटा|Potensi rugi|Mogelijk verlies",
+weakPair:"🔴 البوت على {pair} فريم {tf} كان خاسر بالاختبار السابق — الأحسن تتركها|🔴 The bot lost on {pair} {tf} in past tests — better skip|🔴 Le bot a perdu sur {pair} {tf} — mieux vaut passer|🔴 Bot {pair} {tf} testinde zarar etti — girmemek daha iyi|🔴 Der Bot verlor auf {pair} {tf} — besser auslassen|🔴 El bot perdió en {pair} {tf} — mejor no entrar|🔴 O robô perdeu em {pair} {tf} — melhor não entrar|🔴 Il bot ha perso su {pair} {tf} — meglio saltare|🔴 Бот был убыточен на {pair} {tf} — лучше пропустить|🔴 机器人在 {pair} {tf} 历史测试亏损 — 建议放弃|🔴 {pair} {tf} の過去テストは損失 — 見送り推奨|🔴 {pair} {tf} 과거 테스트 손실 — 건너뛰는 편이 낫습니다|🔴 {pair} {tf} पर बॉट घाटे में रहा — छोड़ना बेहतर|🔴 Bot rugi di {pair} {tf} — sebaiknya lewati|🔴 De bot verloor op {pair} {tf} — beter overslaan",
+buyAbove:"شراء فوق|Buy above|Achat au-dessus|Üstünde alış|Kauf über|Compra sobre|Compra acima|Acquisto sopra|Покупка выше|突破买入|上抜けで買い|상향 매수|ऊपर खरीदें|Beli di atas|Koop boven",
+sellBelow:"بيع تحت|Sell below|Vente sous|Altında satış|Verkauf unter|Venta bajo|Venda abaixo|Vendita sotto|Продажа ниже|跌破卖出|下抜けで売り|하향 매도|नीचे बेचें|Jual di bawah|Verkoop onder",
+newOpps:"🔔 فرص جديدة: {n} — اضغط لعرضها|🔔 New opportunities: {n} — tap to view|🔔 Nouvelles opportunités : {n} — toucher pour voir|🔔 Yeni fırsat: {n} — görmek için dokunun|🔔 Neue Chancen: {n} — zum Ansehen tippen|🔔 Nuevas oportunidades: {n} — toca para ver|🔔 Novas oportunidades: {n} — toque para ver|🔔 Nuove opportunità: {n} — tocca per vedere|🔔 Новые сигналы: {n} — нажмите|🔔 新机会：{n} — 点击查看|🔔 新しいチャンス {n} 件 — タップで表示|🔔 새 기회 {n}개 — 눌러서 보기|🔔 नए अवसर: {n} — देखने के लिए दबाएँ|🔔 Peluang baru: {n} — ketuk untuk lihat|🔔 Nieuwe kansen: {n} — tik om te zien"
+});
 for(const k in T)T[k]=T[k].split("|");
-const tr=(k,v)=>{let i=LANGS.indexOf(language);let s=T[k][i<0?1:i];for(const n in v||{})s=s.replace("{"+n+"}",v[n]);return s;};
+const tr=(k,v)=>{let i=LANGS.indexOf(language);let s=T[k][i<0?1:i];for(const n in v||{})s=s.split("{"+n+"}").join(v[n]);return s;};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const TFSEC={"1m":60,"3m":180,"5m":300,"15m":900,"30m":1800,"1h":3600,"2h":7200,"4h":14400,"6h":21600,"8h":28800,"12h":43200,"1d":86400,"3d":259200,"1w":604800,"1M":2592000};
 const sec=t=>{t=Number(t);return Math.floor(t>1e11?t/1000:t);};
@@ -12572,14 +12603,23 @@ const anchor=document.querySelector("#tradingviewChart")?.closest(".tradingview-
 if(!anchor)return;
 const box=document.createElement("div");box.id="nxBot";box.setAttribute("data-nx-noi18n","");
 anchor.after(box);
-box.innerHTML='<h3 data-k="title"></h3><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
+box.innerHTML='<h3 data-k="title"></h3><div id="nxbTf"><span data-k="botTf"></span><button type="button" data-tf="1h" data-k="h1"></button><button type="button" data-tf="4h" data-k="h4"></button></div><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
 const el=id=>document.getElementById(id);
 let drawing=null,hidden=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
 const seen=new Set();
 // Crypto signals come from these two frames only (the ones that held up on past candles), whatever chart is open.
 const SOURCES=["4h","1h"];
-const srcTfs=()=>market==="crypto"?SOURCES:[tfNow()];
-let detailed=false;
+let botTf="4h";try{if(localStorage.getItem("nexfx.botTf")==="1h")botTf="1h";}catch(_){}
+const srcTfs=()=>market==="crypto"?[botTf]:[tfNow()];
+const setChartTf=tf=>{if(tfNow()!==tf)document.querySelector('#chartTimeframeButtons [data-timeframe="'+tf+'"]')?.click();};
+// One panel at a time: a trade card, a list, or the performance figures.
+let backList=null;
+function setBotTf(tf){
+  if(!SOURCES.includes(tf)||tf===botTf)return;
+  botTf=tf;try{localStorage.setItem("nexfx.botTf",tf);}catch(_){}
+  clearDrawing();cardState=null;listState=null;perfState=null;backList=null;render();
+}
+let detailed=false,lastTf=null;
 const supported=()=>market==="crypto"||nexfxLiveFxMode();
 const tfNow=()=>$("timeframe").value;
 
@@ -12598,7 +12638,7 @@ function extend(d){
 // Empty space after the last candle, where the expected path is sketched.
 function makeRoom(){
   try{const d=drawing,ts=nexfxCryptoChart.timeScale(),r=ts.getVisibleLogicalRange(),n=nexfxCryptoCandleSeries.data().length;
-    const width=r?Math.max(24,Math.min(120,r.to-r.from)):90,plot=Math.max(200,$("tradingviewChart").clientWidth-70),room=Math.round(Math.min(width*0.42,Math.max(6,width*140/plot)));
+    const width=r?Math.max(24,Math.min(120,r.to-r.from)):90,plot=Math.max(200,$("tradingviewChart").clientWidth-70),room=Math.round(Math.min(width*0.42,Math.max(6,width*150/plot)));
     if(d&&d.offset==null)d.offset=(ts.options&&ts.options().rightOffset)||0;
     ts.applyOptions({rightOffset:room});ts.setVisibleLogicalRange({from:n-1+room-width,to:n-1+room});}catch(_){}
 }
@@ -12613,14 +12653,12 @@ function paint(){
   const s=d.series;
   d.lines.forEach(l=>{try{s.removePriceLine(l);}catch(_){}});d.lines=[];
   const add=(price,color,title,style,width)=>{if(price>0)d.lines.push(s.createPriceLine({price,color,title,lineStyle:style,lineWidth:width,axisLabelVisible:true}));};
-  if(detailed){add(d.support,"#38bdf8",tr("sup"),0,1);add(d.resistance,"#c084fc",tr("res"),0,1);}
-  if(!d.trade&&d.trigger)add(d.trigger.level,d.trigger.up?"#35d18c":"#ff6b74",d.trigger.tf,2,2);
+  const near=v=>!d.trade&&d.trigger&&v>0&&Math.abs(v-d.trigger.level)/v<0.003;
+  if(detailed){if(!near(d.support))add(d.support,"#38bdf8",tr("sup"),0,1);if(!near(d.resistance))add(d.resistance,"#c084fc",tr("res"),0,1);}
+  if(!d.trade&&d.trigger)add(d.trigger.level,d.trigger.up?"#35d18c":"#ff6b74",tr(d.trigger.up?"buyAbove":"sellBelow"),2,2);
   if(d.trade){add(d.entry,"#f2b90d",tr("entry"),2,2);add(d.stop,"#ff6b74",tr("stop"),2,2);add(d.tp1,"#35d18c",tr("tp1"),2,1);add(d.tp2,"#35d18c",tr("tp2"),2,1);}
   const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
   const marks=(s.nexfxBaseMarkers||[]).slice();
-  const sig=detailed?d.signals.filter(x=>times.has(x.time)):[];
-  (detailed?d.swings:[]).forEach(w=>{if(times.has(w.time)&&!sig.some(x=>x.time===w.time))marks.push({time:w.time,position:w.high?"aboveBar":"belowBar",color:w.high?"#ff8a93":"#4ade9f",shape:w.high?"arrowDown":"arrowUp",text:tr(w.high?"peak":"trough")});});
-  sig.forEach(x=>marks.push({time:x.time,position:x.up?"belowBar":"aboveBar",color:"#4fa8ff",shape:x.up?"arrowUp":"arrowDown",text:tr(x.kind),size:2}));
   marks.sort((a,b)=>a.time-b.time);
   s.setMarkers(marks);
 }
@@ -12646,24 +12684,15 @@ function zones(){
   if(detailed&&pts.length>1)svg+='<polyline data-zig points="'+pts.join(" ")+'" fill="none" stroke="#cbd5e1" stroke-width="1.5" opacity=".75"/>';
   // Expected path: only a sketch of where the levels are, never a promise.
   const startY=d.price>0?Y(d.price):null;
-  const arrow=(points,color,label,up)=>{
-    const [ex,ey]=points[points.length-1],[px,py]=points[points.length-2],ang=Math.atan2(ey-py,ex-px),s=10;
+  const arrow=(from,to,color)=>{
+    const [sx,sy]=from,[ex,ey]=to,ang=Math.atan2(ey-sy,ex-sx),s=10;
     const head=[[ex,ey],[ex-s*Math.cos(ang-.45),ey-s*Math.sin(ang-.45)],[ex-s*Math.cos(ang+.45),ey-s*Math.sin(ang+.45)]].map(q=>f(q[0])+","+f(q[1])).join(" ");
-    let out='<polyline data-path points="'+points.map(q=>f(q[0])+","+f(q[1])).join(" ")+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="'+head+'" fill="'+color+'"/>';
-    if(label){const rtl=language==="ar",x=Math.min(W-4,ex+4),y=Math.max(46,Math.min(H-6,ey+(up?-9:17)));
-      out+='<text x="'+f(x)+'" y="'+f(y)+'" text-anchor="'+(rtl?"start":"end")+'" direction="'+(rtl?"rtl":"ltr")+'" font-size="12" font-weight="700" fill="'+color+'" stroke="#041020" stroke-width="3" paint-order="stroke">'+esc(label)+"</text>";}
-    return out;};
-  // the path starts after the last candle and is left out when there is no room for it
-  const from=lastX+7,end=Math.min(W-8,from+170),span=end-from,cl=y=>Math.max(8,Math.min(H-8,y));
-  if(startY!=null&&span>=36){
-    if(d.trade){
-      const y1=Y(d.tp1),y2=Y(d.tp2);
-      if(y1!=null&&y2!=null){const up=d.direction==="buy",back=startY+(y1-startY)*0.55;
-        svg+=arrow([[from,startY],[from+span*0.45,cl(y1)],[from+span*0.65,cl(back)],[end,cl(y2)]],up?"#35d18c":"#ff6b74",tr("path"),up);}
-    }else if(d.trigger){
-      const up=d.trigger.up,ly=Y(d.trigger.level),room=Math.max(30,H*0.09);
-      if(ly!=null)svg+=arrow([[from,startY],[from+span*0.5,cl(ly)],[end,cl(ly+(up?-room:room))]],up?"#35d18c":"#ff6b74",tr(up?"ifUp":"ifDown"),up);
-    }
+    return '<polyline data-path points="'+f(sx)+","+f(sy)+" "+f(ex)+","+f(ey)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="'+head+'" fill="'+color+'"/>';};
+  // one short arrow after the last candle, clear of the level names at the right edge
+  const from=lastX+7,end=Math.min(W-58,from+130),cl=y=>Math.max(8,Math.min(H-8,y));
+  if(startY!=null&&end-from>=30){
+    const goal=d.trade?d.tp2:d.trigger&&d.trigger.level,gy=goal>0?Y(goal):null;
+    if(gy!=null){const up=d.trade?d.direction==="buy":d.trigger.up;svg+=arrow([from,startY],[end,cl(gy)],up?"#35d18c":"#ff6b74");}
   }
   const html='<svg width="'+W+'" height="'+H+'" style="display:block;overflow:hidden">'+svg+"</svg>";
   if(z.dataset.svg!==html){z.dataset.svg=html;z.innerHTML=html;}
@@ -12725,17 +12754,18 @@ function breakTime(candles){
 // The bot keeps its own result. Nothing is written into the technical-analysis section.
 async function botAnalysis(asset,marketName){
   const frames=[];
-  for(const tf of srcTfs()){const f=await frameSignal(asset,marketName,tf);if(!isStale(f.candles,tf))frames.push(f);}
-  if(!frames.length)return {closed:true};
+  const main=srcTfs()[0],all=marketName==="crypto"?[main].concat(SOURCES.filter(x=>x!==main)):[main];
+  for(const tf of all){try{const f=await frameSignal(asset,marketName,tf);if(!isStale(f.candles,tf))frames.push(f);}catch(e){if(tf===main)throw e;}}
+  if(!frames.length||frames[0].tf!==main)return {closed:true};
   const liveEntry=await nexfxFetchLiveEntryPrice(marketName,asset);
   if(marketName!=="crypto"&&!liveEntry)return {closed:true};
-  const pick=frames.find(f=>f.direction!=="neutral")||frames[frames.length-1],last=pick.candles[pick.candles.length-1];
+  const pick=frames[0],last=pick.candles[pick.candles.length-1];
   const entry=liveEntry?liveEntry.price:last.close,distance=pick.atr*(NEXFX_STOP_ATR[marketName]||NEXFX_STOP_ATR.other),direction=pick.direction;
   const fx=marketName!=="crypto"?nexfxForexSymbolFromAsset(asset):"",fmt=n=>nexfxFormatLevel(n,marketName==="forex"?fx:""),way=direction==="sell"?-1:1,trade=direction!=="neutral";
   const a={pair:asset[0],mode:"technical",origin:"bot",direction,entry:fmt(entry),stop:trade?fmt(entry-way*distance):"—",tp1:trade?fmt(entry+way*distance):"—",tp2:trade?fmt(entry+way*distance*2):"—",
     timeframe:pick.tf,asOf:new Date(sec(breakTime(pick.candles))*1000).toISOString(),generatedAt:Date.now(),signalPrice:entry,livePrice:entry,filterReason:pick.filterReason,filterLevel:pick.filterLevel};
   if(fx){a.feed="fx";a.market=marketName;a.symbol=fx;}
-  const waits=frames.filter(f=>f.direction==="neutral"&&f.filterLevel>0).map(f=>({tf:f.tf,level:f.filterLevel,reason:f.filterReason,up:f.filterReason!=="breakDown",gap:Math.abs(f.filterLevel-entry)}));
+  const waits=[pick].filter(f=>f.direction==="neutral"&&f.filterLevel>0).map(f=>({tf:f.tf,level:f.filterLevel,reason:f.filterReason,up:f.filterReason!=="breakDown",gap:Math.abs(f.filterLevel-entry)}));
   const against=trade?frames.find(f=>f!==pick&&f.direction!=="neutral"&&f.direction!==direction):null;
   return {analysis:a,srcTf:pick.tf,price:entry,waits,against:against?against.tf:null};
 }
@@ -12743,7 +12773,7 @@ async function botAnalysis(asset,marketName){
 async function drawCard(c){
   const symbol=selected[2],tf=tfNow();
   const candles=await candlesOf([...selected],market,tf);
-  if(!await waitForChart()||selected[2]!==symbol||tfNow()!==tf||cardState!==c)return false;
+  if(!(market==="crypto"?await chartOn(tf):await waitForChart())||selected[2]!==symbol||tfNow()!==tf||cardState!==c)return false;
   const a=c.analysis,num=v=>nexfxParseMarketPrice(v),trade=a.direction==="buy"||a.direction==="sell",price=c.price;
   const levels=findRecentPriceLevels(candles,80,price,(calculateAtr(candles,14)||0)*0.25);
   clearDrawing();
@@ -12757,18 +12787,27 @@ async function drawCard(c){
   c.d=d;drawing=d;makeRoom();paint();zones();render();
   return true;
 }
-async function analyzeAndDraw(){
+// the chart has finished loading this frame (two last candles are one frame apart)
+async function chartOn(tf){
+  for(let i=0;i<60;i++){const x=nexfxCryptoCandleSeries&&nexfxCryptoCandleSeries.data?nexfxCryptoCandleSeries.data():[];
+    if(tfNow()===tf&&x.length>2&&x[x.length-1].time-x[x.length-2].time===TFSEC[tf])return true;
+    await new Promise(r=>setTimeout(r,250));}
+  return false;
+}
+async function analyzeAndDraw(keepList){
   if(busy)return;
   clearDrawing();
+  backList=keepList===true?listState:null;listState=null;perfState=null;cardState=null;
   if(!supported()){message("unsupported");return;}
   setBusy(true);message("working");
+  if(market==="crypto"){setChartTf(botTf);await chartOn(botTf);}
   const asset=[...selected],symbol=asset[2],marketName=market;
   try{
     const r=await botAnalysis(asset,marketName);
     if(selected[2]!==symbol||market!==marketName){cardState=null;render();return;}
     if(r.closed){message("closed");return;}
     const c={...r,symbol,market:marketName,pair:asset[0],at:Date.now(),text:{entry:r.analysis.entry,stop:r.analysis.stop,tp1:r.analysis.tp1,tp2:r.analysis.tp2},past:null};
-    cardState=c;
+    c.marketName=marketName;cardState=c;render();
     if(!await drawCard(c)){if(cardState===c)message("failed");return;}
     $("tradingviewChart").scrollIntoView({behavior:"smooth",block:"nearest"});
     if(marketName==="crypto"&&r.analysis.direction!=="neutral")similar(c);
@@ -12785,9 +12824,9 @@ async function similar(c){
       const candles=await history(cryptoPairFromTradingView(c.symbol),binanceIntervals[c.srcTf]);
       const result=candles.length>NEXFX_BREAK.minimum?await replay(candles,()=>cardState===c):{sides:{buy:{n:0,w:0,net:0},sell:{n:0,w:0,net:0}}};
       if(!result)return;
-      hit={at:Date.now(),sides:result.sides};pastCache.set(key,hit);
+      hit={at:Date.now(),sides:result.sides,all:{n:result.n||0,net:result.net||0}};pastCache.set(key,hit);
     }
-    c.past=hit.sides[c.analysis.direction];
+    c.past=Object.assign({all:hit.all},hit.sides[c.analysis.direction]);
   }catch(e){console.warn("NEXFX past trades:",e);c.past={n:0};}
   if(cardState===c)renderCard();
 }
@@ -12797,39 +12836,47 @@ function gainLoss(entry,stop,tp1,tp2,fee){
   const pct=v=>Math.abs(v-entry)/entry*100,f=n=>n.toFixed(2);
   return {g:f((pct(tp1)+pct(tp2))/2-fee*100),l:f(pct(stop)+fee*100)};
 }
+const xBtn=()=>'<button type="button" class="nxb-x" data-close aria-label="'+esc(tr("close"))+'">✕</button>';
 function renderCard(){
   const card=el("nxbCard"),c=cardState;card.hidden=!c;if(!c)return;
-  if(c.key){card.textContent=tr(c.key,c.v);return;}
-  const a=c.analysis,d=c.d;if(!d)return;
-  const side=d.trade?d.direction:"wait",crypto=c.market==="crypto";
+  if(c.key){card.innerHTML='<div class="nxb-head"><span>'+esc(tr(c.key,c.v))+"</span>"+xBtn()+"</div>";return;}
+  const a=c.analysis,crypto=c.market==="crypto",trade=a.direction==="buy"||a.direction==="sell",side=trade?a.direction:"wait";
+  if(crypto&&tfNow()!==c.srcTf){
+    card.innerHTML='<div class="nxb-head"><span>'+esc(tr("onlyOn",{pair:a.pair,tf:c.srcTf.toUpperCase()}))+"</span>"+xBtn()+'</div><button type="button" class="nxb-go" data-go="'+c.srcTf+'">'+esc(tr("goTf",{tf:c.srcTf.toUpperCase()}))+"</button>";return;
+  }
+  const d=c.d;if(!d){card.innerHTML='<div class="nxb-head"><span>'+esc(tr("working"))+"</span>"+xBtn()+"</div>";return;}
   const fmt=v=>nexfxFormatLevel(v,a.feed==="fx"?a.symbol:"");
   const line=(text,cls)=>"<div"+(cls?' class="'+cls+'"':"")+">"+esc(text)+"</div>";
-  let html='<strong class="nxb-'+side+'">'+esc(tr(side))+'</strong> <span dir="ltr">'+esc(a.pair)+"</span>";
-  if(d.trade)html+=' <span class="nxb-src">'+esc(tr("src",{tf:c.srcTf}))+"</span>";
-  if(crypto&&d.tf!==c.srcTf&&d.trade)html+=line(tr("viewOnly",{v:d.tf,tf:c.srcTf}),"nxb-small");
-  const cell=(k,v)=>"<span>"+esc(tr(k))+"<b>"+esc(v)+"</b></span>";
-  if(d.trade){
-    if(crypto)html+=line(tr("rChannel"));else html+=line(tr("rTrend"));
-    if(c.against)html+=line(tr("conflict",{tf:c.against}),"nxb-warn");
-    html+='<div class="nxb-nums">'+cell("entry",c.text.entry)+cell("stop",c.text.stop)+cell("tp1",c.text.tp1)+cell("tp2",c.text.tp2)+"</div>";
-    html+=line(tr("gl",gainLoss(d.entry,d.stop,d.tp1,d.tp2,crypto?FEE:0)),"nxb-gl");
+  const tag=trade?tr(side):tr("wait");
+  let html='<div class="nxb-head"><span><b class="nxb-tag nxb-t-'+side+'">'+esc(tag)+'</b> <strong dir="ltr">'+esc(a.pair)+'</strong> <span class="nxb-src" dir="ltr">'+esc(c.srcTf.toUpperCase())+"</span></span>"+xBtn()+"</div>";
+  const cell=(k,v,cls)=>'<span class="'+(cls||"")+'">'+esc(tr(k))+"<b>"+esc(v)+"</b></span>";
+  if(trade){
+    html+='<div class="nxb-nums">'+cell("entry",c.text.entry)+cell("stop",c.text.stop,"nxb-red")+cell("tp1",c.text.tp1,"nxb-green")+cell("tp2",c.text.tp2,"nxb-green")+"</div>";
+    const gl=gainLoss(d.entry,d.stop,d.tp1,d.tp2,crypto?FEE:0);
+    html+='<div class="nxb-nums nxb-two"><span class="nxb-green">'+esc(tr("gain"))+'<b>+'+gl.g+'%</b></span><span class="nxb-red">'+esc(tr("loss"))+"<b>−"+gl.l+"%</b></span></div>";
     const x=c.past;
     if(x){
       if(x.work)html+=line(tr("pastWork"),"nxb-small");
-      else if(x.n<15)html+=line(tr("pastFew"),"nxb-small");
-      else{html+=line(tr("past",{side:tr(d.direction),tf:c.srcTf,p:Math.round(100*x.w/x.n),n:x.n}));if(x.net/x.n<=-0.03)html+=line(tr("pastBad"),"nxb-warn");}
+      else{
+        if(x.n<15)html+=line(tr("pastFew"),"nxb-small");
+        else html+=line(tr("past",{side:tr(a.direction),tf:c.srcTf.toUpperCase(),p:Math.round(100*x.w/x.n),n:x.n}),"nxb-past");
+        const bad=x.all&&x.all.n>=15&&x.all.net/x.all.n<=-0.03;
+        if(bad)html+=line(tr("weakPair",{pair:a.pair,tf:c.srcTf.toUpperCase()}),"nxb-warn");
+        else if(x.n>=15&&x.net/x.n<=-0.03)html+=line(tr("pastBad"),"nxb-warn");
+      }
     }
+    if(c.against)html+=line(tr("conflict",{tf:c.against.toUpperCase()}),"nxb-warn");
     const up=d.direction==="buy",level=up?d.resistance:d.support;
     if(level!=null){const n=(up?level<d.tp1:level>d.tp1)?1:(up?level<d.tp2:level>d.tp2)?2:0;if(n)html+=line(tr(up?"warnR":"warnS",{n}),"nxb-warn");}
+    if(detailed)html+=line(tr(crypto?"rChannel":"rTrend"),"nxb-small");
     const tracked=nexfxFindActiveDuplicate(a),old=!tracked&&isOld(c);
     html+=old?line(tr("old"),"nxb-warn"):'<button type="button" class="nxb-ok" id="nxbApprove">'+esc(tr(tracked?"already":"approve"))+"</button>";
   }else{
-    for(const w of c.waits)html+=line(w.tf+": "+nexfxFilterText(w.reason,w.level));
-    if(!c.waits.length&&a.filterReason)html+=line(nexfxFilterText(a.filterReason,a.filterLevel));
-    if(detailed&&(d.support!=null||d.resistance!=null))html+='<div class="nxb-nums">'+(d.support!=null?cell("sup",fmt(d.support)):"")+(d.resistance!=null?cell("res",fmt(d.resistance)):"")+"</div>";
-    html+=line(tr("others"),"nxb-small");
+    for(const w of c.waits)html+=line(nexfxFilterText(w.reason,w.level),"nxb-past");
+    if(!c.waits.length&&a.filterReason)html+=line(nexfxFilterText(a.filterReason,a.filterLevel),"nxb-past");
+    if(detailed&&(d.support!=null||d.resistance!=null))html+='<div class="nxb-nums nxb-two">'+(d.support!=null?cell("sup",fmt(d.support)):"")+(d.resistance!=null?cell("res",fmt(d.resistance)):"")+"</div>";
   }
-  html+='<div class="nxb-row" style="margin-top:8px">'+(d.trade?'<button type="button" id="nxbCopy">'+esc(tr("copy"))+"</button>":"")+'<button type="button" id="nxbMore" aria-pressed="'+detailed+'">'+esc(tr(detailed?"less":"more"))+"</button></div>";
+  html+='<div class="nxb-row nxb-small-row">'+(trade?'<button type="button" id="nxbCopy">'+esc(tr("copy"))+"</button>":"")+'<button type="button" id="nxbMore" aria-pressed="'+detailed+'">'+esc(tr(detailed?"less":"more"))+"</button></div>";
   card.innerHTML=html;
 }
 function toggleDetails(){
@@ -12948,16 +12995,16 @@ async function performance_(){
   if(market!=="crypto"){perfState={key:"cryptoOnly"};renderPerf();return;}
   setBusy(true);
   const symbol=selected[2],pair=selected[0],alive=()=>selected[2]===symbol&&market==="crypto";
-  perfState={loading:true,symbol};renderPerf();
+  clearDrawing();cardState=null;listState=null;backList=null;perfState={loading:true,symbol};render();
   try{
-    const results=[];
-    for(const tf of SOURCES){
+    const results=[],tfs=[botTf];
+    for(const tf of tfs){
       const candles=await history(cryptoPairFromTradingView(symbol),binanceIntervals[tf]);
       const result=candles.length>NEXFX_BREAK.minimum?await replay(candles,alive):{n:0,w:0,l:0,net:0,from:candles[0]&&candles[0].time};
       if(!result)break;
       results.push({tf,result});
     }
-    perfState=results.length===SOURCES.length&&alive()?{symbol,pair,results}:null;
+    perfState=results.length===tfs.length&&botTf===tfs[0]&&alive()?{symbol,pair,results}:null;
   }catch(e){console.warn("NEXFX performance:",e);perfState={symbol,failed:true};}
   finally{setBusy(false);renderPerf();}
 }
@@ -12967,7 +13014,7 @@ function renderPerf(){
   if(s.key){box_.textContent=pt(s.key);return;}
   if(s.loading){box_.textContent=tr("working");return;}
   if(s.failed){box_.textContent=tr("failed");return;}
-  box_.innerHTML=s.results.map(({tf,result:x})=>{
+  box_.innerHTML='<div class="nxb-head"><span></span>'+xBtn()+"</div>"+s.results.map(({tf,result:x})=>{
     const head='<strong dir="ltr">'+esc(s.pair)+" · "+esc(tf)+"</strong>";
     if(x.n<15)return head+"<div>"+esc(pt("few"))+"</div><small>"+esc(pt("count",{w:x.w,l:x.l}))+"</small>";
     const days=Math.max(1,Math.round((Date.now()-x.from)/86400000)),warn=days<180?"<small>"+esc(pt("short"))+"</small>":"",avg=x.net/x.n,grade=avg>=0.05?["good","🟢"]:avg>-0.03?["mid","🟡"]:["bad","🔴"];
@@ -12987,9 +13034,10 @@ async function scan(auto){
   if(busy)return;
   if(!supported()){message("unsupported");return;}
   setBusy(true);
-  const marketName=market,frames=srcTfs(),label=frames.slice().reverse().join(" / "),found=[],near=[];let ok=0,stale=0;
+  const marketName=market,frames=auto&&market==="crypto"?SOURCES:srcTfs(),label=frames.map(x=>x.toUpperCase()).join(" / "),found=[],near=[];let ok=0,stale=0;
   let done=0;const list=watchList();
   const progress=()=>{if(!auto){listState={key:"working",tail:" "+done+"/"+list.length};render();}};
+  if(!auto){clearDrawing();cardState=null;perfState=null;backList=null;setChartTf(market==="crypto"?botTf:tfNow());}
   progress();
   try{
     const results=[],one=async asset=>{
@@ -13010,12 +13058,10 @@ async function scan(auto){
     // four coins at a time, so a slow connection is not overloaded
     for(let i=0;i<list.length;i+=4)results.push(...await Promise.all(list.slice(i,i+4).map(one)));
     found.push(...results.filter(Boolean));
-    if(market!==marketName){listState=null;render();return;}
-    if(found.length)listState={found};
-    else if(!auto)listState=near.length?{near:near.sort((a,b)=>a.gap-b.gap).slice(0,3),v:{tf:label}}:{key:ok?"none":stale?"closed":"failed",v:{tf:label}};
-    else listState=null;
-    render();
-    if(auto)notify(found);else found.forEach(f=>seen.add(id(f)));
+    if(auto){notify(found);return;}
+    if(market!==marketName||(marketName==="crypto"&&botTf!==frames[0])){listState=null;render();return;}
+    listState=found.length?{found}:near.length?{near:near.sort((a,b)=>a.gap-b.gap).slice(0,3),v:{tf:label}}:{key:ok?"none":stale?"closed":"failed",v:{tf:label}};
+    render();found.forEach(f=>seen.add(id(f)));
   }finally{setBusy(false);}
 }
 const id=f=>f.asset[2]+"|"+f.tf+"|"+f.direction;
@@ -13045,13 +13091,13 @@ function notify(found){
   const fresh=found.filter(f=>!seen.has(id(f)));
   seen.clear();found.forEach(f=>seen.add(id(f)));
   if(!fresh.length)return;
-  const text=fresh.map(f=>f.asset[0]+" "+tr(f.direction)+" "+f.tf).join(" · ");
-  showNotice(tr("title"),text);
+  const names=fresh.slice(0,3).map(f=>f.asset[0].split("/")[0]+" "+tr(f.direction)+" "+f.tf.toUpperCase()).join("، ")+(fresh.length>3?" +"+(fresh.length-3):"");
+  showNotice(tr("title"),names);
   chime();
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
-  const t=document.createElement("div");t.setAttribute("role","alert");t.setAttribute("data-nx-noi18n","");t.textContent="🔔 "+text;
-  t.style.cssText="position:fixed;inset-inline:12px;bottom:12px;z-index:99999;background:#f2b90d;color:#141000;font-weight:700;padding:12px;border-radius:10px;text-align:center;cursor:pointer";
-  t.onclick=()=>{t.remove();document.querySelector('a[href="#markets"]')?.click();box.scrollIntoView({block:"center"});};
+  const t=document.createElement("div");t.setAttribute("role","alert");t.setAttribute("data-nx-noi18n","");t.textContent=tr("newOpps",{n:fresh.length});
+  t.style.cssText="position:fixed;inset-inline:16px;bottom:84px;z-index:99999;background:#0e1f38;color:#fff;border:1px solid #f2b90d;font-size:14px;font-weight:700;padding:11px;border-radius:12px;text-align:center;cursor:pointer;box-shadow:0 6px 20px #0008";
+  t.onclick=()=>{t.remove();clearDrawing();cardState=null;perfState=null;backList=null;listState={found:fresh};render();document.querySelector('a[href="#markets"]')?.click();el("nxbList").scrollIntoView({block:"center"});};
   document.body.appendChild(t);setTimeout(()=>t.remove(),15000);
 }
 // Turning alerts on sends one test notification, or says on screen why none can be shown.
@@ -13086,17 +13132,29 @@ function toggleAlerts(){
 async function openOpportunity(i){
   const f=listState&&(listState.found||listState.near||[])[i];if(!f||busy)return;
   if(market!==f.market)setMarket(f.market);
+  if(f.market==="crypto"&&f.tf!==botTf){botTf=f.tf;try{localStorage.setItem("nexfx.botTf",botTf);}catch(_){}}
   selectAsset(f.asset);
-  analyzeAndDraw();
+  analyzeAndDraw(true);
   el("nxbCard").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function closePanel(){
+  clearDrawing();
+  if(cardState&&backList){cardState=null;listState=backList;backList=null;}else{cardState=null;listState=null;perfState=null;backList=null;}
+  render();
 }
 
 /* ---------- rendering ---------- */
+// One compact line per coin; the whole line is the button.
 function renderList(){
   const list=el("nxbList"),s=listState;list.hidden=!s;if(!s)return;
-  if(s.key){list.textContent=tr(s.key,s.v)+(s.tail||"");return;}
-  if(s.near){list.innerHTML="<div>"+esc(tr("none",s.v))+"</div><div><strong>"+esc(pt("near"))+"</strong></div>"+s.near.map((f,i)=>'<div class="nxb-opp"><span><strong dir="ltr">'+esc(f.asset[0])+"</strong> "+esc(f.tf+": "+nexfxFilterText(f.up?"breakUp":"breakDown",f.level))+' <span dir="ltr">('+f.gap.toFixed(1)+'%)</span></span><button type="button" data-i="'+i+'">'+esc(tr("show"))+"</button></div>").join("");return;}
-  list.innerHTML=s.found.map((f,i)=>'<div class="nxb-opp"><span><strong dir="ltr">'+esc(f.asset[0])+'</strong> <span class="nxb-'+f.direction+'">'+esc(tr(f.direction))+'</span> <span dir="ltr">'+esc(f.tf)+'</span></span><button type="button" data-i="'+i+'">'+esc(tr("show"))+"</button></div>").join("");
+  if(s.key){list.innerHTML='<div class="nxb-head"><span>'+esc(tr(s.key,s.v)+(s.tail||""))+"</span>"+(s.key==="working"?"":xBtn())+"</div>";return;}
+  const rows=(s.found||s.near).map((f,i)=>{
+    const coin=esc(f.asset[0].split("/")[0]);
+    const info=s.found?'<b class="nxb-tag nxb-t-'+f.direction+'">'+esc(tr(f.direction))+'</b><span class="nxb-src" dir="ltr">'+esc(f.tf.toUpperCase())+"</span>"
+      :'<span class="nxb-lv">'+esc(tr(f.up?"buyAbove":"sellBelow"))+' <span dir="ltr">'+esc(nexfxFormatLevel(f.level,""))+'</span></span><span class="nxb-src" dir="ltr">'+f.gap.toFixed(1)+"%</span>";
+    return '<button type="button" class="nxb-opp" data-i="'+i+'"><strong dir="ltr">'+coin+"</strong>"+info+'<i aria-hidden="true">‹</i></button>';}).join("");
+  const title=s.found?tr("src",{tf:[...new Set(s.found.map(f=>f.tf.toUpperCase()))].join(" / ")})+" · "+s.found.length:tr("none",s.v);
+  list.innerHTML='<div class="nxb-head"><span>'+esc(title)+"</span>"+xBtn()+"</div>"+(s.near?"<small>"+esc(pt("near"))+"</small>":"")+rows;
 }
 function renderLog(){
   const all=nexfxReadTrades(),n=list=>all.filter(t=>list.includes(t.status)).length;
@@ -13106,15 +13164,19 @@ function renderLog(){
 function render(){
   shownLang=language;
   box.querySelectorAll("[data-k]").forEach(n=>{n.textContent=tr(n.dataset.k);});
+  el("nxbTf").hidden=market!=="crypto";
+  box.querySelectorAll("#nxbTf button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tf===botTf?"true":"false"));
   el("nxbAlert").textContent=tr(alertTimer?"alertOff":"alertOn");el("nxbAlert").setAttribute("aria-pressed",alertTimer?"true":"false");
   el("nxbAlert").title=tr("alertNote");
   el("nxbHide").hidden=!drawing&&!hidden;el("nxbHide").textContent=tr(drawing?"hide":"unhide");
   renderCard();renderList();renderLog();renderPerf();
-  if(alertTimer){const card=el("nxbList");if(card.hidden){card.hidden=false;card.textContent=tr("alertNote");}}
 }
 box.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.id==="nxbDraw")analyzeAndDraw();
+  if(b.dataset.close!=null)closePanel();
+  else if(b.dataset.tf){setBotTf(b.dataset.tf);setChartTf(b.dataset.tf);}
+  else if(b.dataset.go){setBotTf(b.dataset.go);setChartTf(b.dataset.go);}
+  else if(b.id==="nxbDraw")analyzeAndDraw();
   else if(b.id==="nxbScan")scan(false);
   else if(b.id==="nxbAlert")toggleAlerts();
   else if(b.id==="nxbHide")toggleDrawing();
@@ -13129,12 +13191,17 @@ setInterval(()=>{
   weakNote();renderOpinion();
   if(perfState&&!busy&&(perfState.key?market==="crypto":perfState.symbol!==selected[2])){perfState=null;renderPerf();}
   const c=cardState;
-  if(c&&c.analysis&&c.symbol!==selected[2]){clearDrawing();cardState=null;render();}
-  else if(c&&c.d&&!busy&&!c.redraw&&(c.d.tf!==tfNow()||c.d.series!==nexfxCryptoCandleSeries)&&(!c.retry||Date.now()>c.retry)){
-    // same coin on another chart: the same signal and levels are drawn again there
-    if(drawing){clearDrawing();hidden=null;}
-    c.redraw=true;
-    drawCard(c).catch(e=>console.warn("NEXFX redraw:",e)).then(ok=>{c.redraw=false;c.retry=ok?0:Date.now()+3000;});
+  // picking 1H or 4H on the chart switches the bot to that frame
+  if(!busy&&market==="crypto"&&tfNow()!==lastTf&&SOURCES.includes(tfNow())&&tfNow()!==botTf)setBotTf(tfNow());
+  if(!busy)lastTf=tfNow();
+  if(cardState&&cardState.analysis&&cardState.symbol!==selected[2]){clearDrawing();cardState=null;render();}
+  else if(cardState&&cardState.analysis&&!busy){
+    const k=cardState,own=k.market!=="crypto"||tfNow()===k.srcTf;
+    if(!own){if(drawing||hidden){clearDrawing();hidden=null;}if(k.shown!==tfNow()){k.shown=tfNow();k.d=null;render();}}
+    else if(!k.redraw&&!hidden&&(!k.d||k.d.tf!==tfNow()||k.d.series!==nexfxCryptoCandleSeries)&&(!k.retry||Date.now()>k.retry)){
+      k.shown=null;k.redraw=true;
+      drawCard(k).catch(e=>console.warn("NEXFX redraw:",e)).then(ok=>{k.redraw=false;k.retry=ok?0:Date.now()+3000;});
+    }
   }
   if(language!==shownLang){if(drawing)paint();render();return;}
   if(drawing){const x=nexfxCryptoCandleSeries&&nexfxCryptoCandleSeries.data?nexfxCryptoCandleSeries.data():[];if(x.length)drawing.lastTime=x[x.length-1].time;}
