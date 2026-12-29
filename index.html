@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.39 · 2026-12-29</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.40 · 2026-12-29</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -5476,7 +5476,21 @@ async function nexfxRefreshTradesFromServer(){
 }
 function nexfxTradeSourceLabel(source){return source==="bot"?"🤖 Bot":source==="technical"?"فني":source==="auto"?"تلقائي":source==="external"?"توصية مستوردة":"يدوي"}
 function nexfxTradeStatusLabel(status){return ({pending:"بانتظار الدخول",open:"مفتوحة",tp1:"تم تحقيق TP1 — متابعة الهدف الثاني",win:"مغلقة — ربح",loss:"مغلقة — وقف خسارة",expired:"انتهت صلاحية التوصية قبل الدخول — لم تُفتح",cancelled:"أُلغيت يدوياً قبل الدخول",canceled:"أُلغيت يدوياً قبل الدخول",review:"مراجعة لازمة",closed:"مغلقة يدوياً"})[status]||status}
-function nexfxTradeNumber(value,trade){if(value===null||value===undefined||value==="")return "—";const n=Number(value);return Number.isFinite(n)?nexfxFormatLevel(n,trade&&trade.feed==="fx"?trade.symbol:""):"—"}
+// Crypto records show the same number of decimals as the exchange price (read from the trade's own market prices),
+// never the long tail that targets get from being calculated.
+function nexfxTradeDecimals(trade){
+  if(!trade||trade.feed==="fx"||!nexfxTradeIsUsd(trade))return null;
+  const count=v=>{const n=Number(v);return n>0?(n.toFixed(8).replace(/0+$/,"").split(".")[1]||"").length:0;};
+  const entry=Number(trade.entry),min=entry>0&&entry<1?4:2;
+  return Math.min(8,Math.max(min,count(trade.entry),count(trade.signalPrice),count(trade.lastPrice)));
+}
+function nexfxTradeNumber(value,trade){
+  if(value===null||value===undefined||value==="")return "—";
+  const n=Number(value);if(!Number.isFinite(n))return "—";
+  const d=nexfxTradeDecimals(trade);
+  if(d!==null)return n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  return nexfxFormatLevel(n,trade&&trade.feed==="fx"?trade.symbol:"");
+}
 function nexfxTradeCurrentDisplayPrice(trade){
   const symbol=String(trade&&trade.symbol||"").toUpperCase();
   const live=nexfxTradeLivePrices.get(symbol);
@@ -5636,7 +5650,7 @@ const nexfxCopiedWords={ar:"✓ تم النسخ",en:"✓ Copied",fr:"✓ Copié"
 function nexfxTradeCopyText(t){
   const w=new Date(Number(t.signalAt||t.createdAt)),two=n=>String(n).padStart(2,"0"),off=-w.getTimezoneOffset(),
     stamp=w.getFullYear()+"-"+two(w.getMonth()+1)+"-"+two(w.getDate())+" "+two(w.getHours())+":"+two(w.getMinutes())+" UTC"+(off<0?"-":"+")+two(Math.floor(Math.abs(off)/60))+":"+two(Math.abs(off)%60);
-  const level=v=>formatMarketPrice(v).replace(/,/g,"");
+  const level=v=>(t.feed==="fx"?formatMarketPrice(v):nexfxTradeNumber(v,t)).replace(/,/g,"");
   const state={pending:"WAITING",open:"ACTIVE",tp1:"FIRST TARGET HIT",win:"WON",loss:"LOST",closed:"CLOSED MANUALLY",expired:"EXPIRED",cancelled:"CANCELLED",review:"NEEDS REVIEW"}[t.status]||String(t.status).toUpperCase();
   return [t.pair,"TIMEFRAME: "+t.timeframe,"DATE: "+stamp,String(t.direction).toUpperCase(),"Entry: "+level(t.entry),"SL: "+level(t.stop),"TP1: "+level(t.tp1),"TP2: "+level(t.tp2),"Record: "+state].join("\n");
 }
@@ -5693,10 +5707,10 @@ function nexfxToPoints(trade,value){
   if(value===null||!trade||trade.feed!=="fx")return value;
   return Math.round(value/nexfxSpreadPoint(String(trade.symbol||"").toUpperCase()));
 }
-function nexfxTradePointText(value){
+function nexfxTradePointText(value,trade){
   if(value===null||!Number.isFinite(value))return "—";
   const rounded=Math.abs(value)<1e-10?0:value;
-  return (rounded>0?"+":"")+(Number.isInteger(rounded)?String(rounded):nexfxTradeNumber(rounded));
+  return (rounded>0?"+":"")+(Number.isInteger(rounded)?String(rounded):nexfxTradeNumber(rounded,trade));
 }
 const NEXFX_OPEN_WITH="دخلت الصفقة، والسعر حالياً ماشي معها (ربح مؤقت). لسا ما وصل الهدف.|Entered; price is moving with the trade (open profit). Target not reached yet.|Entrée faite ; le prix va dans le bon sens (gain latent). Objectif pas encore atteint.|İşleme girildi; fiyat lehte (geçici kâr). Hedefe henüz ulaşılmadı.|Eingestiegen; Kurs läuft mit dem Trade (Buchgewinn). Ziel noch offen.|Entrada hecha; el precio va a favor (ganancia abierta). Aún sin objetivo.|Entrou; o preço está a favor (lucro aberto). Alvo ainda não atingido.|Entrata fatta; il prezzo va a favore (profitto aperto). Obiettivo non raggiunto.|Вход выполнен; цена идёт в нужную сторону (плавающая прибыль). Цель не достигнута.|已入场，价格朝有利方向走（浮盈），尚未到目标。|エントリー済み。価格は有利な方向です（含み益）。目標未達。|진입함. 가격이 유리하게 움직이는 중(평가 이익). 목표 미도달.|सौदा शुरू; कीमत पक्ष में है (अस्थायी लाभ)। लक्ष्य बाकी।|Sudah masuk; harga searah (untung sementara). Target belum tercapai.|Ingestapt; koers gaat de goede kant op (open winst). Doel nog niet bereikt.";
 const NEXFX_OPEN_AGAINST="دخلت الصفقة، والسعر ارتد عكسها (خسارة مؤقتة). إذا وصل الوقف تنحسب خاسرة.|Entered; price has turned against the trade (open loss). If it reaches the stop it counts as a loss.|Entrée faite ; le prix s'est retourné (perte latente). Au stop, c'est une perte.|İşleme girildi; fiyat aleyhe döndü (geçici zarar). Stopa gelirse zarar sayılır.|Eingestiegen; Kurs läuft gegen den Trade (Buchverlust). Am Stop zählt er als Verlust.|Entrada hecha; el precio se giró en contra (pérdida abierta). Si llega al stop, cuenta como pérdida.|Entrou; o preço virou contra (perda aberta). No stop, conta como perda.|Entrata fatta; il prezzo va contro (perdita aperta). Allo stop conta come perdita.|Вход выполнен; цена развернулась против (плавающий убыток). На стопе — убыток.|已入场，价格反向（浮亏）。触及止损则记为亏损。|エントリー済み。価格は逆行中（含み損）。損切りに達すると負けになります。|진입함. 가격이 반대로 움직임(평가 손실). 손절에 닿으면 손실 처리.|सौदा शुरू; कीमत उलटी दिशा में (अस्थायी घाटा)। स्टॉप लगा तो हार गिनी जाएगी।|Sudah masuk; harga berbalik (rugi sementara). Jika kena stop dihitung rugi.|Ingestapt; koers draaide tegen (open verlies). Bij de stop telt het als verlies.";
@@ -5750,7 +5764,7 @@ function renderTradeMonitor(){
   const realizedWins=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.max(0,nexfxToPoints(t,value)));},0);
   const realizedLosses=realizedItems.reduce((sum,t)=>{const value=nexfxTradeStoredResult(t);return sum+(value===null?0:Math.abs(Math.min(0,nexfxToPoints(t,value))));},0);
   const floating=all.filter(t=>["open","tp1"].includes(t.status)).reduce((sum,t)=>sum+(nexfxToPoints(t,nexfxTradePointValue(t))||0),0);
-  const setPointStat=(id,value,tone)=>{const el=$(id);if(el){el.textContent=nexfxTradePointText(value);el.className=tone||"";}};
+  const setPointStat=(id,value,tone)=>{const el=$(id);if(el){el.textContent=nexfxTradePointText(Number.isInteger(value)?value:Number(value.toPrecision(4)));el.className=tone||"";}};
   setPointStat("tradePointsWins",realizedWins,"tone-positive");setPointStat("tradePointsLosses",-realizedLosses,"tone-negative");setPointStat("tradePointsNet",realizedWins-realizedLosses,(realizedWins-realizedLosses)>=0?"tone-positive":"tone-negative");setPointStat("tradePointsFloating",floating,floating>=0?"tone-positive":"tone-negative");
   const expandedTradeIds=new Set(Array.from(body.querySelectorAll(".nexfx-trade-row[open]")).map(el=>el.dataset.tradeId).filter(Boolean));
   const activeItems=sourceItems.filter(t=>["pending","open","tp1","review"].includes(t.status));
@@ -5781,7 +5795,7 @@ function renderTradeMonitor(){
       const main=document.createElement("span");main.className="nexfx-trade-row-main";
       const pair=document.createElement("b");pair.className="nexfx-trade-pair";pair.textContent=t.pair||t.symbol||"—";
       const meta=document.createElement("small");meta.textContent=(t.timeframe||"الفريم غير مسجل")+" · "+nexfxTradeSourceLabel(t.source)+" · "+nexfxFormatIstanbulDateTime(t.closedAt||t.createdAt||Date.now());main.append(pair,meta);
-      const result=document.createElement("span");result.className="nexfx-trade-row-points "+(points===null?"tone-muted":points>=0?"tone-positive":"tone-negative");result.textContent=points===null?"—":nexfxTradePointText(points)+" نقطة";
+      const result=document.createElement("span");result.className="nexfx-trade-row-points "+(points===null?"tone-muted":points>=0?"tone-positive":"tone-negative");result.textContent=points===null?"—":nexfxTradePointText(points,t)+" نقطة";
       const status=document.createElement("span");status.className="nexfx-trade-row-status st-"+(t.status||"pending");status.textContent=nexfxTradeStory(t).label;
       const chevron=document.createElement("span");chevron.className="nexfx-trade-chevron";chevron.textContent="⌄";summary.append(direction,main,result,status,chevron);
       const story=nexfxTradeStory(t);if(story.text){const line=document.createElement("span");line.className="nexfx-trade-story"+(story.warn?" is-warn":"");line.textContent=story.text;summary.appendChild(line);}
@@ -5789,7 +5803,7 @@ function renderTradeMonitor(){
       const detail=document.createElement("div");detail.className="nexfx-trade-row-details";const grid=document.createElement("div");grid.className="nexfx-trade-card-grid";
       const addTile=(label,value,iconName,tone="neutral")=>{const tile=document.createElement("div");tile.className="nexfx-trade-tile tone-"+tone;const small=document.createElement("small");small.append(makeIcon(iconName,tone),document.createTextNode(label));const b=document.createElement("b");b.textContent=value;tile.append(small,b);grid.appendChild(tile);};
       addTile("سعر الدخول",nxUsd(nexfxTradeNumber(t.entry,t)),"entry","entry");addTile(closed?(t.splitExit?"إغلاق النصف الثاني":"سعر الإغلاق"):"السعر الحالي",nxUsd(nexfxTradeNumber(closed?t.exitPrice:nexfxTradeCurrentDisplayPrice(t),t)),closed?"exit":"price",closed?(t.status==="win"?"gold":t.status==="loss"?"loss":"neutral"):"neutral");
-      addTile(t.status==="tp1"||t.splitExit?"الوقف (صار على الدخول)":"وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.status==="tp1"||t.splitExit?t.entry:t.stop,t)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1,t)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2,t)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points),"points",points===null?"neutral":points>=0?"profit":"loss");
+      addTile(t.status==="tp1"||t.splitExit?"الوقف (صار على الدخول)":"وقف الخسارة (حماية رأس المال)",nxUsd(nexfxTradeNumber(t.status==="tp1"||t.splitExit?t.entry:t.stop,t)),"stop","stop");addTile("الهدف الأول TP1 (جني ربح)",nxUsd(nexfxTradeNumber(t.tp1,t)),"target","profit");addTile("الهدف الثاني TP2",nxUsd(nexfxTradeNumber(t.tp2,t)),"target","profit");addTile("النقاط",points===null?"—":nexfxTradePointText(points,t),"points",points===null?"neutral":points>=0?"profit":"loss");
       if(t.mt5)addTile("السبريد المحتسب (نقاط MT5)",String(Math.round(nexfxTradeSpread(t)/nexfxSpreadPoint(String(t.symbol||"").toUpperCase()))),"price","gold");
       addTile("الفريم الزمني",t.timeframe||"غير مسجل","calendar","gold");addTile("سعر الإشارة",t.signalPrice==null?"غير متاح":nxUsd(nexfxTradeNumber(t.signalPrice,t)),"price","entry");addTile("وقت الإشارة",t.signalAt?nexfxFormatIstanbulDateTime(t.signalAt):"غير مسجل","clock","gold");
       addTile("المحرك",nexfxTradeSourceLabel(t.source),"source","gold");addTile("الزوج",t.pair||t.symbol||"—","pair","gold");addTile("الاتجاه",t.direction==="buy"?"شراء":"بيع",t.direction==="buy"?"buy":"sell",t.direction==="buy"?"buy":"sell");if(t.direction==="sell"&&(t.symbol||"").toUpperCase().endsWith("USDT"))addTile("تنبيه البيع","إشارة بيع للمراقبة أو العقود الآجلة؛ ليست أمراً للبيع الفوري على Binance Spot","source","neutral");
@@ -12747,7 +12761,7 @@ function zones(){
   const label=(y,color,text)=>'<text x="8" y="'+y+'" fill="'+color+'" font-size="13" font-weight="700" stroke="#041020" stroke-width="3" paint-order="stroke">'+esc(text)+"</text>";
   const side=d.trade?d.direction:"wait";
   svg+=label(18,side==="buy"?"#35d18c":side==="sell"?"#ff6b74":"#cbd5e1",d.name+" · "+tr(side).split(" — ")[0]+(side==="buy"?" ▲":side==="sell"?" ▼":""));
-  if(!drawingNow){let top=36,bottom=H-10;
+  if(!drawingNow){let top=36,bottom=H-48;
     for(const [price,color,key] of planOf(d).concat([[d.support,"#94a3b8","sup"],[d.resistance,"#94a3b8","res"]].filter(x=>x[0]>0))){const y=Y(price);if(y==null)continue;
       if(y<0){svg+=label(top,color,"↑ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");top+=17;}
       else if(y>H){svg+=label(bottom,color,"↓ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");bottom-=17;}}}
