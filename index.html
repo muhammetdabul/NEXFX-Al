@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.37 · 2026-12-29</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.38 · 2026-12-29</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12656,12 +12656,14 @@ function clearDrawing(){
 }
 function extend(d){
   const extra=(d.trade?[d.entry,d.stop,d.tp1,d.tp2]:[d.trigger&&d.trigger.level]).concat(detailed?[d.support,d.resistance]:[]).filter(v=>v>0);
-  d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;return {priceRange:{minValue:Math.min(r.priceRange.minValue,...extra),maxValue:Math.max(r.priceRange.maxValue,...extra)},margins:r.margins};}});
+  // levels stretch the scale by a third at most, so the candles stay readable; farther ones are named at the edge
+  d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;const lo=r.priceRange.minValue,hi=r.priceRange.maxValue,room=(hi-lo)*0.35;
+    return {priceRange:{minValue:Math.min(lo,...extra.map(v=>Math.max(v,lo-room))),maxValue:Math.max(hi,...extra.map(v=>Math.min(v,hi+room)))},margins:r.margins};}});
 }
 // Empty space after the last candle, where the expected path is sketched.
 function makeRoom(){
   try{const d=drawing,ts=nexfxCryptoChart.timeScale(),r=ts.getVisibleLogicalRange(),n=nexfxCryptoCandleSeries.data().length;
-    const width=r?Math.max(90,Math.min(130,r.to-r.from)):90,plot=Math.max(200,$("tradingviewChart").clientWidth-70),room=Math.round(Math.min(width*0.42,Math.max(6,width*150/plot)));
+    const width=r?Math.max(48,Math.min(110,r.to-r.from)):60,plot=Math.max(200,$("tradingviewChart").clientWidth-70),room=Math.round(Math.min(width*0.42,Math.max(6,width*150/plot)));
     if(d&&d.offset==null)d.offset=(ts.options&&ts.options().rightOffset)||0;
     ts.applyOptions({rightOffset:room});ts.setVisibleLogicalRange({from:n-1+room-width,to:n-1+room});}catch(_){}
 }
@@ -12673,7 +12675,7 @@ function toggleDrawing(){
 }
 // the levels in the order they are drawn
 function planOf(d){
-  if(d.trade)return [[d.entry,"#f2b90d","entry",2],[d.stop,"#ff6b74","stop",2],[d.tp1,"#35d18c","tp1",1],[d.tp2,"#35d18c","tp2",1]];
+  if(d.trade)return [[d.entry,"#e2e8f0","entry",1],[d.stop,"#ff6b74","stop",1],[d.tp1,"#35d18c","tp1",1],[d.tp2,"#35d18c","tp2",1]];
   const w=d.trigger;return w?[[w.level,w.side==="buy"?"#35d18c":"#ff6b74",w.side==="buy"?(w.below?"buyBelow":"buyAbove"):(w.below?"sellBelow":"sellAbove"),2]]:[];
 }
 const PEN=3200;
@@ -12691,7 +12693,7 @@ function paint(){
   d.lines.forEach(l=>{try{s.removePriceLine(l);}catch(_){}});d.lines=[];
   const add=(price,color,title,style,width)=>{if(price>0)d.lines.push(s.createPriceLine({price,color,title,lineStyle:style,lineWidth:width,axisLabelVisible:true}));};
   const near=v=>!d.trade&&d.trigger&&v>0&&Math.abs(v-d.trigger.level)/v<0.003;
-  if(detailed&&!(d.step<9)){const risk=Math.abs(d.entry-d.stop),crowd=v=>near(v)||(d.trade&&[d.entry,d.stop,d.tp1,d.tp2].some(x=>Math.abs(v-x)<risk*0.3));if(!crowd(d.support))add(d.support,"#38bdf8",tr("sup"),0,1);if(!crowd(d.resistance))add(d.resistance,"#c084fc",tr("res"),0,1);}
+  if(detailed&&!(d.step<9)){const risk=Math.abs(d.entry-d.stop),crowd=v=>near(v)||(d.trade&&[d.entry,d.stop,d.tp1,d.tp2].some(x=>Math.abs(v-x)<risk*0.3));if(!crowd(d.support))add(d.support,"#64748b",tr("sup"),0,1);if(!crowd(d.resistance))add(d.resistance,"#64748b",tr("res"),0,1);}
   planOf(d).slice(0,d.step<9?d.step:9).forEach(([price,color,key,width])=>add(price,color,tr(key),2,width));
   const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
   const marks=(s.nexfxBaseMarkers||[]).slice();
@@ -12710,12 +12712,12 @@ function zones(){
   let x=X(d.lastTime);const lastX=x==null?W*0.75:x;
   let svg="";
   const drawingNow=d.step<9;
-  if(drawingNow){const cur=planOf(d)[d.step-1];if(cur)svg+='<text x="'+f(W/2)+'" y="22" text-anchor="middle" fill="'+cur[1]+'" font-size="14" font-weight="700">✏️ '+esc(tr(cur[2]))+"</text>";}
+  if(drawingNow){const cur=planOf(d)[d.step-1];if(cur)svg+='<text x="'+f(W/2)+'" y="40" text-anchor="middle" fill="'+cur[1]+'" font-size="14" font-weight="700">✏️ '+esc(tr(cur[2]))+"</text>";}
   if(d.trade&&!drawingNow){
     const left=Math.max(0,Math.min(lastX,W*0.82));
     const band=(a,b,color)=>{const ya=Y(a),yb=Y(b);if(ya==null||yb==null)return "";const top=Math.max(0,Math.min(ya,yb)),bottom=Math.min(H,Math.max(ya,yb));
       return bottom>top?'<rect data-zone x="'+f(left)+'" y="'+f(top)+'" width="'+f(W-left)+'" height="'+f(bottom-top)+'" fill="'+color+'"/>':"";};
-    svg+=band(d.entry,d.tp2,"rgba(22,163,106,.18)")+band(d.entry,d.stop,"rgba(224,82,96,.18)");
+    svg+=band(d.entry,d.tp2,"rgba(22,163,106,.09)")+band(d.entry,d.stop,"rgba(224,82,96,.09)");
   }
   let closes=false;try{closes=["line","area"].includes(JSON.parse(localStorage.getItem("nexfx.type.v1")||"{}").type);}catch(_){}
   const pts=d.zig.map(p=>{const px=X(p.time),py=Y(closes?p.close:p.price);return px==null||py==null||px<0?null:[px,py,p.high];}).filter(Boolean);
@@ -12724,9 +12726,9 @@ function zones(){
   if(pts.length>1&&done>0){
     const k=done*(pts.length-1),m=Math.floor(k),line=pts.slice(0,m+1);
     if(m<pts.length-1){const a=pts[m],b=pts[m+1],q=k-m;line.push([a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]);}
-    svg+='<polyline data-zig points="'+line.map(q=>f(q[0])+","+f(q[1])).join(" ")+'" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round" opacity=".85"/>';
-    for(const q of pts.slice(0,m+1))svg+='<circle cx="'+f(q[0])+'" cy="'+f(q[1])+'" r="3.5" fill="'+(q[2]?"#ff6b74":"#35d18c")+'"/>';
-    if(done<1){const tip=line[line.length-1];svg+='<text x="'+f(tip[0])+'" y="'+f(tip[1]-4)+'" font-size="18">✏️</text>';}
+    svg+='<polyline data-zig points="'+line.map(q=>f(q[0])+","+f(q[1])).join(" ")+'" fill="none" stroke="#cbd5e1" stroke-width="1.2" stroke-linejoin="round" opacity="'+(done<1?".8":".4")+'"/>';
+    for(const q of pts.slice(0,m+1))svg+='<circle cx="'+f(q[0])+'" cy="'+f(q[1])+'" r="2" fill="#cbd5e1" opacity=".7"/>';
+    if(done<1){const tip=line[line.length-1];svg+='<circle cx="'+f(tip[0])+'" cy="'+f(tip[1])+'" r="3.5" fill="#fff"/>';}
   }
   // Expected path: only a sketch of where the levels are, never a promise.
   const startY=d.price>0?Y(d.price):null;
@@ -12740,12 +12742,19 @@ function zones(){
     const goal=d.trade?d.tp2:d.trigger&&d.trigger.level,gy=goal>0?Y(goal):null;
     if(gy!=null){const up=d.trade?d.direction==="buy":d.trigger.side==="buy";svg+=arrow([from,startY],[end,cl(gy)],up?"#35d18c":"#ff6b74");}
   }
+  const label=(y,color,text)=>'<text x="8" y="'+y+'" fill="'+color+'" font-size="13" font-weight="700" stroke="#041020" stroke-width="3" paint-order="stroke">'+esc(text)+"</text>";
+  const side=d.trade?d.direction:"wait";
+  svg+=label(18,side==="buy"?"#35d18c":side==="sell"?"#ff6b74":"#cbd5e1",d.name+" · "+tr(side).split(" — ")[0]+(side==="buy"?" ▲":side==="sell"?" ▼":""));
+  if(!drawingNow){let top=36,bottom=H-10;
+    for(const [price,color,key] of planOf(d)){const y=Y(price);if(y==null)continue;
+      if(y<0){svg+=label(top,color,"↑ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");top+=17;}
+      else if(y>H){svg+=label(bottom,color,"↓ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");bottom-=17;}}}
   const html='<svg width="'+W+'" height="'+H+'" style="display:block;overflow:hidden">'+svg+"</svg>";
   if(z.dataset.svg!==html){z.dataset.svg=html;z.innerHTML=html;}
 }
 // Peak-to-low line through the real swings only: moves smaller than 1.5 ATR are ignored.
 function findZigzag(candles){
-  const rows=candles.slice(-150),pts=[],min=(calculateAtr(candles,14)||0);
+  const rows=candles.slice(-150),pts=[],min=(calculateAtr(candles,14)||0)*1.3;
   for(let i=2;i<rows.length-2;i++){const c=rows[i];
     const low=c.low<rows[i-1].low&&c.low<rows[i-2].low&&c.low<=rows[i+1].low&&c.low<=rows[i+2].low;
     const high=c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high;
@@ -12757,7 +12766,7 @@ function findZigzag(candles){
   // the line ends at the latest candle
   const last=candles[candles.length-1],tail=pts[pts.length-1];
   if(tail&&tail.time<sec(last.time))pts.push({time:sec(last.time),price:last.close,close:last.close,high:last.close>tail.price});
-  return pts.slice(-14);
+  return pts.slice(-8);
 }
 // A marker is drawn only when it really happened in the last completed candles.
 function findSignal(candles,up,price){
@@ -12789,6 +12798,9 @@ async function candlesOf(asset,marketName,tf){
   cache.set(key,{candles,until:Math.max(Date.now()+20000,Math.min(next,Date.now()+step))});
   return candles;
 }
+// as many decimals as the exchange sends for this coin, never a long tail of digits
+const decimalsOf=candles=>Math.min(8,candles.slice(-200).reduce((d,c)=>[c.open,c.high,c.low,c.close].reduce((m,v)=>Math.max(m,(Number(v).toFixed(8).replace(/0+$/,"").split(".")[1]||"").length),d),2));
+const priceText=(v,d)=>d==null?nexfxFormatLevel(v,""):Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const isStale=(candles,tf)=>Date.now()/1000-sec(candles[candles.length-1].time)>(TFSEC[tf]||3600)*3+120;
 function series(c,rule){
   const n=c.length,cl=c.map(x=>x.close),atr=new Array(n).fill(0),ema_=new Array(n),ma=new Array(n),sd=new Array(n),vm=new Array(n);
@@ -12836,12 +12848,12 @@ async function botAnalysis(asset,marketName){
   if(marketName!=="crypto"&&!liveEntry)return {closed:true};
   const crypto=marketName==="crypto",last=pick.candles[pick.candles.length-1];
   const entry=liveEntry?liveEntry.price:last.close,distance=pick.atr*(crypto?RULES[tf].stop:(NEXFX_STOP_ATR[marketName]||NEXFX_STOP_ATR.other)),direction=pick.direction,far=crypto?2:1;
-  const fx=!crypto?nexfxForexSymbolFromAsset(asset):"",fmt=n=>nexfxFormatLevel(n,marketName==="forex"?fx:""),way=direction==="sell"?-1:1,trade=direction!=="neutral";
+  const fx=!crypto?nexfxForexSymbolFromAsset(asset):"",dec=crypto?decimalsOf(pick.candles):null,fmt=n=>crypto?priceText(n,dec):nexfxFormatLevel(n,marketName==="forex"?fx:""),way=direction==="sell"?-1:1,trade=direction!=="neutral";
   const a={pair:asset[0],mode:"technical",origin:"bot",direction,entry:fmt(entry),stop:trade?fmt(entry-way*distance):"—",tp1:trade?fmt(entry+way*distance*far):"—",tp2:trade?fmt(entry+way*distance*far*2):"—",
     timeframe:tf,asOf:new Date(sec(pick.time)*1000).toISOString(),generatedAt:Date.now(),signalPrice:entry,livePrice:entry,filterReason:pick.filterReason,filterLevel:pick.filterLevel};
   if(fx){a.feed="fx";a.market=marketName;a.symbol=fx;}
   const waits=!trade&&pick.wait?[Object.assign({tf,gap:Math.abs(pick.wait.level-entry)},pick.wait)]:[];
-  return {analysis:a,srcTf:tf,price:entry,waits};
+  return {analysis:a,srcTf:tf,price:entry,waits,dec};
 }
 // Levels, swings and arrows come from the chart that is open; entry, stop and targets from the signal frame.
 async function drawCard(c,animate){
@@ -12855,6 +12867,7 @@ async function drawCard(c,animate){
     entry:num(a.entry),stop:num(a.stop),tp1:num(a.tp1),tp2:num(a.tp2),lastTime:null,price,swings:[],signals:[],zig:findZigzag(candles),
     trigger:trade?null:c.waits[0]||null};
   d.swings=d.zig.slice(-4);
+  d.dec=c.dec;d.name=a.pair.replace("/USDT","")+" · "+lab(c.srcTf);
   d.signals=trade?[findSignal(candles,a.direction==="buy",price)].filter(Boolean):[findSignal(candles,true,price),findSignal(candles,false,price)].filter(Boolean).sort((x,y)=>y.time-x.time).slice(0,1);
   const data=d.series.data();d.lastTime=data[data.length-1].time;
   extend(d);
@@ -12917,7 +12930,7 @@ function renderCard(){
   if(c.key){card.innerHTML='<div class="nxb-head"><span>'+esc(tr(c.key,c.v))+"</span>"+xBtn()+"</div>";return;}
   const a=c.analysis,crypto=c.market==="crypto",trade=a.direction==="buy"||a.direction==="sell",side=trade?a.direction:"wait";
   const d=c.d;if(!d){card.innerHTML='<div class="nxb-head"><span>'+esc(tr("working"))+"</span>"+xBtn()+"</div>";return;}
-  const fmt=v=>nexfxFormatLevel(v,a.feed==="fx"?a.symbol:"");
+  const fmt=v=>crypto?priceText(v,c.dec):nexfxFormatLevel(v,a.feed==="fx"?a.symbol:"");
   const line=(text,cls)=>"<div"+(cls?' class="'+cls+'"':"")+">"+esc(text)+"</div>";
   const tag=trade?tr(side):tr("wait");
   let html='<div class="nxb-head"><span><b class="nxb-tag nxb-t-'+side+'">'+esc(tag)+'</b> <strong dir="ltr">'+esc(a.pair)+'</strong> <span class="nxb-src" dir="ltr">'+esc(lab(c.srcTf))+"</span></span>"+xBtn()+"</div>";
@@ -13120,7 +13133,7 @@ async function scan(auto){
           if(isStale(f.candles,tf)){stale++;continue;}
           ok++;
           if(f.direction!=="neutral"){hit={asset,direction:f.direction,market:marketName,tf,time:sec(last.time)};break;}
-          if(f.wait){const n={asset,market:marketName,tf,side:f.wait.side,below:f.wait.below,level:f.wait.level,gap:Math.abs(f.wait.level-last.close)/last.close*100};if(!closest||n.gap<closest.gap)closest=n;}
+          if(f.wait){const n={asset,market:marketName,tf,side:f.wait.side,below:f.wait.below,level:f.wait.level,dec:marketName==="crypto"?decimalsOf(f.candles):null,gap:Math.abs(f.wait.level-last.close)/last.close*100};if(!closest||n.gap<closest.gap)closest=n;}
         }
         if(!hit&&closest)near.push(closest);
         return hit;
@@ -13223,7 +13236,7 @@ function renderList(){
   const rows=(s.found||s.near).map((f,i)=>{
     const coin=esc(f.asset[0].split("/")[0]);
     const info=s.found?'<b class="nxb-tag nxb-t-'+f.direction+'">'+esc(tr(f.direction))+'</b><span class="nxb-src" dir="ltr">'+esc(lab(f.tf))+"</span>"
-      :'<span class="nxb-lv nxb-'+f.side+'">'+esc(tr(f.side==="buy"?(f.below?"buyBelow":"buyAbove"):(f.below?"sellBelow":"sellAbove")))+' <span dir="ltr">'+esc(nexfxFormatLevel(f.level,""))+'</span></span><span class="nxb-src" dir="ltr">'+f.gap.toFixed(1)+"%</span>";
+      :'<span class="nxb-lv nxb-'+f.side+'">'+esc(tr(f.side==="buy"?(f.below?"buyBelow":"buyAbove"):(f.below?"sellBelow":"sellAbove")))+' <span dir="ltr">'+esc(priceText(f.level,f.dec))+'</span></span><span class="nxb-src" dir="ltr">'+f.gap.toFixed(1)+"%</span>";
     return '<button type="button" class="nxb-opp" data-i="'+i+'"><strong dir="ltr">'+coin+"</strong>"+info+'<i aria-hidden="true">‹</i></button>';}).join("");
   const title=s.found?tr("src",{tf:[...new Set(s.found.map(f=>lab(f.tf)))].join(" / ")})+" · "+s.found.length:tr("none",s.v);
   list.innerHTML='<div class="nxb-head"><span>'+esc(title)+"</span>"+xBtn()+"</div>"+(s.near?"<small>"+esc(pt("near"))+"</small>":"")+rows;
