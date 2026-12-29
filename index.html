@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.38 · 2026-12-29</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.39 · 2026-12-29</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12655,7 +12655,7 @@ function clearDrawing(){
   try{d.lines.forEach(l=>d.series.removePriceLine(l));d.series.setMarkers(d.series.nexfxBaseMarkers||[]);d.series.applyOptions({autoscaleInfoProvider:original=>original()});}catch(e){console.warn("NEXFX bot clear:",e);}
 }
 function extend(d){
-  const extra=(d.trade?[d.entry,d.stop,d.tp1,d.tp2]:[d.trigger&&d.trigger.level]).concat(detailed?[d.support,d.resistance]:[]).filter(v=>v>0);
+  const extra=(d.trade?[d.entry,d.stop,d.tp1,d.tp2]:[d.trigger&&d.trigger.level]).concat([d.support,d.resistance]).filter(v=>v>0);
   // levels stretch the scale by a third at most, so the candles stay readable; farther ones are named at the edge
   d.series.applyOptions({autoscaleInfoProvider:original=>{const r=original();if(!r||!extra.length)return r;const lo=r.priceRange.minValue,hi=r.priceRange.maxValue,room=(hi-lo)*0.35;
     return {priceRange:{minValue:Math.min(lo,...extra.map(v=>Math.max(v,lo-room))),maxValue:Math.max(hi,...extra.map(v=>Math.min(v,hi+room)))},margins:r.margins};}});
@@ -12693,7 +12693,7 @@ function paint(){
   d.lines.forEach(l=>{try{s.removePriceLine(l);}catch(_){}});d.lines=[];
   const add=(price,color,title,style,width)=>{if(price>0)d.lines.push(s.createPriceLine({price,color,title,lineStyle:style,lineWidth:width,axisLabelVisible:true}));};
   const near=v=>!d.trade&&d.trigger&&v>0&&Math.abs(v-d.trigger.level)/v<0.003;
-  if(detailed&&!(d.step<9)){const risk=Math.abs(d.entry-d.stop),crowd=v=>near(v)||(d.trade&&[d.entry,d.stop,d.tp1,d.tp2].some(x=>Math.abs(v-x)<risk*0.3));if(!crowd(d.support))add(d.support,"#64748b",tr("sup"),0,1);if(!crowd(d.resistance))add(d.resistance,"#64748b",tr("res"),0,1);}
+  if(!(d.step<9)){if(!near(d.support))add(d.support,"#64748b",tr("sup"),0,1);if(!near(d.resistance))add(d.resistance,"#64748b",tr("res"),0,1);}
   planOf(d).slice(0,d.step<9?d.step:9).forEach(([price,color,key,width])=>add(price,color,tr(key),2,width));
   const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
   const marks=(s.nexfxBaseMarkers||[]).slice();
@@ -12709,6 +12709,8 @@ function zones(){
   const W=Math.max(0,host.clientWidth-scale),H=Math.max(0,host.clientHeight-axis);
   const X=t=>{try{return chart.timeScale().timeToCoordinate(t);}catch(_){return null;}},Y=p=>d.series.priceToCoordinate(p);
   const f=n=>Math.round(n*10)/10;
+  if(d.w&&Math.abs(host.clientWidth-d.w)>40){d.w=host.clientWidth;setTimeout(()=>{if(drawing===d)makeRoom();},250);}
+  d.w=d.w||host.clientWidth;
   let x=X(d.lastTime);const lastX=x==null?W*0.75:x;
   let svg="";
   const drawingNow=d.step<9;
@@ -12746,7 +12748,7 @@ function zones(){
   const side=d.trade?d.direction:"wait";
   svg+=label(18,side==="buy"?"#35d18c":side==="sell"?"#ff6b74":"#cbd5e1",d.name+" · "+tr(side).split(" — ")[0]+(side==="buy"?" ▲":side==="sell"?" ▼":""));
   if(!drawingNow){let top=36,bottom=H-10;
-    for(const [price,color,key] of planOf(d)){const y=Y(price);if(y==null)continue;
+    for(const [price,color,key] of planOf(d).concat([[d.support,"#94a3b8","sup"],[d.resistance,"#94a3b8","res"]].filter(x=>x[0]>0))){const y=Y(price);if(y==null)continue;
       if(y<0){svg+=label(top,color,"↑ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");top+=17;}
       else if(y>H){svg+=label(bottom,color,"↓ "+"\u2068"+tr(key)+"\u2069:  \u2066"+priceText(price,d.dec)+"\u2069");bottom-=17;}}}
   const html='<svg width="'+W+'" height="'+H+'" style="display:block;overflow:hidden">'+svg+"</svg>";
@@ -12754,7 +12756,7 @@ function zones(){
 }
 // Peak-to-low line through the real swings only: moves smaller than 1.5 ATR are ignored.
 function findZigzag(candles){
-  const rows=candles.slice(-150),pts=[],min=(calculateAtr(candles,14)||0)*1.3;
+  const rows=candles.slice(-150),pts=[],min=(calculateAtr(candles,14)||0)*0.8;
   for(let i=2;i<rows.length-2;i++){const c=rows[i];
     const low=c.low<rows[i-1].low&&c.low<rows[i-2].low&&c.low<=rows[i+1].low&&c.low<=rows[i+2].low;
     const high=c.high>rows[i-1].high&&c.high>rows[i-2].high&&c.high>=rows[i+1].high&&c.high>=rows[i+2].high;
@@ -12766,7 +12768,7 @@ function findZigzag(candles){
   // the line ends at the latest candle
   const last=candles[candles.length-1],tail=pts[pts.length-1];
   if(tail&&tail.time<sec(last.time))pts.push({time:sec(last.time),price:last.close,close:last.close,high:last.close>tail.price});
-  return pts.slice(-8);
+  return pts.slice(-14);
 }
 // A marker is drawn only when it really happened in the last completed candles.
 function findSignal(candles,up,price){
