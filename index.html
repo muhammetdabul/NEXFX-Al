@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.35 · 2026-12-29</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.36 · 2026-12-29</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12492,9 +12492,6 @@ body.nxapp #assetList::-webkit-scrollbar-thumb:hover,body.nxapp .assets-column .
 #nxBot .nxb-buy{color:#35d18c}#nxBot .nxb-sell{color:#ff6b74}#nxBot .nxb-wait{color:#f2b90d}
 #nxBot .nxb-warn{color:#fbbf24;font-size:13px;margin-top:8px}
 #nxBot .nxb-small{font-size:12px;opacity:.75;margin-top:8px}#nxBot .nxb-src{font-size:11px;border:1px solid #3a5075;border-radius:999px;padding:1px 8px;color:#9fb2d2}#nxBot hr{opacity:.2}
-#nxBot #nxbTf{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;color:#9fb2d2}
-#nxBot #nxbTf button{flex:1;min-height:36px;padding:4px 8px;font-size:13px}
-#nxBot #nxbTf button[aria-pressed="true"]{background:#f2b90d!important;color:#141000!important;border-color:#f2b90d!important}
 #nxBot .nxb-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 #nxBot button.nxb-x{flex:0 0 auto;min-height:32px;width:32px;padding:0;border-radius:8px;font-size:14px}
 #nxBot .nxb-tag{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px}
@@ -12616,7 +12613,7 @@ const anchor=document.querySelector("#tradingviewChart")?.closest(".tradingview-
 if(!anchor)return;
 const box=document.createElement("div");box.id="nxBot";box.setAttribute("data-nx-noi18n","");
 anchor.after(box);
-box.innerHTML='<h3 data-k="title"></h3><div id="nxbTf"><span data-k="botTf"></span><button type="button" data-tf="15m">15m</button><button type="button" data-tf="30m">30m</button><button type="button" data-tf="1h">1H</button><button type="button" data-tf="4h">4H</button></div><div id="nxbNoTf" class="nxb-small" hidden></div><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
+box.innerHTML='<h3 data-k="title"></h3><div id="nxbNoTf" class="nxb-small" hidden></div><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
 const el=id=>document.getElementById(id);
 let drawing=null,hidden=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
 const seen=new Set();
@@ -12638,6 +12635,7 @@ function setBotTf(tf){
 let detailed=false,lastTf=null;
 const supported=()=>market==="crypto"||nexfxLiveFxMode();
 const tfNow=()=>$("timeframe").value;
+const noSignals=()=>market==="crypto"&&!SOURCES.includes(tfNow());
 
 /* ---------- chart drawing ---------- */
 function clearDrawing(){
@@ -12664,15 +12662,24 @@ function toggleDrawing(){
     if(d.symbol===selected[2]&&d.tf===tfNow()&&nexfxCryptoCandleSeries){d.series=nexfxCryptoCandleSeries;d.lines=[];drawing=d;extend(d);paint();zones();}}
   render();
 }
+// the levels in the order they are drawn
+function planOf(d){
+  if(d.trade)return [[d.entry,"#f2b90d","entry",2],[d.stop,"#ff6b74","stop",2],[d.tp1,"#35d18c","tp1",1],[d.tp2,"#35d18c","tp2",1]];
+  const w=d.trigger;return w?[[w.level,w.side==="buy"?"#35d18c":"#ff6b74",w.side==="buy"?(w.below?"buyBelow":"buyAbove"):(w.below?"sellBelow":"sellAbove"),2]]:[];
+}
+async function reveal(d){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){d.step=9;paint();zones();return;}
+  for(d.step=1;d.step<=planOf(d).length;d.step++){if(drawing!==d)return;paint();zones();await new Promise(r=>setTimeout(r,600));}
+  d.step=9;if(drawing===d){paint();zones();}
+}
 function paint(){
   const d=drawing;if(!d)return;
   const s=d.series;
   d.lines.forEach(l=>{try{s.removePriceLine(l);}catch(_){}});d.lines=[];
   const add=(price,color,title,style,width)=>{if(price>0)d.lines.push(s.createPriceLine({price,color,title,lineStyle:style,lineWidth:width,axisLabelVisible:true}));};
   const near=v=>!d.trade&&d.trigger&&v>0&&Math.abs(v-d.trigger.level)/v<0.003;
-  if(detailed){if(!near(d.support))add(d.support,"#38bdf8",tr("sup"),0,1);if(!near(d.resistance))add(d.resistance,"#c084fc",tr("res"),0,1);}
-  if(!d.trade&&d.trigger){const w=d.trigger;add(w.level,w.side==="buy"?"#35d18c":"#ff6b74",tr(w.side==="buy"?(w.below?"buyBelow":"buyAbove"):(w.below?"sellBelow":"sellAbove")),2,2);}
-  if(d.trade){add(d.entry,"#f2b90d",tr("entry"),2,2);add(d.stop,"#ff6b74",tr("stop"),2,2);add(d.tp1,"#35d18c",tr("tp1"),2,1);add(d.tp2,"#35d18c",tr("tp2"),2,1);}
+  if(detailed&&!(d.step<9)){const risk=Math.abs(d.entry-d.stop),crowd=v=>near(v)||(d.trade&&[d.entry,d.stop,d.tp1,d.tp2].some(x=>Math.abs(v-x)<risk*0.3));if(!crowd(d.support))add(d.support,"#38bdf8",tr("sup"),0,1);if(!crowd(d.resistance))add(d.resistance,"#c084fc",tr("res"),0,1);}
+  planOf(d).slice(0,d.step<9?d.step:9).forEach(([price,color,key,width])=>add(price,color,tr(key),2,width));
   const data=typeof s.data==="function"?s.data():[],times=new Set(data.map(b=>b.time));
   const marks=(s.nexfxBaseMarkers||[]).slice();
   marks.sort((a,b)=>a.time-b.time);
@@ -12689,7 +12696,9 @@ function zones(){
   const f=n=>Math.round(n*10)/10;
   let x=X(d.lastTime);const lastX=x==null?W*0.75:x;
   let svg="";
-  if(d.trade){
+  const drawingNow=d.step<9;
+  if(drawingNow){const cur=planOf(d)[d.step-1];if(cur)svg+='<text x="'+f(W/2)+'" y="22" text-anchor="middle" fill="'+cur[1]+'" font-size="14" font-weight="700">✏️ '+esc(tr(cur[2]))+"</text>";}
+  if(d.trade&&!drawingNow){
     const left=Math.max(0,Math.min(lastX,W*0.82));
     const band=(a,b,color)=>{const ya=Y(a),yb=Y(b);if(ya==null||yb==null)return "";const top=Math.max(0,Math.min(ya,yb)),bottom=Math.min(H,Math.max(ya,yb));
       return bottom>top?'<rect data-zone x="'+f(left)+'" y="'+f(top)+'" width="'+f(W-left)+'" height="'+f(bottom-top)+'" fill="'+color+'"/>':"";};
@@ -12706,7 +12715,7 @@ function zones(){
     return '<polyline data-path points="'+f(sx)+","+f(sy)+" "+f(ex)+","+f(ey)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="'+head+'" fill="'+color+'"/>';};
   // one short arrow after the last candle, clear of the level names at the right edge
   const from=lastX+7,end=Math.min(W-58,from+130),cl=y=>Math.max(8,Math.min(H-8,y));
-  if(startY!=null&&end-from>=30){
+  if(!drawingNow&&startY!=null&&end-from>=30){
     const goal=d.trade?d.tp2:d.trigger&&d.trigger.level,gy=goal>0?Y(goal):null;
     if(gy!=null){const up=d.trade?d.direction==="buy":d.trigger.side==="buy";svg+=arrow([from,startY],[end,cl(gy)],up?"#35d18c":"#ff6b74");}
   }
@@ -12740,7 +12749,7 @@ function findSignal(candles,up,price){
 }
 
 /* ---------- analyze and draw ---------- */
-function setBusy(on){busy=on;el("nxbDraw").disabled=on;el("nxbScan").disabled=on;el("nxbPerf").disabled=on;}
+function setBusy(on){busy=on;el("nxbDraw").disabled=el("nxbScan").disabled=el("nxbPerf").disabled=on||noSignals();}
 async function waitForChart(){
   for(let i=0;i<60;i++){if(nexfxCryptoCandleSeries&&typeof nexfxCryptoCandleSeries.data==="function"&&nexfxCryptoCandleSeries.data().length)return true;await new Promise(r=>setTimeout(r,250));}
   return false;
@@ -12811,7 +12820,7 @@ async function botAnalysis(asset,marketName){
   return {analysis:a,srcTf:tf,price:entry,waits};
 }
 // Levels, swings and arrows come from the chart that is open; entry, stop and targets from the signal frame.
-async function drawCard(c){
+async function drawCard(c,animate){
   const symbol=selected[2],tf=tfNow();
   const candles=await candlesOf([...selected],market,tf);
   if(!(market==="crypto"?await chartOn(tf):await waitForChart())||selected[2]!==symbol||tfNow()!==tf||cardState!==c)return false;
@@ -12825,7 +12834,8 @@ async function drawCard(c){
   d.signals=trade?[findSignal(candles,a.direction==="buy",price)].filter(Boolean):[findSignal(candles,true,price),findSignal(candles,false,price)].filter(Boolean).sort((x,y)=>y.time-x.time).slice(0,1);
   const data=d.series.data();d.lastTime=data[data.length-1].time;
   extend(d);
-  c.d=d;drawing=d;makeRoom();paint();zones();render();
+  d.step=animate?0:9;c.d=d;drawing=d;makeRoom();paint();zones();render();
+  if(animate)reveal(d);
   return true;
 }
 // the chart has finished loading this frame (two last candles are one frame apart)
@@ -12836,12 +12846,12 @@ async function chartOn(tf){
   return false;
 }
 async function analyzeAndDraw(keepList){
-  if(busy)return;
-  clearDrawing();
+  if(busy||noSignals())return;
+  clearDrawing();detailed=false;
   backList=keepList===true?listState:null;listState=null;perfState=null;cardState=null;
   if(!supported()){message("unsupported");return;}
   setBusy(true);message("working");
-  if(market==="crypto"){setChartTf(botTf);await chartOn(botTf);}
+  if(market==="crypto"){botTf=tfNow();await chartOn(botTf);}
   const asset=[...selected],symbol=asset[2],marketName=market;
   try{
     const r=await botAnalysis(asset,marketName);
@@ -12849,7 +12859,7 @@ async function analyzeAndDraw(keepList){
     if(r.closed){message("closed");return;}
     const c={...r,symbol,market:marketName,pair:asset[0],at:Date.now(),text:{entry:r.analysis.entry,stop:r.analysis.stop,tp1:r.analysis.tp1,tp2:r.analysis.tp2},past:null};
     c.marketName=marketName;cardState=c;render();
-    if(!await drawCard(c)){if(cardState===c)message("failed");return;}
+    if(!await drawCard(c,true)){if(cardState===c)message("failed");return;}
     $("tradingviewChart").scrollIntoView({behavior:"smooth",block:"nearest"});
     if(marketName==="crypto"&&r.analysis.direction!=="neutral")similar(c);
   }catch(e){console.warn("NEXFX bot:",e);message("failed");}
@@ -12882,9 +12892,6 @@ function renderCard(){
   const card=el("nxbCard"),c=cardState;card.hidden=!c;if(!c)return;
   if(c.key){card.innerHTML='<div class="nxb-head"><span>'+esc(tr(c.key,c.v))+"</span>"+xBtn()+"</div>";return;}
   const a=c.analysis,crypto=c.market==="crypto",trade=a.direction==="buy"||a.direction==="sell",side=trade?a.direction:"wait";
-  if(crypto&&tfNow()!==c.srcTf){
-    card.innerHTML='<div class="nxb-head"><span>'+esc(tr("onlyOn",{pair:a.pair,tf:lab(c.srcTf)}))+"</span>"+xBtn()+'</div><button type="button" class="nxb-go" data-go="'+c.srcTf+'">'+esc(tr("goTf",{tf:lab(c.srcTf)}))+"</button>";return;
-  }
   const d=c.d;if(!d){card.innerHTML='<div class="nxb-head"><span>'+esc(tr("working"))+"</span>"+xBtn()+"</div>";return;}
   const fmt=v=>nexfxFormatLevel(v,a.feed==="fx"?a.symbol:"");
   const line=(text,cls)=>"<div"+(cls?' class="'+cls+'"':"")+">"+esc(text)+"</div>";
@@ -12977,7 +12984,8 @@ function weakNote(){
 
 /* ---------- performance on past candles ---------- */
 const P={
-btn:"📊 أداء البوت|📊 Bot performance|📊 Performance du bot|📊 Bot performansı|📊 Bot-Leistung|📊 Rendimiento del bot|📊 Desempenho do robô|📊 Rendimento del bot|📊 Результаты бота|📊 机器人表现|📊 ボットの成績|📊 봇 성과|📊 बॉट का प्रदर्शन|📊 Performa bot|📊 Botprestaties",
+btn:"📊 اختبار على الماضي|📊 Test on past data|📊 Test sur le passé|📊 Geçmiş testi|📊 Test mit alten Daten|📊 Prueba con el pasado|📊 Teste no passado|📊 Test sul passato|📊 Проверка на истории|📊 历史回测|📊 過去データ検証|📊 과거 데이터 테스트|📊 पिछले डेटा पर जाँच|📊 Uji data lampau|📊 Test op oude data",
+own:"تجربة على شموع قديمة — مو صفقاتك|A test on old candles — not your trades|Test sur d'anciennes bougies — pas vos trades|Eski mumlarda test — sizin işlemleriniz değil|Test mit alten Kerzen — nicht Ihre Trades|Prueba con velas antiguas — no son tus operaciones|Teste em velas antigas — não são suas operações|Test su candele passate — non sono le tue operazioni|Проверка на старых свечах — это не ваши сделки|用历史K线测试——不是你的交易|過去のローソク足での検証 — あなたの取引ではありません|과거 캔들 테스트 — 회원님의 거래가 아닙니다|पुरानी कैंडल पर जाँच — ये आपके सौदे नहीं हैं|Uji pada candle lama — bukan transaksi Anda|Test op oude candles — niet jouw trades",
 rate:"نسبة النجاح|Success rate|Taux de réussite|Başarı oranı|Trefferquote|Tasa de acierto|Taxa de acerto|Percentuale di successo|Доля успешных|成功率|勝率|성공률|सफलता दर|Tingkat keberhasilan|Slagingspercentage",
 good:"جيد|Good|Bon|İyi|Gut|Bueno|Bom|Buono|Хорошо|良好|良い|좋음|अच्छा|Baik|Goed",
 mid:"متوسط|Average|Moyen|Orta|Mittel|Regular|Médio|Medio|Средне|一般|普通|보통|औसत|Sedang|Gemiddeld",
@@ -13029,7 +13037,7 @@ async function replay(candles,alive,rule){
   return out;
 }
 async function performance_(){
-  if(busy)return;
+  if(busy||noSignals())return;
   if(market!=="crypto"){perfState={key:"cryptoOnly"};renderPerf();return;}
   setBusy(true);
   const symbol=selected[2],pair=selected[0],alive=()=>selected[2]===symbol&&market==="crypto";
@@ -13052,7 +13060,7 @@ function renderPerf(){
   if(s.key){box_.textContent=pt(s.key);return;}
   if(s.loading){box_.textContent=tr("working");return;}
   if(s.failed){box_.textContent=tr("failed");return;}
-  box_.innerHTML='<div class="nxb-head"><span></span>'+xBtn()+"</div>"+s.results.map(({tf,result:x})=>{
+  box_.innerHTML='<div class="nxb-head"><span>'+esc(pt("own"))+"</span>"+xBtn()+"</div>"+s.results.map(({tf,result:x})=>{
     const head='<strong dir="ltr">'+esc(s.pair)+" · "+esc(tf)+"</strong>";
     if(x.n<15)return head+"<div>"+esc(pt("few"))+"</div><small>"+esc(pt("count",{w:x.w,l:x.l}))+"</small>";
     const days=Math.max(1,Math.round((Date.now()-x.from)/86400000)),warn=days<180?"<small>"+esc(pt("short"))+"</small>":"",avg=x.net/x.n,grade=avg>=0.05?["good","🟢"]:avg>-0.03?["mid","🟡"]:["bad","🔴"];
@@ -13069,13 +13077,13 @@ function watchList(){
   return [...new Set(fav.concat(tested))].slice(0,14);
 }
 async function scan(auto){
-  if(busy)return;
+  if(busy||(!auto&&noSignals()))return;
   if(!supported()){message("unsupported");return;}
   setBusy(true);
   const marketName=market,frames=srcTfs(),label=frames.map(lab).join(" / "),found=[],near=[];let ok=0,stale=0;
   let done=0;const list=watchList();
   const progress=()=>{if(!auto){listState={key:"working",tail:" "+done+"/"+list.length};render();}};
-  if(!auto){clearDrawing();cardState=null;perfState=null;backList=null;setChartTf(market==="crypto"?botTf:tfNow());}
+  if(!auto){clearDrawing();cardState=null;perfState=null;backList=null;}
   progress();
   try{
     const results=[],one=async asset=>{
@@ -13170,8 +13178,8 @@ function toggleAlerts(){
 async function openOpportunity(i){
   const f=listState&&(listState.found||listState.near||[])[i];if(!f||busy)return;
   if(market!==f.market)setMarket(f.market);
-  if(f.market==="crypto"&&f.tf!==botTf){botTf=f.tf;try{localStorage.setItem("nexfx.botTf",botTf);}catch(_){}}
-  selectAsset(f.asset);
+  if(f.market==="crypto"){botTf=f.tf;try{localStorage.setItem("nexfx.botTf",botTf);}catch(_){}}
+  selectAsset(f.asset);setChartTf(f.tf);lastTf=f.tf;
   analyzeAndDraw(true);
   el("nxbCard").scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -13202,9 +13210,7 @@ function renderLog(){
 function render(){
   shownLang=language;
   box.querySelectorAll("[data-k]").forEach(n=>{n.textContent=tr(n.dataset.k);});
-  el("nxbTf").hidden=market!=="crypto";
-  const off=market==="crypto"&&!SOURCES.includes(tfNow());el("nxbNoTf").hidden=!off;if(off)el("nxbNoTf").textContent=tr("noTf",{v:tfNow()});
-  box.querySelectorAll("#nxbTf button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tf===botTf?"true":"false"));
+  const off=noSignals();el("nxbNoTf").hidden=!off;el("nxbDraw").disabled=el("nxbScan").disabled=el("nxbPerf").disabled=busy||off;if(off)el("nxbNoTf").textContent=tr("noTf",{v:tfNow()});
   el("nxbAlert").textContent=tr(alertTimer?"alertOff":"alertOn");el("nxbAlert").setAttribute("aria-pressed",alertTimer?"true":"false");
   el("nxbAlert").title=tr("alertNote");
   el("nxbHide").hidden=!drawing&&!hidden;el("nxbHide").textContent=tr(drawing?"hide":"unhide");
@@ -13213,8 +13219,6 @@ function render(){
 box.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.close!=null)closePanel();
-  else if(b.dataset.tf){setBotTf(b.dataset.tf);setChartTf(b.dataset.tf);}
-  else if(b.dataset.go){setBotTf(b.dataset.go);setChartTf(b.dataset.go);}
   else if(b.id==="nxbDraw")analyzeAndDraw();
   else if(b.id==="nxbScan")scan(false);
   else if(b.id==="nxbAlert")toggleAlerts();
@@ -13230,15 +13234,21 @@ setInterval(()=>{
   weakNote();renderOpinion();
   if(perfState&&!busy&&(perfState.key?market==="crypto":perfState.symbol!==selected[2])){perfState=null;renderPerf();}
   const c=cardState;
-  // picking 1H or 4H on the chart switches the bot to that frame
-  if(!busy&&market==="crypto"&&tfNow()!==lastTf&&SOURCES.includes(tfNow())&&tfNow()!==botTf)setBotTf(tfNow());
-  if(!busy&&lastTf!==tfNow()){lastTf=tfNow();render();}
+  // a drawing belongs to the frame it was made on: another frame starts clean
+  if(!busy&&lastTf!==tfNow()){
+    const first=lastTf===null;lastTf=tfNow();
+    if(market==="crypto"&&SOURCES.includes(lastTf))setBotTf(lastTf);
+    if(!first){
+      const keepCard=cardState&&cardState.analysis&&cardState.srcTf===lastTf;
+      if(!keepCard){clearDrawing();hidden=null;cardState=null;listState=null;backList=null;perfState=null;}
+    }
+    render();
+  }
   if(cardState&&cardState.analysis&&cardState.symbol!==selected[2]){clearDrawing();cardState=null;render();}
   else if(cardState&&cardState.analysis&&!busy){
-    const k=cardState,own=k.market!=="crypto"||tfNow()===k.srcTf;
-    if(!own){if(drawing||hidden){clearDrawing();hidden=null;}if(k.shown!==tfNow()){k.shown=tfNow();k.d=null;render();}}
-    else if(!k.redraw&&!hidden&&(!k.d||k.d.tf!==tfNow()||k.d.series!==nexfxCryptoCandleSeries)&&(!k.retry||Date.now()>k.retry)){
-      k.shown=null;k.redraw=true;
+    const k=cardState;
+    if(tfNow()===k.srcTf&&!k.redraw&&!hidden&&(!k.d||k.d.series!==nexfxCryptoCandleSeries)&&(!k.retry||Date.now()>k.retry)){
+      k.redraw=true;
       drawCard(k).catch(e=>console.warn("NEXFX redraw:",e)).then(ok=>{k.redraw=false;k.retry=ok?0:Date.now()+3000;});
     }
   }
