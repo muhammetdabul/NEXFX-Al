@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.44 · 2026-12-30</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.45 · 2026-12-30</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12564,6 +12564,7 @@ weakTf:"⚡ {tf}: مخاطرة عالية، تداول بحذر|⚡ {tf}: High r
 title:"🤖 بوت NEXFX|🤖 NEXFX Bot|🤖 Bot NEXFX|🤖 NEXFX Botu|🤖 NEXFX-Bot|🤖 Bot NEXFX|🤖 Robô NEXFX|🤖 Bot NEXFX|🤖 Бот NEXFX|🤖 NEXFX 机器人|🤖 NEXFX ボット|🤖 NEXFX 봇|🤖 NEXFX बॉट|🤖 Bot NEXFX|🤖 NEXFX-bot",
 draw:"✏️ حلّل وارسم|✏️ Analyze & draw|✏️ Analyser et tracer|✏️ Analiz et ve çiz|✏️ Analysieren & zeichnen|✏️ Analizar y dibujar|✏️ Analisar e desenhar|✏️ Analizza e disegna|✏️ Анализ и разметка|✏️ 分析并画图|✏️ 分析して描画|✏️ 분석하고 그리기|✏️ विश्लेषण करें और बनाएं|✏️ Analisis & gambar|✏️ Analyseren en tekenen",
 scan:"🔍 دوّر على فرصة|🔍 Find an opportunity|🔍 Chercher une opportunité|🔍 Fırsat ara|🔍 Chance suchen|🔍 Buscar oportunidad|🔍 Procurar oportunidade|🔍 Cerca opportunità|🔍 Найти возможность|🔍 寻找机会|🔍 チャンスを探す|🔍 기회 찾기|🔍 अवसर खोजें|🔍 Cari peluang|🔍 Kans zoeken",
+tg:"✈️ استلم التنبيهات على تلغرام|✈️ Get alerts on Telegram|✈️ Recevoir les alertes sur Telegram|✈️ Uyarıları Telegram'dan al|✈️ Signale auf Telegram erhalten|✈️ Recibe alertas en Telegram|✈️ Receba alertas no Telegram|✈️ Ricevi avvisi su Telegram|✈️ Получать сигналы в Telegram|✈️ 在 Telegram 接收提醒|✈️ Telegramで通知を受け取る|✈️ 텔레그램으로 알림 받기|✈️ टेलीग्राम पर अलर्ट पाएं|✈️ Terima peringatan di Telegram|✈️ Ontvang meldingen op Telegram",
 alertOn:"🔔 نبّهني|🔔 Alert me|🔔 M'alerter|🔔 Beni uyar|🔔 Benachrichtigen|🔔 Avisarme|🔔 Avisar-me|🔔 Avvisami|🔔 Уведомлять|🔔 提醒我|🔔 通知する|🔔 알림 받기|🔔 मुझे सूचित करें|🔔 Beri tahu saya|🔔 Waarschuw mij",
 alertOff:"🔕 وقّف التنبيه|🔕 Stop alerts|🔕 Arrêter les alertes|🔕 Uyarıyı durdur|🔕 Alarme stoppen|🔕 Parar avisos|🔕 Parar alertas|🔕 Ferma avvisi|🔕 Отключить|🔕 停止提醒|🔕 通知を停止|🔕 알림 끄기|🔕 सूचना बंद करें|🔕 Hentikan notifikasi|🔕 Meldingen stoppen",
 peak:"قمة|Peak|Sommet|Tepe|Hoch|Pico|Topo|Massimo|Пик|高点|高値|고점|शिखर|Puncak|Top",
@@ -12661,7 +12662,7 @@ const anchor=document.querySelector("#tradingviewChart")?.closest(".tradingview-
 if(!anchor)return;
 const box=document.createElement("div");box.id="nxBot";box.setAttribute("data-nx-noi18n","");
 anchor.after(box);
-box.innerHTML='<h3 data-k="title"></h3><div id="nxbNoTf" class="nxb-small" hidden></div><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
+box.innerHTML='<h3 data-k="title"></h3><div id="nxbNoTf" class="nxb-small" hidden></div><a id="nxbTg" data-k="tg" href="https://t.me/nexfx_alerts_bot" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;margin:0 0 8px;padding:12px;border-radius:10px;background:#229ed9;color:#fff;font-weight:700;text-decoration:none"></a><div class="nxb-row"><button type="button" class="nxb-main" id="nxbDraw" data-k="draw"></button><button type="button" id="nxbScan" data-k="scan"></button><button type="button" id="nxbAlert" aria-pressed="false"></button><button type="button" id="nxbHide" hidden></button><button type="button" id="nxbPerf" data-nx-noi18n></button></div><div id="nxbPerfCard" class="nxb-card" aria-live="polite" data-nx-noi18n hidden></div><div id="nxbCard" class="nxb-card" aria-live="polite" hidden></div><div id="nxbList" class="nxb-card" aria-live="polite" hidden></div><div class="nxb-note"><span id="nxbLog"></span><br><span data-k="risk"></span></div>';
 const el=id=>document.getElementById(id);
 let drawing=null,hidden=null,cardState=null,listState=null,busy=false,alertTimer=null,shownLang=null;
 const seen=new Set();
