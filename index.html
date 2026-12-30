@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.41 · 2026-12-30</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.42 · 2026-12-30</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -4850,7 +4850,7 @@ function nexfxUsdWrap(t){
 function nexfxUsdDisplay(key,val,r){
   if(!["entry","stop","tp1","tp2","livePrice"].includes(key))return val;
   if(r&&r.market==="forex")return val;
-  const dollar=x=>/^\d[\d,]*(\.\d+)?$/.test(x)?"$"+x:x;
+  const dollar=x=>{if(!/^\d[\d,]*(\.\d+)?$/.test(x))return x;const d=Math.min(8,Math.max(2,(x.split(".")[1]||"").length));return "$"+Number(x.replace(/,/g,"")).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});};
   return String(val==null?"":val).split(" – ").map(x=>dollar(x.trim())).join(" – ");
 }
 // Parse prices rendered with en-US thousands separators before validation/storage.
@@ -5279,9 +5279,6 @@ async function runMarketAnalysis(mode){
     // competing prices in the same field. If EMA/MACD bias is mixed, use price vs EMA21
     // only to choose which reference scenario to display; this does NOT create a signal.
     const waitSide=direction==="neutral"?(marketBias==="bull"?"buy":marketBias==="bear"?"sell":(last.close>=ema21?"buy":"sell")):null;
-    const waitStop=direction==="neutral"&&waitSide?fmt(waitSide==="buy"?entry-distance:entry+distance):null;
-    const waitTP1=direction==="neutral"&&waitSide?fmt(waitSide==="buy"?entry+distance:entry-distance):null;
-    const waitTP2=direction==="neutral"&&waitSide?fmt(waitSide==="buy"?entry+distance*2:entry-distance*2):null;
     const title=direction==="buy"?adt("buyAction"):direction==="sell"?adt("sellAction"):adt("neutralAction");
     const biasText=marketBias==="bull"?adt("bullBias"):marketBias==="bear"?adt("bearBias"):adt("neutralBias");
     $("resultTitle").textContent=title;
@@ -5291,10 +5288,11 @@ async function runMarketAnalysis(mode){
     paintAnalysisDirection(direction);
     $("outMode").textContent=mode==="auto"?(at("automatic")):(at("technical"));
     $("outPair").textContent=asset[0];
-    $("outEntry").textContent=fmt(entry);
-    $("outStop").textContent=direction==="neutral"?(waitStop||"—"):fmt(stop);
-    $("outTP1").textContent=direction==="neutral"?(waitTP1||"—"):fmt(tp1);
-    $("outTP2").textContent=direction==="neutral"?(waitTP2||"—"):fmt(tp2);
+    const shown=v=>direction==="neutral"?"—":fmt(v);
+    $("outEntry").textContent=shown(entry);
+    $("outStop").textContent=shown(stop);
+    $("outTP1").textContent=shown(tp1);
+    $("outTP2").textContent=shown(tp2);
     status.textContent=direction==="neutral"?`${biasText}. ${neutralReason}`:biasText;
     const technicalCandleCloseTime=last.closeTime??last.time;
     const analysisAsOf=new Date(technicalCandleCloseTime).toISOString();
@@ -5315,7 +5313,7 @@ async function runMarketAnalysis(mode){
     const analysisMeta=`${reportText("source")}: ${source} | ${reportText("timeframe")}: ${selectedTimeframeLabel} | ${reportText("updated")}: ${analysisAsOfLocal}`;
     const technicalResultText=direction==="neutral"?`${biasText}. ${neutralReason}`:`${biasText}. ${rrLine}`;
     status.textContent=technicalResultText;
-    lastAnalysis={title,text:technicalResultText,filterReason,filterLevel,mode:mode,pair:asset[0],entry:fmt(entry),stop:direction==="neutral"?(waitStop||"—"):fmt(stop),tp1:direction==="neutral"?(waitTP1||"—"):fmt(tp1),tp2:direction==="neutral"?(waitTP2||"—"):fmt(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(last.close)};
+    lastAnalysis={title,text:technicalResultText,filterReason,filterLevel,mode:mode,pair:asset[0],entry:shown(entry),stop:shown(stop),tp1:shown(tp1),tp2:shown(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(last.close)};
     if(marketName!=="crypto"&&nexfxForexSymbolFromAsset(asset)){lastAnalysis.feed="fx";lastAnalysis.market=marketName;lastAnalysis.symbol=nexfxForexSymbolFromAsset(asset);}
     saveState();
     renderTradeApproval();
@@ -5520,6 +5518,7 @@ function nexfxCanApproveAnalysis(data=lastAnalysis){
   return [data.entry,data.stop,data.tp1,data.tp2].every(v=>nexfxParseMarketPrice(v)>0)&&(data.mode==="manual"||imported||data.feed==="fx"?!!data.symbol:!!cryptoPairFromTradingView(selected[2]));
 }
 function nexfxNormalizeTradeTimeframe(value){
+  if(String(value||"").trim()==="1M")return "1M";
   const raw=String(value||"").trim().toLowerCase().replace(/\s+/g,"");
   const aliases={"1":"1m","2":"2m","3":"3m","5":"5m","15":"15m","30":"30m","60":"1h","120":"2h","240":"4h","360":"6h","720":"12h","1440":"1d","1mo":"1M"};
   return aliases[raw]||raw||"unknown";
@@ -6452,8 +6451,8 @@ const analysisDecisionI18n={
  nl:{buyAction:"Mogelijke KOOP",sellAction:"Mogelijke VERKOOP",waitAction:"WACHTEN",neutralAction:"NEUTRAAL",bullBias:"Marktrichting: stijgend",bearBias:"Marktrichting: dalend",neutralBias:"Marktrichting: neutraal",buyReason:"De ingestelde technische voorwaarden voor kopen zijn vervuld. Controleer instap en stop-loss voordat u handelt.",sellReason:"De ingestelde technische voorwaarden voor verkopen zijn vervuld. Controleer instap en stop-loss voordat u handelt.",bullWait:"De markt neigt omhoog, maar de instapvoorwaarden voor kopen zijn nog niet volledig vervuld. Wachten heeft de voorkeur.",bearWait:"De markt neigt omlaag, maar de instapvoorwaarden voor verkopen zijn nog niet volledig vervuld. Wachten heeft de voorkeur.",neutralWait:"De indicatoren geven geen duidelijke gezamenlijke richting. Er is geen bevestigde instap; wachten heeft de voorkeur.",manualPlan:"Handmatig plan op basis van uw ingevoerde niveaus; geen automatisch signaal."}
 };
 const nexfxFilterWords={
-breakUp:{ar:"انتظر: بشتري إذا سكّرت شمعة فوق {p}",en:"Wait: buy if a candle closes above {p}",fr:"Attendre : achat si une bougie clôture au-dessus de {p}",tr:"Bekle: mum {p} üstünde kapanırsa al",de:"Warten: Kauf bei Kerzenschluss über {p}",es:"Espera: compra si una vela cierra sobre {p}",pt:"Aguarde: comprar se uma vela fechar acima de {p}",it:"Attendi: compra se una candela chiude sopra {p}",ru:"Ждите: покупка, если свеча закроется выше {p}",zh:"观望：K线收盘高于 {p} 时买入",ja:"待機：ローソク足が{p}より上で確定したら買い",ko:"대기: 캔들이 {p} 위에서 마감하면 매수",hi:"प्रतीक्षा करें: कैंडल {p} के ऊपर बंद हो तो खरीदें",id:"Tunggu: beli jika candle ditutup di atas {p}",nl:"Wacht: koop als een candle boven {p} sluit"},
-breakDown:{ar:"انتظر: ببيع إذا سكّرت شمعة تحت {p}",en:"Wait: sell if a candle closes below {p}",fr:"Attendre : vente si une bougie clôture sous {p}",tr:"Bekle: mum {p} altında kapanırsa sat",de:"Warten: Verkauf bei Kerzenschluss unter {p}",es:"Espera: vende si una vela cierra bajo {p}",pt:"Aguarde: vender se uma vela fechar abaixo de {p}",it:"Attendi: vendi se una candela chiude sotto {p}",ru:"Ждите: продажа, если свеча закроется ниже {p}",zh:"观望：K线收盘低于 {p} 时卖出",ja:"待機：ローソク足が{p}より下で確定したら売り",ko:"대기: 캔들이 {p} 아래에서 마감하면 매도",hi:"प्रतीक्षा करें: कैंडल {p} के नीचे बंद हो तो बेचें",id:"Tunggu: jual jika candle ditutup di bawah {p}",nl:"Wacht: verkoop als een candle onder {p} sluit"},
+breakUp:{ar:"انتظر: شراء إذا سكّرت شمعة فوق {p}",en:"Wait: buy if a candle closes above {p}",fr:"Attendre : achat si une bougie clôture au-dessus de {p}",tr:"Bekle: mum {p} üstünde kapanırsa al",de:"Warten: Kauf bei Kerzenschluss über {p}",es:"Espera: compra si una vela cierra sobre {p}",pt:"Aguarde: comprar se uma vela fechar acima de {p}",it:"Attendi: compra se una candela chiude sopra {p}",ru:"Ждите: покупка, если свеча закроется выше {p}",zh:"观望：K线收盘高于 {p} 时买入",ja:"待機：ローソク足が{p}より上で確定したら買い",ko:"대기: 캔들이 {p} 위에서 마감하면 매수",hi:"प्रतीक्षा करें: कैंडल {p} के ऊपर बंद हो तो खरीदें",id:"Tunggu: beli jika candle ditutup di atas {p}",nl:"Wacht: koop als een candle boven {p} sluit"},
+breakDown:{ar:"انتظر: بيع إذا سكّرت شمعة تحت {p}",en:"Wait: sell if a candle closes below {p}",fr:"Attendre : vente si une bougie clôture sous {p}",tr:"Bekle: mum {p} altında kapanırsa sat",de:"Warten: Verkauf bei Kerzenschluss unter {p}",es:"Espera: vende si una vela cierra bajo {p}",pt:"Aguarde: vender se uma vela fechar abaixo de {p}",it:"Attendi: vendi se una candela chiude sotto {p}",ru:"Ждите: продажа, если свеча закроется ниже {p}",zh:"观望：K线收盘低于 {p} 时卖出",ja:"待機：ローソク足が{p}より下で確定したら売り",ko:"대기: 캔들이 {p} 아래에서 마감하면 매도",hi:"प्रतीक्षा करें: कैंडल {p} के नीचे बंद हो तो बेचें",id:"Tunggu: jual jika candle ditutup di bawah {p}",nl:"Wacht: verkoop als een candle onder {p} sluit"},
 data:{ar:"انتظر: تاريخ الأسعار لهذا الزوج قصير.",en:"Wait: this pair has too little price history.",fr:"Attendre : historique trop court pour cette paire.",tr:"Bekle: bu paritenin fiyat geçmişi çok kısa.",de:"Warten: zu wenig Kurshistorie für dieses Paar.",es:"Espera: este par tiene poco historial.",pt:"Aguarde: este par tem pouco histórico.",it:"Attendi: storico troppo breve per questa coppia.",ru:"Ждите: слишком мало истории по этой паре.",zh:"观望：该交易对历史数据太少。",ja:"待機：このペアの価格履歴が短すぎます。",ko:"대기: 이 페어의 가격 기록이 너무 짧습니다.",hi:"प्रतीक्षा करें: इस जोड़ी का मूल्य इतिहास बहुत कम है।",id:"Tunggu: riwayat harga pasangan ini terlalu pendek.",nl:"Wacht: te weinig koershistorie voor dit paar."}};
 function nexfxFilterText(reason,level){const w=nexfxFilterWords[reason]||{};return (w[language]||w.en||"").replace("{p}",level>0?formatMarketPrice(level):"");}
 function adt(key){const words=analysisDecisionI18n[language]||analysisDecisionI18n.en;return words[key]||analysisDecisionI18n.en[key]||key;}
@@ -9795,7 +9794,9 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const tp2=targets[2]||num(pick(t,[/(?:TP2|TARGET\s*2|TAKE\s*PROFIT\s*2|الهدف\s*الثاني)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const support=num(pick(t,[/(?:SUPPORT|الدعم)\s*[:=@-]?\s*([0-9][0-9.,]*)/i])),resistance=num(pick(t,[/(?:RESISTANCE|المقاومة)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
   const referencePrice=num(pick(t,[/(?:CURRENT\s*PRICE|MARKET\s*PRICE|REFERENCE\s*PRICE|السعر\s*الحالي|السعر\s*المسجل|السعر\s*المرجعي)\s*[:=@-]?\s*([0-9][0-9.,]*)/i]));
-  const tf=pick(t,[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم|الإطار\s*الزمني)(?:\s*\(\s*TF\s*\))?\s*[:=@-]?\s*(1MO|1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W)/i]);
+  const tfText=pick(normalize(raw),[/(?:TIME\s*FRAME|TIMEFRAME|TF|الفريم|الإطار\s*الزمني)(?:\s*\(\s*TF\s*\))?\s*[:=@-]?\s*(1MO|1M|2M|3M|5M|15M|30M|45M|1H|2H|4H|6H|8H|12H|1D|3D|1W)/i]);
+  // Case matters only for one value: 1M is a month, 1m is a minute.
+  const tf=!tfText?tfText:(tfText==='1M'||tfText.toUpperCase()==='1MO')?'1M':tfText.toLowerCase();
   const source=pick(raw,[/(?:SOURCE|المصدر)\s*[:=@-]?\s*([^\n]+)/i]);
   const issueDateText=pick(raw,[/(?:ISSUED\s*AT|ISSUE\s*TIME|SIGNAL\s*TIME|DATE\s*ISSUED|DATE|التاريخ|تاريخ\s*التوصية|تاريخ\s*ووقت\s*الصدور|وقت\s*الصدور)\s*[:=@-]?\s*((?:20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]20\d{2})(?:[ T]+\d{1,2}:\d{2}(?:\s*(?:AM|PM|صباحا|صباحاً|مساء|مساءً))?(?:\s*(?:UTC|GMT)\s*[+\-−]\s*\d{1,2}(?::?\d{2})?)?)?)/i]);
   // Many copied signals put DATE and TIME on separate lines. Combine them before
@@ -10179,16 +10180,18 @@ body[data-nexfx-skin="classic"]{background:#071426!important}body[data-nexfx-ski
  const buildText=()=>{
   const a=analysis(),v=getValues(),direction=getDirection(a);
   if(!direction||!Object.values(v).every(usable))return '';
-  const tf=read('outResultTimeframe')||a?.timeframe||'';
-  const lines=['Pair: '+v.pair,'Direction: '+direction.toUpperCase(),'Entry: '+v.entry,'Stop Loss (SL): '+v.stop,'TP1: '+v.tp1,'TP2: '+v.tp2];
-  if(usable(tf))lines.push('Timeframe (TF): '+tf);
+  const tf=nexfxNormalizeTradeTimeframe(a?.timeframe||read('outResultTimeframe'));
   /* when the recommendation was issued: manual = the typed time, otherwise when it was produced */
   const when=a?.mode==='manual'?a?.issuedAt:(a?.generatedAt||a?.issuedAt||a?.asOf);
   const at=typeof when==='string'?Date.parse(when):Number(when);
+  const lines=[v.pair];
+  if(usable(tf)&&tf!=='unknown')lines.push('TIMEFRAME: '+tf);
   if(Number.isFinite(at)&&at>0){
-   const z=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:NEXFX_MARKET_TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(at)).map(p=>[p.type,p.value]));
-   lines.push('Date: '+z.year+'-'+z.month+'-'+z.day+' '+z.hour+':'+z.minute+' UTC+3');
+   const w=new Date(at),two=n=>String(n).padStart(2,'0'),off=-w.getTimezoneOffset();
+   lines.push('DATE: '+w.getFullYear()+'-'+two(w.getMonth()+1)+'-'+two(w.getDate())+' '+two(w.getHours())+':'+two(w.getMinutes())+' UTC'+(off<0?'-':'+')+two(Math.floor(Math.abs(off)/60))+':'+two(Math.abs(off)%60));
   }
+  const n=x=>String(x).replace(/[$,]/g,'');
+  lines.push(direction.toUpperCase(),'Entry: '+n(v.entry),'SL: '+n(v.stop),'TP1: '+n(v.tp1),'TP2: '+n(v.tp2));
   return lines.join('\n');
  };
  const setStatus=(message)=>{note.textContent=message;};
@@ -12166,7 +12169,7 @@ html body #parseExternalSignalBtn:not(#_a):not(#_b):not(#_c){flex:2 1 0!importan
       [...tabs.children].forEach((b,i)=>{b.textContent=names[i][ar?1:2]});
       runT.textContent=ar?"تشغيل التحليل الفني":"Run technical analysis";
       runM.textContent=ar?"تحليل الصفقة اليدوية":"Analyse manual trade";
-      try{const tf=document.getElementById("timeframe").value;what.textContent=(ar?"العملة: ":"Asset: ")+selected[0]+" · "+tf.toUpperCase();}catch(e){}
+      try{const tf=document.getElementById("timeframe").value;what.textContent=(ar?"العملة: ":"Asset: ")+selected[0]+" · "+(tf.endsWith("h")?tf.toUpperCase():tf);}catch(e){}
     }
     new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     new MutationObserver(label).observe(document.body,{attributes:true,attributeFilter:["data-nx-screen"]});
@@ -13035,7 +13038,7 @@ async function copyTrade(){
   const c=cardState;if(!c||!c.analysis)return;
   const w=new Date(c.analysis.generatedAt||c.at),two=n=>String(n).padStart(2,"0"),off=-w.getTimezoneOffset(),
     stamp=w.getFullYear()+"-"+two(w.getMonth()+1)+"-"+two(w.getDate())+" "+two(w.getHours())+":"+two(w.getMinutes())+" UTC"+(off<0?"-":"+")+two(Math.floor(Math.abs(off)/60))+":"+two(Math.abs(off)%60);
-  const text=[c.analysis.pair,"TIMEFRAME: "+c.srcTf,"DATE: "+stamp,c.analysis.direction.toUpperCase(),"Entry: "+c.text.entry,"SL: "+c.text.stop,"TP1: "+c.text.tp1,"TP2: "+c.text.tp2].join("\n");
+  const text=[c.analysis.pair,"TIMEFRAME: "+c.srcTf,"DATE: "+stamp,c.analysis.direction.toUpperCase(),...["Entry: "+c.text.entry,"SL: "+c.text.stop,"TP1: "+c.text.tp1,"TP2: "+c.text.tp2].map(x=>x.replace(/,/g,""))].join("\n");
   try{await navigator.clipboard.writeText(text);el("nxbCopy").textContent=tr("copied");}catch(_){prompt(tr("copy"),text);}
 }
 // Under a pasted recommendation: its possible profit and loss, and whether the bot sees the same direction.
