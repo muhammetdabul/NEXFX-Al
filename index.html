@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.42 · 2026-12-30</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.43 · 2026-12-30</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12827,8 +12827,8 @@ async function candlesOf(asset,marketName,tf){
   const key=marketName+"|"+asset[2]+"|"+tf,hit=cache.get(key);
   if(hit&&Date.now()<hit.until)return hit.candles;
   const {candles}=await fetchSelectedMarketCandles(asset,marketName,binanceIntervals[tf],marketName==="crypto"?fetchSize(RULES[tf]):1000);
-  const step=(TFSEC[tf]||3600)*1000,next=sec(candles[candles.length-1].time)*1000+2*step+5000;
-  cache.set(key,{candles,until:Math.max(Date.now()+20000,Math.min(next,Date.now()+step))});
+  const step=(TFSEC[tf]||3600)*1000,next=sec(candles[candles.length-1].time)*1000+step+5000;
+  cache.set(key,{candles,until:Math.max(Date.now()+5000,Math.min(next,Date.now()+step))});
   return candles;
 }
 // as many decimals as the exchange sends for this coin, never a long tail of digits
@@ -13267,7 +13267,7 @@ function toggleAlerts(){
   testNotice();
   let lastSlot=null;
   // crypto signals only change when an hourly candle closes
-  const check=()=>{const tf=market==="crypto"?botTf:tfNow(),step=TFSEC[tf]||3600,slot=market+"|"+tf+"|"+Math.floor((Date.now()/1000-8)/step);if(slot!==lastSlot&&!busy&&supported()){lastSlot=slot;scan(true);}};
+  const check=()=>{const tf=market==="crypto"?botTf:tfNow(),step=Math.min(TFSEC[tf]||3600,86400),slot=market+"|"+tf+"|"+Math.floor((Date.now()/1000-8)/step);if(slot!==lastSlot&&!busy&&supported()){lastSlot=slot;scan(true);}};
   alertTimer=setInterval(check,5000);check();render();
 }
 async function openOpportunity(i){
