@@ -3477,7 +3477,7 @@ html.nx-skip #nx-cover{display:none!important}
 
 </main>
 
-<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.45 · 2026-12-30</small></footer>
+<footer class="nexfx-brand-footer"><strong>NEXFX AI</strong><span>SMART TRADING • SMARTER DECISIONS</span><small>© 2026 NEXFX AI · ALL RIGHTS RESERVED</small><small dir="ltr" id="nexfxBuildStamp" style="opacity:.55;font-size:11px">v3.46 · 2026-12-31</small></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
@@ -12670,7 +12670,8 @@ const seen=new Set();
 // Each crypto timeframe has its own method and reads only its own candles.
 // bo: breakout of the last ch candles on high volume, with the trend. bb: a stretch against the trend (Bollinger) that usually returns.
 const BO={kind:"bo",ch:50,avg:200,vol:1.5,stop:10},BBS={kind:"bb",k:2,avg:50,stop:3};
-const RULES={"1m":BO,"3m":BO,"5m":BO,"15m":BO,"30m":BO,"1h":{kind:"bb",k:2.5,avg:200,stop:6},"2h":{kind:"bb",k:2,avg:100,stop:6},"4h":{kind:"bo",ch:200,avg:800,vol:1.5,stop:6},"6h":BBS,"8h":BBS,
+// Small frames: fewer, stronger signals (24-month test, 2026-12-31). htf: the 4h trend of the coin and Bitcoin must agree. fresh: only the candle that gave the signal, no late entry.
+const RULES={"1m":{kind:"bo",ch:50,avg:200,vol:3,stop:40,htf:true,fresh:true},"3m":{kind:"bo",ch:50,avg:200,vol:3,stop:20,fresh:true},"5m":{kind:"bb",k:3,avg:200,stop:10,htf:true,fresh:true},"15m":BO,"30m":BO,"1h":{kind:"bb",k:2.5,avg:200,stop:6},"2h":{kind:"bb",k:2,avg:100,stop:6},"4h":{kind:"bo",ch:200,avg:800,vol:1.5,stop:6},"6h":BBS,"8h":BBS,
   "12h":{kind:"bo",ch:50,avg:200,vol:1,stop:3},"1d":{kind:"bo",ch:20,avg:50,vol:1,stop:3},"3d":{kind:"bo",ch:20,avg:50,vol:1,stop:6},"1w":{kind:"bo",ch:20,avg:50,vol:1,stop:3},"1M":{kind:"bo",ch:12,avg:24,vol:1,stop:3}};
 // frames that were not tested on past candles, and frames whose recent test was weak
 const UNTESTED=["1M"],WEAK=["1d","3d","1w"],LOSING=["1m","3m","5m"];
@@ -12857,6 +12858,12 @@ async function btcCandles(asset,candles,tf){
   const btc=assets.crypto.find(x=>cryptoPairFromTradingView(x[2])==="BTCUSDT");
   return candlesOf(btc,"crypto",tf);
 }
+// The 4h trend at a moment: the last closed 4h candle against its 50 average.
+function trend4h(list){
+  let v=list&&list.length?list[0].close:0;const a=(list||[]).map((x,i)=>{v=x.close*2/51+v*49/51;return {time:x.time,close:x.close,ema:v,ok:i>=100};});
+  return t=>{let lo=0,hi=a.length-1,j=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].time+14400<=t){j=m;lo=m+1;}else hi=m-1;}return j>=0&&a[j].ok&&t-a[j].time<=43200?a[j]:null;};
+}
+// For rules with htf, the third argument is {coin, btc}: 4h candles of both.
 function series(c,rule,btc){
   const n=c.length,cl=c.map(x=>x.close),atr=new Array(n).fill(0),ema_=new Array(n),ma=new Array(n),sd=new Array(n),vm=new Array(n);
   const k=2/(rule.avg+1);let a=0,e=cl[0],s1=0,s2=0,sv=0;
@@ -12879,14 +12886,16 @@ function series(c,rule,btc){
     let v=btc&&btc.length?btc[0].close:0;be=(btc||[]).map(x=>{v=x.close*2/201+v*199/201;return {time:x.time,up:x.close>v?1:x.close<v?-1:0};});
   }
   const btcSide=t=>{let lo=0,hi=be.length-1,j=-1;while(lo<=hi){const m=(lo+hi)>>1;if(be[m].time<=t){j=m;lo=m+1;}else hi=m-1;}return j>=0&&t-be[j].time<=2*step?be[j].up:0;};
+  const hc=rule.htf?trend4h(btc&&btc.coin):null,hb=rule.htf?trend4h(btc&&btc.btc):null;
   const allowed=(i,d)=>{
     if(d<0&&4*atr[i]*rule.stop>cl[i]*0.5)return false;
+    if(rule.htf){const t=c[i].time+step,a=hc(t),b=hb(t);if(!a||!b||(cl[i]-a.ema)*d<=0||(b.close-b.ema)*d<=0)return false;}
     if(!rule.strict)return true;
     return smaLong[i]!==null&&(cl[i]-smaLong[i])*d>0&&btcSide(c[i].time)===d;
   };
   // the signal shown at candle i: the newest one of the last VALID candles, while its condition still holds
   const signal=i=>{
-    for(let m=i;m>i-VALID&&m>=rule.avg;m--){
+    for(let m=i;m>i-(rule.fresh?1:VALID)&&m>=rule.avg;m--){
       const d=event(m);if(!d)continue;
       const x=cl[i];if((x-ema_[i])*d<=0)return null;
       if(rule.kind==="bb")return (ma[i]-x)*d>0?{d,m}:null;
@@ -12901,13 +12910,25 @@ function series(c,rule,btc){
     const r=range(n-rule.ch,n);return {side:up?"buy":"sell",below:!up,level:up?r.h:r.l,reason:up?"boBuy":"boSell"};};
   return {atr,event,state,next};
 }
+// What the rule of this frame needs besides its own candles.
+async function filterData(asset,marketName,candles,tf){
+  if(RULES[tf].htf){const coin=await candlesOf(asset,marketName,"4h");return {coin,btc:await btcCandles(asset,coin,"4h")};}
+  return RULES[tf].strict?btcCandles(asset,candles,tf):null;
+}
+async function filterHistory(pair,candles,tf,pages){
+  const rule=RULES[tf],get=(p,t,n)=>history(p,binanceIntervals[t],n);
+  if(rule.htf){const coin=await get(pair,"4h",2);return {coin,btc:pair==="BTCUSDT"?coin:await get("BTCUSDT","4h",2)};}
+  return rule.strict?(pair==="BTCUSDT"?candles:get("BTCUSDT",tf,pages)):null;
+}
 async function frameSignal(asset,marketName,tf){
   const candles=await candlesOf(asset,marketName,tf),last=candles.length-1;
   if(marketName!=="crypto"){const x=nexfxSignalFrom(candles,marketName);return {tf,candles,direction:x.direction,atr:x.atr,time:candles[last].time,filterReason:x.filterReason,filterLevel:x.filterLevel,
     wait:x.filterLevel>0?{side:x.filterReason==="breakDown"?"sell":"buy",below:x.filterReason==="breakDown",level:x.filterLevel,reason:x.filterReason}:null};}
   if(candles.length<need(RULES[tf]))return {tf,candles,direction:"neutral",atr:0,time:candles[last].time,wait:null,short:true};
-  const z=series(candles,RULES[tf],RULES[tf].strict?await btcCandles(asset,candles,tf):null),st=z.state(last),wait=st?null:z.next();
-  return {tf,candles,direction:st?(st.d>0?"buy":"sell"):"neutral",atr:z.atr[last],time:candles[st?st.m:last].time,wait,filterReason:wait?wait.reason:st?undefined:"blocked",filterLevel:wait&&wait.level};
+  // late-entry-free rules read closed candles only
+  const done=RULES[tf].fresh?candles.filter(x=>sec(x.time)+TFSEC[tf]+5<=Date.now()/1000):candles,end=done.length-1;
+  const z=series(done,RULES[tf],await filterData(asset,marketName,done,tf)),st=z.state(end),wait=st?null:z.next();
+  return {tf,candles,direction:st?(st.d>0?"buy":"sell"):"neutral",atr:z.atr[end],time:done[st?st.m:end].time,wait,filterReason:wait?wait.reason:st?undefined:"blocked",filterLevel:wait&&wait.level};
 }
 // The bot keeps its own result. Nothing is written into the technical-analysis section.
 async function botAnalysis(asset,marketName){
@@ -12979,7 +13000,7 @@ async function similar(c){
     let hit=pastCache.get(key);
     if(!hit||Date.now()-hit.at>3600000){
       const pair=cryptoPairFromTradingView(c.symbol),candles=await history(pair,binanceIntervals[c.srcTf],3);
-      const btc=RULES[c.srcTf].strict?(pair==="BTCUSDT"?candles:await history("BTCUSDT",binanceIntervals[c.srcTf],3)):null;
+      const btc=await filterHistory(pair,candles,c.srcTf,3);
       const result=candles.length>need(RULES[c.srcTf])+30?await replay(candles,()=>cardState===c,RULES[c.srcTf],btc):{sides:{buy:{n:0,w:0,net:0},sell:{n:0,w:0,net:0}}};
       if(!result)return;
       hit={at:Date.now(),sides:result.sides,all:{n:result.n||0,net:result.net||0}};pastCache.set(key,hit);
@@ -13156,7 +13177,7 @@ async function performance_(){
     const results=[],tfs=[botTf];
     for(const tf of tfs){
       const coin=cryptoPairFromTradingView(symbol),candles=await history(coin,binanceIntervals[tf],5);
-      const btc=RULES[tf].strict?(coin==="BTCUSDT"?candles:await history("BTCUSDT",binanceIntervals[tf],5)):null;
+      const btc=await filterHistory(coin,candles,tf,5);
       const result=candles.length>need(RULES[tf])+30?await replay(candles,alive,RULES[tf],btc):{n:0,w:0,l:0,net:0,from:candles[0]&&candles[0].time};
       if(!result)break;
       results.push({tf,result});
