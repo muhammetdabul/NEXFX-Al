@@ -5663,7 +5663,7 @@ async function nexfxApproveCurrentTrade(data=lastAnalysis){
     const invalidBeforeEntry=!alreadyEntered&&(buy?price<=stop:price+spread>=stop);
     const initialStatus=invalidBeforeEntry?"expired":alreadyEntered?"open":"pending";
     const approvalCandleOpenTime=Math.floor(now/60000)*60000;
-    const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.origin||data.mode,feed:isFx?"fx":"binance",symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
+    const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.origin||data.mode,feed:isFx?"fx":"binance",quoteSource:isFx&&window.NEXFX_MT5_TEST?"mt5":undefined,symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
     if(isFx){
       trade.mt5=true;trade.spread=spread;trade.signalEntry=entry;
       // Entering immediately is a market order: the fill is the current Ask (buy) or Bid (sell), as in MT5.
@@ -5985,7 +5985,8 @@ function nexfxEnsureTradePriceStreams(){
 
 async function nexfxMonitorTradesOnce(){
   if(nexfxTradeMonitorBusy||document.hidden)return;
-  const trades=nexfxReadTrades().filter(t=>["pending","open","tp1"].includes(t.status)||(t.status==="review"&&t.reviewReason==="monitor_history_gap")).filter(t=>t.feed==="fx"||market==="crypto");if(!trades.length)return;
+  const trades=nexfxReadTrades().filter(t=>["pending","open","tp1"].includes(t.status)||(t.status==="review"&&t.reviewReason==="monitor_history_gap")).filter(t=>t.feed==="fx"||market==="crypto").filter(t=>t.quoteSource!=="mt5"||window.NEXFX_MT5_TEST); // an MT5 trade waits for MT5 prices
+  if(!trades.length)return;
   nexfxTradeMonitorBusy=true;
   try{
     const symbols=[...new Set(trades.map(t=>t.symbol))],updates=await Promise.all(symbols.map(async symbol=>{
