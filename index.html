@@ -2941,6 +2941,8 @@ img,svg,canvas,iframe{max-width:100%}
 #signalIssuedAtDisplay{width:100%!important;max-width:100%!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;700;800&display=swap">
+<style>/* source, spread and time-zone controls are not shown above the chart */
+#chartTimeframeToolbar.forex-mode .chart-source-label,#chartTimeframeToolbar.forex-mode .chart-live-source,#nexfxSpreadBox,#nexfxForexTzBox{display:none!important}</style>
 </head>
 
 <body data-nexfx-skin="classic">
@@ -3531,9 +3533,35 @@ const nexfxDb = firebase.firestore();
    - اتصال واحد مشترك للشارت والبطاقات، مع إعادة اتصال تلقائية وإعادة اشتراك. */
 (function(){
 "use strict";
-/* وضع تجربة MT5: فقط عند فتح الرابط مع ?mt5=1 — الزوار العاديون لا يتأثرون. */
-var MT5_TEST=/[?&]mt5=1(&|$)/.test(location.search);
-window.NEXFX_MT5_TEST=MT5_TEST;
+/* MT5 هو المصدر الأساسي للفوركس والمعادن والأسهم (NEXFX_MT5_TEST = وضع MT5). إذا توقف الكمبيوتر نرجع للمصدر الاحتياطي تلقائياً. */
+var MT5_SRC="mt5",MT5_SYMS=[];
+try{if(localStorage.getItem("nexfxSrc")==="bq")MT5_SRC="bq";MT5_SYMS=JSON.parse(localStorage.getItem("nexfxMt5Syms")||"[]");}catch(e){}
+var MT5_TEST=MT5_SRC==="mt5";
+window.NEXFX_MT5_TEST=MT5_TEST;window.NEXFX_MT5_SYMS=MT5_SYMS;
+(function(){
+  var bad=0;
+  function go(want){
+    if(want===MT5_SRC)return;
+    try{var last=+sessionStorage.getItem("nexfxSrcAt")||0;if(Date.now()-last<180000)return;
+      localStorage.setItem("nexfxSrc",want);if(localStorage.getItem("nexfxSrc")!==want)return;
+      sessionStorage.setItem("nexfxSrcAt",String(Date.now()));}catch(e){return;}
+    location.reload();
+  }
+  function check(){
+    fetch("https://nexfx-al.ddabul810.workers.dev/mt5/api/EURUSD",{cache:"no-store"}).then(function(r){
+      if(r.status===404)return {};if(!r.ok)throw 0;return r.json();
+    }).then(function(q){
+      var alive=typeof q.feedAgeSeconds==="number"&&q.feedAgeSeconds<=90;
+      if(alive&&Array.isArray(q.symbols)){try{localStorage.setItem("nexfxMt5Syms",JSON.stringify(q.symbols));}catch(e){}
+        var fresh=q.symbols.length&&!MT5_SYMS.length;window.NEXFX_MT5_SYMS=MT5_SYMS=q.symbols;
+        if(fresh&&MT5_TEST&&typeof window.nexfxMt5SymsReady==="function")window.nexfxMt5SymsReady();}
+      bad=alive?0:bad+1;
+      if(alive)go("mt5");else if(bad>=2)go("bq");
+      setTimeout(check,alive?60000:bad<2?15000:60000);
+    }).catch(function(){setTimeout(check,60000);});
+  }
+  check();
+})();
 window.nexfxFeed=function(text){return MT5_TEST?String(text).replace(/Finnhub( WS)?( · OANDA)?( live)?|BiQuote( FX)?|FINNHUB WS · OANDA|BIQUOTE FX/g,"MT5"):text;};
 var RELAY=MT5_TEST?"wss://nexfx-al.ddabul810.workers.dev/mt5/ws":"wss://nexfx-al.ddabul810.workers.dev/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
 var KEY="";                // مفتاح Finnhub (احذفه بعد تفعيل الوسيط)
@@ -4674,7 +4702,7 @@ function nexfxMetalLiveSym(asset){
   const sym=raw.includes(":")?raw.split(":").pop():raw;
   return /^(XAU|XAG|XPT|XPD)USD$/.test(sym)?sym:"";
 }
-function nexfxMt5Stock(marketName,asset){return !!window.NEXFX_MT5_TEST&&marketName==="stocks"&&/^(NASDAQ|NYSE):[A-Z]{1,5}$/.test(String(asset&&asset[2]||""));}
+function nexfxMt5Stock(marketName,asset){const m=/^(?:NASDAQ|NYSE):([A-Z]{1,5})$/.exec(String(asset&&asset[2]||""));return !!window.NEXFX_MT5_TEST&&marketName==="stocks"&&!!m&&(window.NEXFX_MT5_SYMS||[]).includes(m[1]);}
 function nexfxLiveFxMode(){return nexfxMt5Stock(market,selected)||market==="forex"||(market==="metals"&&!!nexfxMetalLiveSym(selected));}
 // ---- Forex / metals support for analysis approval and manual analysis ----
 const NEXFX_FX_CODES=new Set("USD EUR GBP JPY CHF AUD NZD CAD CNH SGD HKD MXN ZAR SEK NOK DKK PLN CZK HUF TRY THB INR AED SAR ILS XAU XAG XPT XPD".split(" "));
@@ -4950,7 +4978,7 @@ function nexfxParseForexTime(value){
 // Forex chart time labels. Candle timestamps stay UTC Unix seconds; only labels change.
 // Modes: "mt5" (broker server time, UTC+2 winter / UTC+3 US-summer, the usual MT5 convention),
 // "device" (this device's timezone) and "utc". Default is "mt5" so the chart matches MetaTrader 5.
-function nexfxForexTzMode(){try{const v=localStorage.getItem("nexfxForexTz");return v==="device"||v==="utc"||v==="mt5"?v:"mt5";}catch(_){return "mt5";}}
+function nexfxForexTzMode(){return "mt5";try{const v=localStorage.getItem("nexfxForexTz");return v==="device"||v==="utc"||v==="mt5"?v:"mt5";}catch(_){return "mt5";}}
 function nexfxIsUsDst(ms){try{return /EDT/.test(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",timeZoneName:"short"}).format(new Date(ms)));}catch(_){return false;}}
 function nexfxForexTimeParts(sec){
 const mode=nexfxForexTzMode();
@@ -5019,7 +5047,7 @@ function nexfxForexHistoryLabel(result,interval){
     history+="BiQuote "+old+unit;
     if(interval!=="1m"&&interval!=="5m")history+=(ar?" · مسجّل Finnhub: ":" · Finnhub recorded: ")+(result.waitingCount||0)+"/"+NEXFX_MERGE_MIN_BARS;
   }
-  return history+(nexfxFhOn()?(ar?" · الحي من Finnhub":" · live: Finnhub"):(ar?" · الحي من BiQuote":" · live: BiQuote"));
+  return ""; // source names are not shown on the chart
 }
 // Chart and technical analysis only: recorded Finnhub candles, with older BiQuote history behind them.
 // Trade monitoring and signal history keep using fetchForexBars above and are not affected.
@@ -7640,7 +7668,7 @@ async function renderForexChart(){
     const series=chart.addCandlestickSeries({upColor:"#16a36a",downColor:"#e05260",borderUpColor:"#16a36a",borderDownColor:"#e05260",wickUpColor:"#16a36a",wickDownColor:"#e05260",priceLineVisible:false,lastValueVisible:false,priceFormat:{type:"price",precision:nexfxForexPricePrecision(symbol),minMove:Number((10**-nexfxForexPricePrecision(symbol)).toFixed(nexfxForexPricePrecision(symbol)))}});
     series.setData(candles.map(c=>({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close})));
     const firstRecorded=result.olderCount&&candles.find(c=>c.recorded);
-    if(firstRecorded){series.nexfxBaseMarkers=[{time:firstRecorded.time,position:"belowBar",color:"#e8b94a",shape:"arrowUp",text:window.NEXFX_MT5_TEST?"MT5":"Finnhub"}];series.setMarkers(series.nexfxBaseMarkers);}
+    // (the chart no longer marks where the history source changes)
     chart.timeScale().setVisibleLogicalRange({from:Math.max(0,candles.length-targetVisibleCandles),to:candles.length+5});
     nexfxCryptoChart=chart;nexfxCryptoCandleSeries=series;nexfxCryptoStreamCandles=new Map();
     nexfxCryptoResizeObserver=new ResizeObserver(entries=>{if(generation!==chartGeneration||nexfxCryptoChart!==chart)return;const width=Math.floor(entries[0].contentRect.width),height=Math.floor(entries[0].contentRect.height);if(width>0&&height>0)chart.applyOptions({width,height});});
@@ -12334,7 +12362,7 @@ if(!src)return nameMap||(nameMap=new Map());
 if(src===nameSrc&&nameMap)return nameMap;
 var m=new Map();
 try{assets.metals.forEach(function(a){var ms=nexfxMetalLiveSym(a);if(ms)m.set(String(a[0]),ms);});}catch(e){}
-try{if(window.NEXFX_MT5_TEST)assets.stocks.forEach(function(a){m.set(String(a[0]),String(a[0]));});}catch(e){}
+try{if(window.NEXFX_MT5_TEST)assets.stocks.forEach(function(a){if((window.NEXFX_MT5_SYMS||[]).includes(String(a[0])))m.set(String(a[0]),String(a[0]));});}catch(e){}
 for(var i=0;i<src.length;i++){
 var sym="";try{sym=nexfxForexSymbolFromAsset(src[i]);}catch(e){}
 if(sym)m.set(String(src[i][0]),sym);
