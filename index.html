@@ -13219,11 +13219,11 @@ function watchList(){
   const tested=["BTC","ETH","BNB","SOL","XRP","ADA","DOGE","AVAX","LINK","DOT"].map(n=>all.find(a=>a[0]===n+"/USDT")).filter(Boolean);
   return [...new Set(fav.concat(tested))].slice(0,14);
 }
-async function scan(auto){
+async function scan(auto,wide){
   if(market!=="crypto"||busy||(!auto&&noSignals()))return;
   if(!supported()){message("unsupported");return;}
   setBusy(true);
-  const marketName=market,frames=srcTfs(),label=frames.map(lab).join(" / "),found=[],near=[];let ok=0,stale=0;
+  const marketName=market,frames=wide||srcTfs(),label=frames.map(lab).join(" / "),found=[],near=[];let ok=0,stale=0;
   let done=0;const list=watchList();
   const progress=()=>{if(!auto){listState={key:"working",tail:" "+done+"/"+list.length};render();}};
   if(!auto){clearDrawing();cardState=null;perfState=null;backList=null;}
@@ -13372,8 +13372,33 @@ box.addEventListener("click",e=>{
   else if(b.id==="nxbPerf")performance_();
   else if(b.dataset.i!=null)openOpportunity(Number(b.dataset.i));
 });
+// Under a WAIT technical analysis: one tap lists the bot's current opportunities on other coins and frames.
+const NOW_BTN="🔎 شوف فرص البوت الموجودة هلأ|🔎 See the bot's opportunities right now|🔎 Voir les opportunités du bot maintenant|🔎 Botun şu anki fırsatlarını gör|🔎 Aktuelle Chancen des Bots ansehen|🔎 Ver las oportunidades del bot ahora|🔎 Ver as oportunidades do bot agora|🔎 Vedi le opportunità del bot adesso|🔎 Показать возможности бота сейчас|🔎 查看机器人当前机会|🔎 ボットの現在のチャンスを見る|🔎 봇의 현재 기회 보기|🔎 बॉट के अभी के अवसर देखें|🔎 Lihat peluang bot saat ini|🔎 Bekijk de huidige kansen van de bot";
+let nowBtn=null;
+function opportunityButton(){
+  const text=$("resultText");if(!text)return;
+  const show=market==="crypto"&&!!lastAnalysis&&lastAnalysis.direction==="neutral"&&(!lastAnalysis.pair||lastAnalysis.pair===selected[0]);
+  if(!nowBtn){
+    if(!show)return;
+    nowBtn=document.createElement("button");nowBtn.type="button";nowBtn.id="nexfxNowBtn";nowBtn.className="primary";nowBtn.setAttribute("data-nx-noi18n","");
+    nowBtn.style.cssText="width:100%;margin:10px 0";
+    nowBtn.addEventListener("click",()=>{
+      if(busy)return;
+      document.querySelector('a[href="#markets"]')?.click();
+      if(market!=="crypto")return;
+      botTf=SOURCES.includes(tfNow())?tfNow():botTf;
+      void scan(false,[...new Set([botTf,"15m","30m","1h","2h","4h"])]);
+      el("nxbList").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    text.parentNode.insertBefore(nowBtn,text.nextSibling);
+  }
+  nowBtn.hidden=!show;
+  const label=NOW_BTN.split("|")[Math.max(0,LANGS.indexOf(language))];
+  if(nowBtn.textContent!==label)nowBtn.textContent=label;
+}
 let oldMark=false;
 setInterval(()=>{
+  opportunityButton();
   weakNote();renderOpinion();
   if(perfState&&!busy&&(perfState.key?market==="crypto":perfState.symbol!==selected[2])){perfState=null;renderPerf();}
   const c=cardState;
