@@ -5335,6 +5335,14 @@ async function nexfxFxPlanFor(asset,marketName,interval,price){
   let spread=0;if(marketName!=="crypto")try{spread=await nexfxSpreadForTrade(nexfxForexSymbolFromAsset(asset));}catch(_){}
   plan.spread=spread;return plan;
 }
+async function nexfxPlanOpinion(asset,marketName,interval,direction,price){
+  try{
+    const p=await nexfxFxPlanFor(asset,marketName,interval,price);if(!p)return "";
+    const ar=language==="ar",f=v=>nexfxFormatLevel(v,marketName==="forex"?nexfxForexSymbolFromAsset(asset):""),same=p.side===direction;
+    return ar?"تحليل الدعوم والمقاومات ("+interval+"): "+(p.side==="buy"?"شراء":"بيع")+" — "+(same?"يتفق مع التوصية":"يخالف التوصية")+" · دعم "+(p.supports[0]?f(p.supports[0]):"—")+" · مقاومة "+(p.resistances[0]?f(p.resistances[0]):"—")
+      :"Support/resistance reading ("+interval+"): "+p.side.toUpperCase()+" — "+(same?"agrees":"disagrees")+" · support "+(p.supports[0]?f(p.supports[0]):"—")+" · resistance "+(p.resistances[0]?f(p.resistances[0]):"—");
+  }catch(e){console.warn("NEXFX reading:",e);return "";}
+}
 const nexfxNoSignalNote=()=>language==="ar"?"لا توجد إشارة اختراق مختبرة الآن، وهذه خطة من الدعوم والمقاومات":"No tested breakout signal right now; this is a plan from support and resistance";
 async function runMarketAnalysis(mode){
   renderAutomaticVisual(null);
@@ -8262,6 +8270,9 @@ async function runAnalysis(){
   lastAnalysis={title,text,mode:"manual",pair:manualAsset[0],symbol,entry,stop,tp1,tp2,direction,rewardRiskTP1:rr1,rewardRiskTP2:rr2,timeframe,issuedAt,asOf:issuedAt,livePrice,signalPrice:Number(livePrice),source:isFx?"BiQuote":"Binance Spot",feed:isFx?"fx":"binance",generatedAt:Date.now(),validityState,tp1Reached:!!tp1Reached};
   saveState();
   renderTradeApproval();
+  // the same support/resistance reading as the other sections, under the manual plan
+  const mine=lastAnalysis,mk=isFx?(/^X(AU|AG|PT|PD)/.test(symbol)?"metals":"forex"):"crypto",iv=/^(1m|5m|15m|30m|1h|4h|1d)$/i.test(timeframe)?timeframe.toLowerCase():"1h";
+  nexfxPlanOpinion(manualAsset,mk,iv,direction,Number(livePrice)||Number(entry)).then(x=>{if(x&&lastAnalysis===mine)$("resultText").textContent=text+"\n"+x;});
 }
 
 $("languageTrigger").addEventListener("click",()=>{
@@ -10134,7 +10145,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   const decisionNote=v.state==='analysis-only'?tr('analysisOnlyReason'):v.state==='passed-entry'?tr('passedNoApproval'):(v.state==='target'||v.state==='target1'||v.state==='target2')?tr('targetNoApproval'):v.state==='stopped'?tr('stoppedNoApproval'):v.state==='expired'?tr('expiredNoApproval'):'';
   const movement=readerMovementNarrative(r,v);
   // v.reason is already shown in the status line above; never repeat the same sentence in the notes.
-  const rawNotes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),...(movement?[movement]:[]),...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'?[tr('extraNote')]:[]),tr('manualOnly')];
+  const rawNotes=[...(r.missing.length?[tr('missing')+': '+r.missing.map(k=>tr(k)).join('، ')]:[]),...r.errors.map(k=>tr(k)),...(movement?[movement]:[]),...(decisionNote?[decisionNote]:[]),...(v.price&&r.market!=='crypto'&&r.market!=='forex'&&r.market!=='metals'?[tr('extraNote')]:[]),tr('manualOnly')];
   const notes=[],seenNotes=new Set([String(v.reason||'').trim()]);
   for(const n of rawNotes){const k=String(n||'').trim();if(!k||seenNotes.has(k))continue;seenNotes.add(k);notes.push(n);}
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
@@ -10144,8 +10155,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   // the manual-analysis inputs, market selector, asset selector, or chart timeframe.
   readerLastParsed=r;renderReaderTempWatch();
   const approveWrap=$('externalSignalApproveWrap'),approveButton=$('approveExternalSignalBtn');if(approveWrap){
-   const eligible=r.market==='crypto'&&!!r.asset&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);
-   const canExplain=r.market==='crypto'&&!!r.asset&&!!r.direction&&r.entry!==null&&r.stop!==null&&r.tp1!==null&&!r.errors.length;
+   const fxSym=r.asset&&(r.market==='forex'||r.market==='metals')?nexfxForexSymbolFromAsset(r.asset):'';
+   const followable=(r.market==='crypto'||!!fxSym)&&!!r.asset;
+   const eligible=followable&&!r.entryRange&&!r.missing.length&&!r.errors.length&&['pending','entry-zone'].includes(v.state)&&Number.isFinite(v.price);
+   const canExplain=followable&&!!r.direction&&r.entry!==null&&r.stop!==null&&r.tp1!==null&&!r.errors.length;
    approveWrap.hidden=!canExplain;
    if(approveButton&&canExplain){
     approveButton.disabled=!eligible;
@@ -10153,7 +10166,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     approveButton.textContent=eligible?tradeApprovalText('ready'):stateKey==='incomplete'?tr('incomplete'):tradeApprovalText(stateKey);
    }
    // Already monitored (from any source): say so clearly instead of offering to add it again.
-   const dup=r.market==='crypto'&&r.asset&&r.direction?nexfxFindActiveDuplicate({mode:'external',pair:r.asset[0],direction:r.direction,timeframe:r.timeframe||'unknown',entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2}):null;
+   const dup=followable&&r.direction?nexfxFindActiveDuplicate({mode:'external',pair:r.asset[0],direction:r.direction,timeframe:r.timeframe||'unknown',entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2}):null;
    let dupBox=$('externalSignalDuplicate');if(!dupBox){dupBox=document.createElement('div');dupBox.id='externalSignalDuplicate';dupBox.className='nexfx-dup-box';approveWrap.before(dupBox);}
    dupBox.hidden=!dup;
    if(dup){
@@ -10166,9 +10179,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
     const warn=$('externalSignalParseDetails')?.querySelector('.nexfx-import-warning');if(warn)warn.hidden=true;
    }
    if(eligible&&!dup){
-    const snapshot={key:'nexfx-ext-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),symbol:cryptoPairFromTradingView(r.asset[2]),direction:r.direction,entry:Number(r.entry),stop:Number(r.stop),tp1:Number(r.tp1),tp2:Number(r.tp2),issuedAt:Number(r.issuedAt)||0};
+    const snapshot={key:'nexfx-ext-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),symbol:fxSym||cryptoPairFromTradingView(r.asset[2]),direction:r.direction,entry:Number(r.entry),stop:Number(r.stop),tp1:Number(r.tp1),tp2:Number(r.tp2),issuedAt:Number(r.issuedAt)||0};
     window.__nexfxExternalSignalApprovalSnapshot=snapshot;
     externalSignalAnalysis={mode:'external',pair:r.asset[0],symbol:snapshot.symbol,entry:r.entry,stop:r.stop,tp1:r.tp1,tp2:r.tp2,direction:r.direction,timeframe:r.timeframe||'unknown',issuedAt:r.issuedAt||null,generatedAt:Date.now(),livePrice:v.price,signalPrice:v.price,validityState:'valid',readerVerified:true,approvalSnapshotKey:snapshot.key};
+    if(fxSym){externalSignalAnalysis.feed='fx';externalSignalAnalysis.market=r.market;}
    }
    else {window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;}
   }
@@ -12949,7 +12963,7 @@ function findSignal(candles,up,price){
 }
 
 /* ---------- analyze and draw ---------- */
-function setBusy(on){busy=on;el("nxbDraw").disabled=on||noSignals();el("nxbScan").disabled=el("nxbPerf").disabled=on||noSignals()||market!=="crypto";}
+function setBusy(on){busy=on;el("nxbDraw").disabled=on||noSignals();el("nxbScan").disabled=on||noSignals();el("nxbPerf").disabled=on||noSignals()||market!=="crypto";}
 async function waitForChart(){
   for(let i=0;i<60;i++){if(nexfxCryptoCandleSeries&&typeof nexfxCryptoCandleSeries.data==="function"&&nexfxCryptoCandleSeries.data().length)return true;await new Promise(r=>setTimeout(r,250));}
   return false;
@@ -13217,6 +13231,7 @@ function renderOpinion(){
   const o=opinion;box_.hidden=!o||host.hidden;if(!o)return;
   let html="<div>"+esc(tr("gl",o.gl))+"</div>";
   if(o.view)html+="<div>"+esc(tr(o.view,{tf:o.tf}))+"</div>";
+  if(o.reading)html+="<div>"+esc(o.reading)+"</div>";
   box_.innerHTML=html;
 }
 window.__nexfxBotOpinion=async function(r){
@@ -13226,10 +13241,12 @@ window.__nexfxBotOpinion=async function(r){
     if(!(r&&r.asset&&entry>0&&stop>0&&tp1>0&&(r.direction==="buy"||r.direction==="sell"))){renderOpinion();return;}
     const crypto=!!cryptoPairFromTradingView(r.asset[2])&&assets.crypto.some(x=>x[2]===r.asset[2]);
     opinion={gl:gainLoss(entry,stop,tp1,tp2,crypto?FEE:0),view:null,tf:""};renderOpinion();
+    const mk=crypto?"crypto":r.market,iv=/^(1m|5m|15m|30m|1h|4h|1d)$/i.test(r.timeframe||"")?String(r.timeframe).toLowerCase():"1h";
+    if(mk)nexfxPlanOpinion(r.asset,mk,iv,r.direction,entry).then(text=>{if(run===opinionRun&&opinion){opinion.reading=text;renderOpinion();}});
     if(!crypto)return;
     let same=null,other=null;
     for(const tf of ["15m","30m","1h","4h"]){const f=await frameSignal(r.asset,"crypto",tf);if(f.direction===r.direction)same=same||tf;else if(f.direction!=="neutral")other=other||tf;}
-    if(run!==opinionRun)return;
+    if(run!==opinionRun||!opinion)return;
     opinion.view=same?"agree":other?"disagree":"noview";opinion.tf=same||other||"";renderOpinion();
   }catch(e){console.warn("NEXFX opinion:",e);}
 };
@@ -13332,15 +13349,15 @@ function renderPerf(){
 
 /* ---------- opportunity scanner ---------- */
 function watchList(){
-  const all=assets[market].filter(a=>market!=="metals"||nexfxMetalLiveSym(a));
+  const all=assets[market].filter(a=>market==="metals"?!!nexfxMetalLiveSym(a):market==="stocks"?nexfxMt5Stock(market,a):true);
   const fav=all.filter(a=>isFavorite(a[2]));
   if(market!=="crypto")return (fav.length?fav:all).slice(0,8);
   const tested=["BTC","ETH","BNB","SOL","XRP","ADA","DOGE","AVAX","LINK","DOT"].map(n=>all.find(a=>a[0]===n+"/USDT")).filter(Boolean);
   return [...new Set(fav.concat(tested))].slice(0,14);
 }
 async function scan(auto,wide){
-  if(market!=="crypto"||busy||(!auto&&noSignals()))return;
-  if(!supported()){message("unsupported");return;}
+  if(busy||(!auto&&noSignals()))return;
+  if(market==="crypto"?!supported():!watchList().length){message("unsupported");return;}
   setBusy(true);
   const marketName=market,frames=wide||srcTfs(),label=frames.map(lab).join(" / "),found=[],near=[];let ok=0,stale=0;
   let done=0;const list=watchList();
@@ -13352,6 +13369,14 @@ async function scan(auto,wide){
       try{
         let hit=null,closest=null;
         for(const tf of frames){
+          // forex, metals and stocks: the support/resistance plan; alerts only for strong ones
+          if(marketName!=="crypto"){
+            const c=await candlesOf(asset,marketName,tf),end=c[c.length-1];
+            if(isStale(c,tf)){stale++;continue;}
+            ok++;const p=await nexfxFxPlanFor(asset,marketName,binanceIntervals[tf],end.close);
+            if(p&&p.score>=(auto?3:2)){hit={asset,direction:p.side,market:marketName,tf,time:sec(end.time),plan:true};break;}
+            continue;
+          }
           const f=await frameSignal(asset,marketName,tf),last=f.candles[f.candles.length-1];
           if(isStale(f.candles,tf)){stale++;continue;}
           ok++;
@@ -13367,6 +13392,12 @@ async function scan(auto,wide){
     for(let i=0;i<list.length;i+=4)results.push(...await Promise.all(list.slice(i,i+4).map(one)));
     found.push(...results.filter(Boolean));
     if(auto){notify(found);return;}
+    // no tested crypto signal: list the strong support/resistance plans, labelled as plans
+    if(!found.length&&marketName==="crypto"){
+      for(let i=0;i<list.length;i+=4)found.push(...(await Promise.all(list.slice(i,i+4).map(async asset=>{
+        try{const c=await candlesOf(asset,marketName,frames[0]),p=await nexfxFxPlanFor(asset,marketName,binanceIntervals[frames[0]],c[c.length-1].close);
+          return p&&p.score>=3?{asset,direction:p.side,market:marketName,tf:frames[0],time:sec(c[c.length-1].time),plan:true}:null;}catch(e){return null;}}))).filter(Boolean));
+    }
     if(market!==marketName||(marketName==="crypto"&&botTf!==frames[0])){listState=null;render();return;}
     listState=found.length?{found}:near.length?{near:near.sort((a,b)=>a.gap-b.gap).slice(0,3),v:{tf:label}}:{key:ok?"none":stale?"closed":"failed",v:{tf:label}};
     render();found.forEach(f=>seen.add(id(f)));
@@ -13399,7 +13430,7 @@ function notify(found){
   const fresh=found.filter(f=>!seen.has(id(f)));
   seen.clear();found.forEach(f=>seen.add(id(f)));
   if(!fresh.length)return;
-  const names=fresh.slice(0,3).map(f=>f.asset[0].split("/")[0]+" "+tr(f.direction)+" "+lab(f.tf)).join("، ")+(fresh.length>3?" +"+(fresh.length-3):"");
+  const names=fresh.slice(0,3).map(f=>(f.market==="crypto"?f.asset[0].split("/")[0]:f.asset[0])+" "+tr(f.direction)+" "+lab(f.tf)).join("، ")+(fresh.length>3?" +"+(fresh.length-3):"");
   showNotice(tr("title"),names);
   chime();
   try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
@@ -13457,8 +13488,8 @@ function renderList(){
   const list=el("nxbList"),s=listState;list.hidden=!s;if(!s)return;
   if(s.key){list.innerHTML='<div class="nxb-head"><span>'+esc(tr(s.key,s.v)+(s.tail||""))+"</span>"+(s.key==="working"?"":xBtn())+"</div>";return;}
   const rows=(s.found||s.near).map((f,i)=>{
-    const coin=esc(f.asset[0].split("/")[0]);
-    const info=s.found?'<b class="nxb-tag nxb-t-'+f.direction+'">'+esc(tr(f.direction))+'</b><span class="nxb-src" dir="ltr">'+esc(lab(f.tf))+"</span>"
+    const coin=esc(f.market==="crypto"?f.asset[0].split("/")[0]:f.asset[0]);
+    const info=s.found?'<b class="nxb-tag nxb-t-'+f.direction+'">'+esc((f.plan?(language==="ar"?"خطة ":"Plan "):"")+tr(f.direction))+'</b><span class="nxb-src" dir="ltr">'+esc(lab(f.tf))+"</span>"
       :'<span class="nxb-lv nxb-'+f.side+'">'+esc(tr(f.side==="buy"?(f.below?"buyBelow":"buyAbove"):(f.below?"sellBelow":"sellAbove")))+' <span dir="ltr">'+esc(priceText(f.level,f.dec))+'</span></span><span class="nxb-src" dir="ltr">'+f.gap.toFixed(1)+"%</span>";
     return '<button type="button" class="nxb-opp" data-i="'+i+'"><strong dir="ltr">'+coin+"</strong>"+info+'<i aria-hidden="true">‹</i></button>';}).join("");
   const title=s.found?tr("src",{tf:[...new Set(s.found.map(f=>lab(f.tf)))].join(" / ")})+" · "+s.found.length:tr("none",s.v);
@@ -13472,7 +13503,7 @@ function renderLog(){
 function render(){
   shownLang=language;
   box.querySelectorAll("[data-k]").forEach(n=>{n.textContent=tr(n.dataset.k);});
-  const off=noSignals();el("nxbNoTf").hidden=!off;el("nxbDraw").disabled=busy||off;el("nxbScan").disabled=el("nxbPerf").disabled=busy||off||market!=="crypto";if(off)el("nxbNoTf").textContent=market!=="crypto"?tr("botOff"):tr("noTf",{v:tfNow()});
+  const off=noSignals();el("nxbNoTf").hidden=!off;el("nxbDraw").disabled=busy||off;el("nxbScan").disabled=busy||off;el("nxbPerf").disabled=busy||off||market!=="crypto";if(off)el("nxbNoTf").textContent=market!=="crypto"?tr("botOff"):tr("noTf",{v:tfNow()});
   el("nxbAlert").textContent=tr(alertTimer?"alertOff":"alertOn");el("nxbAlert").setAttribute("aria-pressed",alertTimer?"true":"false");
   el("nxbAlert").title=tr("alertNote");
   el("nxbHide").hidden=!drawing&&!hidden;el("nxbHide").textContent=tr(drawing?"hide":"unhide");
