@@ -5276,7 +5276,7 @@ function nexfxSignalFrom(candles,marketName="crypto"){
 // NEXFX 2027-01-02: forex / metals / stocks always get a plan built from real candles:
 // support and resistance zones, trend on this frame and a higher one, a pending entry at a zone, stop and targets.
 // It is a technical plan, not a proven signal, and the text says so.
-const NEXFX_HIGHER={"1m":"15m","3m":"15m","5m":"1h","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","8h":"1d","12h":"1d"};
+const NEXFX_HIGHER={"1m":"15m","3m":"15m","5m":"1h","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","8h":"1d","12h":"1d","1d":"1w","3d":"1w","1w":"1M"};
 function nexfxZones(candles,atr){
   const rows=candles.slice(-250),piv=[];
   for(let i=2;i<rows.length-2;i++){const c=rows[i];
@@ -5326,13 +5326,16 @@ function nexfxFxPlanText(plan,spread,closed,fmt){
   parts.push(ar?"خطة فنية وليست ضماناً للربح":"A technical plan, not a promise of profit");
   return parts.join(" • ");
 }
-async function nexfxFxPlanFor(asset,marketName,interval,candles,price){
+// Every section (technical, drawing bot, automatic) asks here, so the numbers are the same everywhere.
+async function nexfxFxPlanFor(asset,marketName,interval,price){
+  const load=async iv=>(await fetchSelectedMarketCandles(asset,marketName,iv,300)).candles.slice(-300);
   let higher=null;const up=NEXFX_HIGHER[interval];
-  if(up){try{higher=(await fetchSelectedMarketCandles(asset,marketName,up,250)).candles;}catch(e){console.warn("NEXFX higher frame:",e);}}
-  const plan=nexfxFxPlan(candles,higher,price);if(!plan)return null;
-  let spread=0;try{spread=await nexfxSpreadForTrade(nexfxForexSymbolFromAsset(asset));}catch(_){}
+  if(up){try{higher=await load(up);}catch(e){console.warn("NEXFX higher frame:",e);}}
+  const plan=nexfxFxPlan(await load(interval),higher,price);if(!plan)return null;
+  let spread=0;if(marketName!=="crypto")try{spread=await nexfxSpreadForTrade(nexfxForexSymbolFromAsset(asset));}catch(_){}
   plan.spread=spread;return plan;
 }
+const nexfxNoSignalNote=()=>language==="ar"?"لا توجد إشارة اختراق مختبرة الآن، وهذه خطة من الدعوم والمقاومات":"No tested breakout signal right now; this is a plan from support and resistance";
 async function runMarketAnalysis(mode){
   renderAutomaticVisual(null);
   syncAnalysisResultMode(mode);
@@ -5363,7 +5366,7 @@ async function runMarketAnalysis(mode){
     const liveEntry=await nexfxFetchLiveEntryPrice(marketName,asset);
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
     const fxLike=marketName==="forex"||nexfxMt5Stock(marketName,asset)||(marketName==="metals"&&!!nexfxMetalLiveSym(asset));
-    const plan=fxLike?await nexfxFxPlanFor(asset,marketName,usedInterval,candles,liveEntry?liveEntry.price:last.close):null;
+    const plan=fxLike||(marketName==="crypto"&&direction==="neutral")?await nexfxFxPlanFor(asset,marketName,usedInterval,liveEntry?liveEntry.price:last.close):null;
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
     if(fxLike&&!plan)throw new Error("الشموع المتوفرة لهذا الرمز قليلة حالياً؛ جرّب فريماً آخر.");
     if(plan){direction=plan.side;marketBias=plan.d>0?"bull":"bear";filterReason=null;}
@@ -5381,8 +5384,9 @@ async function runMarketAnalysis(mode){
     // competing prices in the same field. If EMA/MACD bias is mixed, use price vs EMA21
     // only to choose which reference scenario to display; this does NOT create a signal.
     const waitSide=direction==="neutral"?(marketBias==="bull"?"buy":marketBias==="bear"?"sell":(last.close>=ema21?"buy":"sell")):null;
-    const title=direction==="buy"?adt("buyAction"):direction==="sell"?adt("sellAction"):adt("neutralAction");
-    const biasText=plan?nexfxFxPlanText(plan,plan.spread,!liveEntry,fmt):marketBias==="bull"?adt("bullBias"):marketBias==="bear"?adt("bearBias"):adt("neutralBias");
+    const planOnly=!!plan&&!fxLike;
+    const title=planOnly?(language==="ar"?(direction==="buy"?"خطة شراء":"خطة بيع"):(direction==="buy"?"Buy plan":"Sell plan")):direction==="buy"?adt("buyAction"):direction==="sell"?adt("sellAction"):adt("neutralAction");
+    const biasText=plan?(planOnly?nexfxNoSignalNote()+" • ":"")+nexfxFxPlanText(plan,plan.spread,!liveEntry,fmt):marketBias==="bull"?adt("bullBias"):marketBias==="bear"?adt("bearBias"):adt("neutralBias");
     $("resultTitle").textContent=title;
     // Show the directional bias and a useful explanation when the setup is neutral.
     const neutralReason=filterReason?nexfxFilterText(filterReason,filterLevel):marketBias==="bull"?adt("bullWait"):marketBias==="bear"?adt("bearWait"):adt("neutralWait");
@@ -5415,7 +5419,7 @@ async function runMarketAnalysis(mode){
     const analysisMeta=`${reportText("source")}: ${source} | ${reportText("timeframe")}: ${selectedTimeframeLabel} | ${reportText("updated")}: ${analysisAsOfLocal}`;
     const technicalResultText=direction==="neutral"?`${biasText}. ${neutralReason}`:`${biasText}. ${rrLine}`;
     status.textContent=technicalResultText;
-    lastAnalysis={title,text:technicalResultText,filterReason,filterLevel,mode:mode,pair:asset[0],entry:shown(entry),stop:shown(stop),tp1:shown(tp1),tp2:shown(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(last.close),entryType:plan&&plan.pending?"limit":undefined};
+    lastAnalysis={title,text:technicalResultText,filterReason,filterLevel,mode:mode,pair:asset[0],entry:shown(entry),stop:shown(stop),tp1:shown(tp1),tp2:shown(tp2),direction,marketBias,waitSide,indicators:{ema9,ema21,ema50,sma20,sma50,rsi14,macd:macdLine,macdSignal:signal,atr},levels:priceLevels,rewardRiskTP1:rr1,rewardRiskTP2:rr2,source,timeframe:usedInterval,asOf:analysisAsOf,generatedAt:Date.now(),signalPrice:Number(entry),entryAt,entryPriceSource:entrySourceLabel,entryIsLive:!!liveEntry,candleClose:fmt(last.close),entryType:plan&&plan.pending?"limit":undefined,plan:!!plan||undefined};
     if(marketName!=="crypto"&&nexfxForexSymbolFromAsset(asset)){lastAnalysis.feed="fx";lastAnalysis.market=marketName;lastAnalysis.symbol=nexfxForexSymbolFromAsset(asset);}
     saveState();
     renderTradeApproval();
@@ -5731,6 +5735,7 @@ async function nexfxApproveCurrentTrade(data=lastAnalysis){
     const approvalCandleOpenTime=Math.floor(now/60000)*60000;
     const trade={id:"tr_"+now+"_"+Math.random().toString(36).slice(2,8),analysisKey,source:data.origin||data.mode,feed:isFx?"fx":"binance",quoteSource:isFx&&window.NEXFX_MT5_TEST?"mt5":undefined,symbol,pair:data.pair,direction:data.direction,entry,stop,tp1,tp2,timeframe:data.timeframe||"—",createdAt:now,signalAt:Number(data.mode==="external"?(data.issuedAt||data.generatedAt):(data.generatedAt||data.issuedAt))||now,signalPrice:Number(data.signalPrice||data.livePrice)||null,approved:true,approvedAt:now,executionPrice:null,executionAt:null,exitReason:invalidBeforeEntry?"انتهت صلاحية قبل الدخول":null,realizedAfterFees:null,auditErrors:[],approvalCandleOpenTime,lastCheckedAt:approvalCandleOpenTime-1,lastPrice:price,status:initialStatus,expiredAt:invalidBeforeEntry?now:null,expirationReason:invalidBeforeEntry?"stop_crossed_before_entry":null,tp1Reached:false,tp2Reached:false,tp1PullbackSeen:false,openedAt:alreadyEntered?now:null,lastEntryTouchAt:alreadyEntered?now:null,entryTouchCount:alreadyEntered?1:0,entryTriggeredBy:alreadyEntered?"approval_price":null,closedAt:invalidBeforeEntry?now:null,exitPrice:null,result:null};
     if(limit)trade.limit=true;
+    if(data.plan)trade.plan=true;
     if(isFx){
       trade.mt5=true;trade.spread=spread;trade.signalEntry=entry;
       // Entering immediately is a market order: the fill is the current Ask (buy) or Bid (sell), as in MT5.
@@ -13043,18 +13048,20 @@ async function frameSignal(asset,marketName,tf){
   return {tf,candles,direction:st?(st.d>0?"buy":"sell"):"neutral",atr:z.atr[end],time:done[st?st.m:end].time,wait,filterReason:wait?wait.reason:st?undefined:"blocked",filterLevel:wait&&wait.level};
 }
 async function botPlan(asset,marketName,tf,candles){
-  const live=await nexfxFetchLiveEntryPrice(marketName,asset),last=candles[candles.length-1],price=live?live.price:last.close;
-  const plan=await nexfxFxPlanFor(asset,marketName,binanceIntervals[tf],candles,price);if(!plan)return {closed:true};
-  const fx=nexfxForexSymbolFromAsset(asset),fmt=n=>nexfxFormatLevel(n,marketName==="forex"?fx:"");
+  const live=await nexfxFetchLiveEntryPrice(marketName,asset),last=candles[candles.length-1],price=live?live.price:last.close,crypto=marketName==="crypto";
+  const plan=await nexfxFxPlanFor(asset,marketName,binanceIntervals[tf],price);if(!plan)return null;
+  const fx=crypto?"":nexfxForexSymbolFromAsset(asset),fmt=n=>nexfxFormatLevel(n,marketName==="forex"?fx:"");
   const a={pair:asset[0],mode:"technical",origin:"bot",direction:plan.side,entry:fmt(plan.entry),stop:fmt(plan.stop),tp1:fmt(plan.tp1),tp2:fmt(plan.tp2),
-    timeframe:tf,asOf:new Date(sec(last.time)*1000).toISOString(),generatedAt:Date.now(),signalPrice:price,livePrice:price,feed:"fx",market:marketName,symbol:fx,entryType:plan.pending?"limit":undefined};
-  return {analysis:a,srcTf:tf,price,waits:[],dec:null,plan,note:nexfxFxPlanText(plan,plan.spread,!live,fmt)};
+    timeframe:tf,asOf:new Date(sec(last.time)*1000).toISOString(),generatedAt:Date.now(),signalPrice:price,livePrice:price,entryType:plan.pending?"limit":undefined,plan:true};
+  if(fx){a.feed="fx";a.market=marketName;a.symbol=fx;}
+  return {analysis:a,srcTf:tf,price,waits:[],dec:crypto?decimalsOf(candles):null,plan,note:(crypto?nexfxNoSignalNote()+" • ":"")+nexfxFxPlanText(plan,plan.spread,!live,fmt)};
 }
 // The bot keeps its own result. Nothing is written into the technical-analysis section.
 async function botAnalysis(asset,marketName){
   const tf=srcTfs()[0],pick=await frameSignal(asset,marketName,tf);
-  if(marketName!=="crypto")return botPlan(asset,marketName,tf,pick.candles);
+  if(marketName!=="crypto")return await botPlan(asset,marketName,tf,pick.candles)||{closed:true};
   if(isStale(pick.candles,tf))return {closed:true};
+  if(pick.direction==="neutral"){const p=await botPlan(asset,marketName,tf,pick.candles);if(p)return p;}
   const liveEntry=await nexfxFetchLiveEntryPrice(marketName,asset);
   const crypto=marketName==="crypto",last=pick.candles[pick.candles.length-1];
   const entry=liveEntry?liveEntry.price:last.close,distance=pick.atr*(crypto?RULES[tf].stop:(NEXFX_STOP_ATR[marketName]||NEXFX_STOP_ATR.other)),direction=pick.direction,far=crypto?2:1;
@@ -13109,7 +13116,7 @@ async function analyzeAndDraw(keepList){
     c.marketName=marketName;cardState=c;render();
     if(!await drawCard(c,true)){if(cardState===c)message("failed");return;}
     $("tradingviewChart").scrollIntoView({behavior:"smooth",block:"nearest"});
-    if(marketName==="crypto"&&r.analysis.direction!=="neutral")similar(c);
+    if(marketName==="crypto"&&!c.plan&&r.analysis.direction!=="neutral")similar(c);
   }catch(e){console.warn("NEXFX bot:",e);message("failed");}
   finally{setBusy(false);}
 }
@@ -13173,7 +13180,8 @@ function renderCard(){
     if(!c.waits.length&&a.filterReason)html+=line(a.filterReason==="blocked"?tr("blocked"):nexfxFilterText(a.filterReason,a.filterLevel),"nxb-past");
     if(detailed&&(d.support!=null||d.resistance!=null))html+='<div class="nxb-nums nxb-two">'+(d.support!=null?cell("sup",fmt(d.support)):"")+(d.resistance!=null?cell("res",fmt(d.resistance)):"")+"</div>";
   }
-  if(crypto&&LOSING.includes(c.srcTf))html+=line(tr("lowResult",{tf:c.srcTf}),"nxb-warn");
+  if(c.plan){}
+  else if(crypto&&LOSING.includes(c.srcTf))html+=line(tr("lowResult",{tf:c.srcTf}),"nxb-warn");
   else if(crypto&&UNTESTED.includes(c.srcTf))html+=line(tr("untested",{tf:lab(c.srcTf)}),"nxb-warn");
   else if(crypto&&WEAK.includes(c.srcTf))html+=line(tr("weakTf",{tf:lab(c.srcTf)}),"nxb-warn");
   html+='<div class="nxb-row nxb-small-row">'+(trade?'<button type="button" id="nxbCopy">'+esc(tr("copy"))+"</button>":"")+'<button type="button" id="nxbMore" aria-pressed="'+detailed+'">'+esc(tr(detailed?"less":"more"))+"</button></div>";
