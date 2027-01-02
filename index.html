@@ -2942,7 +2942,9 @@ img,svg,canvas,iframe{max-width:100%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@500;700;800&display=swap">
 <style>/* source, spread and time-zone controls are not shown above the chart */
-#chartTimeframeToolbar.forex-mode .chart-source-label,#chartTimeframeToolbar.forex-mode .chart-live-source,#nexfxSpreadBox,#nexfxForexTzBox{display:none!important}</style>
+#chartTimeframeToolbar.forex-mode .chart-live-source,#nexfxSpreadBox,#nexfxForexTzBox{display:none!important}
+#chartTimeframeToolbar.forex-mode .chart-source-label{display:inline-block!important}
+.chart-source-label.mt5-on{color:#4ade80;border-color:#4ade8066}.chart-source-label.mt5-off{color:#fbbf24;border-color:#fbbf2466}</style>
 </head>
 
 <body data-nexfx-skin="classic">
@@ -3533,37 +3535,36 @@ const nexfxDb = firebase.firestore();
    - اتصال واحد مشترك للشارت والبطاقات، مع إعادة اتصال تلقائية وإعادة اشتراك. */
 (function(){
 "use strict";
-/* MT5 هو المصدر الأساسي للفوركس والمعادن والأسهم (NEXFX_MT5_TEST = وضع MT5). إذا توقف الكمبيوتر نرجع للمصدر الاحتياطي تلقائياً. */
-var MT5_SRC="mt5",MT5_SYMS=[];
-try{if(localStorage.getItem("nexfxSrc")==="bq")MT5_SRC="bq";MT5_SYMS=JSON.parse(localStorage.getItem("nexfxMt5Syms")||"[]");}catch(e){}
-var MT5_TEST=MT5_SRC==="mt5";
-window.NEXFX_MT5_TEST=MT5_TEST;window.NEXFX_MT5_SYMS=MT5_SYMS;
+/* MT5 هو المصدر الوحيد للفوركس والمعادن والأسهم. إذا توقف الكمبيوتر تبقى آخر شموع MT5 ظاهرة مع علامة "متوقف"، بدون أي مصدر احتياطي. */
+var MT5_SYMS=[];
+try{localStorage.removeItem("nexfxSrc");MT5_SYMS=JSON.parse(localStorage.getItem("nexfxMt5Syms")||"[]");}catch(e){}
+var MT5_TEST=true;
+window.NEXFX_MT5_TEST=true;window.NEXFX_MT5_SYMS=MT5_SYMS;window.NEXFX_MT5_ALIVE=null;
 (function(){
   var bad=0;
-  function go(want){
-    if(want===MT5_SRC)return;
-    try{var last=+sessionStorage.getItem("nexfxSrcAt")||0;if(Date.now()-last<180000)return;
-      localStorage.setItem("nexfxSrc",want);if(localStorage.getItem("nexfxSrc")!==want)return;
-      sessionStorage.setItem("nexfxSrcAt",String(Date.now()));}catch(e){return;}
-    location.reload();
+  function state(alive,at){
+    window.NEXFX_MT5_ALIVE=alive;if(at)window.NEXFX_MT5_AT=at;
+    if(typeof window.nexfxMt5Badge==="function")window.nexfxMt5Badge();
   }
   function check(){
     fetch("https://nexfx-al.ddabul810.workers.dev/mt5/api/EURUSD",{cache:"no-store"}).then(function(r){
       if(r.status===404)return {};if(!r.ok)throw 0;return r.json();
     }).then(function(q){
       var alive=typeof q.feedAgeSeconds==="number"&&q.feedAgeSeconds<=90;
-      if(alive&&Array.isArray(q.symbols)){try{localStorage.setItem("nexfxMt5Syms",JSON.stringify(q.symbols));}catch(e){}
-        var fresh=q.symbols.length&&!MT5_SYMS.length;window.NEXFX_MT5_SYMS=MT5_SYMS=q.symbols;
-        if(fresh&&MT5_TEST&&typeof window.nexfxMt5SymsReady==="function")window.nexfxMt5SymsReady();}
+      if(alive&&Array.isArray(q.symbols)&&q.symbols.length){
+        var changed=q.symbols.join()!==MT5_SYMS.join();
+        window.NEXFX_MT5_SYMS=MT5_SYMS=q.symbols;
+        try{localStorage.setItem("nexfxMt5Syms",JSON.stringify(q.symbols));}catch(e){}
+        if(changed&&typeof window.nexfxMt5SymsReady==="function")window.nexfxMt5SymsReady();}
       bad=alive?0:bad+1;
-      if(alive)go("mt5");else if(bad>=2)go("bq");
-      setTimeout(check,alive?60000:bad<2?15000:60000);
-    }).catch(function(){setTimeout(check,60000);});
+      if(alive)state(true,Date.now()-q.feedAgeSeconds*1000);else if(bad>=2||q.feedAgeSeconds>90||q.feedAgeSeconds===undefined)state(false);
+      setTimeout(check,alive?30000:15000);
+    }).catch(function(){if(++bad>=2)state(false);setTimeout(check,30000);});
   }
   check();
 })();
 window.nexfxFeed=function(text){return MT5_TEST?String(text).replace(/Finnhub( WS)?( · OANDA)?( live)?|BiQuote( FX)?|FINNHUB WS · OANDA|BIQUOTE FX/g,"MT5"):text;};
-var RELAY=MT5_TEST?"wss://nexfx-al.ddabul810.workers.dev/mt5/ws":"wss://nexfx-al.ddabul810.workers.dev/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
+var RELAY="wss://nexfx-al.ddabul810.workers.dev/mt5/ws";                                  // عنوان الوسيط: wss://nexfx-price-relay.<حسابك>.workers.dev/ws  (إن وُضع يُهمل KEY ويجب حذفه)
 var KEY="";                // مفتاح Finnhub (احذفه بعد تفعيل الوسيط)
 try{if(!KEY)KEY=String(window.NEXFX_FINNHUB_KEY||"").trim();}catch(e){}
 try{if(!KEY)KEY=String(localStorage.getItem("nexfxFinnhubKey")||"").trim();}catch(e){}
@@ -3788,46 +3789,32 @@ crypto:[
 ["AAVE/USDT","A","BINANCE:AAVEUSDT"],["PEPE/USDT","🐸","BINANCE:PEPEUSDT"],
 ["XLM/USDT","✦","BINANCE:XLMUSDT"],["VET/USDT","V","BINANCE:VETUSDT"]
 ],
-forex:[
-["EUR/USD","🇪🇺","FX:EURUSD"],["GBP/USD","🇬🇧","FX:GBPUSD"],
-["USD/JPY","🇯🇵","FX:USDJPY"],["USD/CHF","🇨🇭","FX:USDCHF"],
-["AUD/USD","🇦🇺","FX:AUDUSD"],["USD/CAD","🇨🇦","FX:USDCAD"],
-["NZD/USD","🇳🇿","FX:NZDUSD"],["EUR/GBP","€£","FX:EURGBP"],
-["EUR/JPY","€¥","FX:EURJPY"],["GBP/JPY","£¥","FX:GBPJPY"],
-["EUR/CHF","€₣","FX:EURCHF"],["EUR/AUD","€A","FX:EURAUD"],
-["EUR/CAD","€C","FX:EURCAD"],["EUR/NZD","€N","FX:EURNZD"],
-["GBP/CHF","£₣","FX:GBPCHF"],["GBP/AUD","£A","FX:GBPAUD"],
-["GBP/CAD","£C","FX:GBPCAD"],["AUD/JPY","A¥","FX:AUDJPY"],
-["AUD/CAD","AC","FX:AUDCAD"],["AUD/NZD","AN","FX:AUDNZD"],
-["CAD/JPY","C¥","FX:CADJPY"],["CHF/JPY","₣¥","FX:CHFJPY"],
-["NZD/JPY","N¥","FX:NZDJPY"],["USD/TRY","🇹🇷","FX_IDC:USDTRY"],
-["USD/CNH","¥","FX_IDC:USDCNH"],["USD/SGD","S$","FX:USDSGD"],
-["USD/MXN","$","FX:USDMXN"],["USD/ZAR","R","FX:USDZAR"],
-["USD/SEK","kr","FX:USDSEK"],["USD/NOK","kr","FX:USDNOK"]
-],
-metals:[
-["XAU/USD","🪙","OANDA:XAUUSD"],["XAG/USD","🥈","OANDA:XAGUSD"],
-["XPT/USD","⚪","OANDA:XPTUSD"],["XPD/USD","⚫","OANDA:XPDUSD"],
-["COPPER","🟠","COMEX:HG1!"],["WTI","◉","TVC:USOIL"],
-["BRENT","◉","TVC:UKOIL"]
-],
-stocks:[
-["AAPL","●","NASDAQ:AAPL"],["MSFT","▦","NASDAQ:MSFT"],
-["NVDA","◈","NASDAQ:NVDA"],["AMZN","▣","NASDAQ:AMZN"],
-["GOOGL","G","NASDAQ:GOOGL"],["META","∞","NASDAQ:META"],
-["TSLA","T","NASDAQ:TSLA"],["JPM","▤","NYSE:JPM"],
-["WMT","W","NASDAQ:WMT"],["V","V","NYSE:V"],
-["MA","M","NYSE:MA"],["XOM","X","NYSE:XOM"],
-["NFLX","N","NASDAQ:NFLX"],["AMD","A","NASDAQ:AMD"],
-["ORCL","O","NYSE:ORCL"],["INTC","I","NASDAQ:INTC"],
-["COST","C","NASDAQ:COST"],["DIS","D","NYSE:DIS"],
-["KO","K","NYSE:KO"],["PEP","P","NASDAQ:PEP"],
-["BA","B","NASDAQ:BA"],["ADBE","A","NASDAQ:ADBE"],
-["CRM","C","NYSE:CRM"],["QCOM","Q","NASDAQ:QCOM"],
-["AVGO","A","NASDAQ:AVGO"],["IBM","I","NYSE:IBM"],
-["UBER","U","NASDAQ:UBER"],["PYPL","P","NASDAQ:PYPL"],
-["BABA","B","NASDAQ:BABA"],["NKE","N","NASDAQ:NKE"]
-]
+forex:[],
+metals:[],
+stocks:[]
+};
+// The three lists below are built from the symbols selected in MT5. This is the list at 2027-01-02; a newer one from MT5 replaces it.
+const NEXFX_MT5_DEFAULT="EURUSD GBPUSD USDCHF USDJPY USDCNH AUDUSD NZDUSD USDCAD USDSEK AMD MSFT INTC NVDA EURCAD USDHUF XAUUSD XPTUSD EURGBP EURJPY EURAUD EURCHF GBPJPY GBPAUD GBPCAD GBPCHF AUDJPY AUDNZD AUDCHF CHFJPY CADCHF CADJPY USDZAR EURSEK EURNOK EURHUF EURPLN EURCZK XAGUSD AAPL AMZN META TSLA JPM UNH JNJ XOM COST V PG KO HD MA CVX AVGO".split(" ");
+const NEXFX_NYSE=new Set("JPM UNH JNJ XOM V PG KO HD MA CVX BA DIS IBM ORCL CRM NKE BABA WMT PFE BAC GS T MCD CAT".split(" "));
+const NEXFX_FLAGS={EUR:"🇪🇺",GBP:"🇬🇧",USD:"🇺🇸",JPY:"🇯🇵",CHF:"🇨🇭",AUD:"🇦🇺",CAD:"🇨🇦",NZD:"🇳🇿"};
+const NEXFX_METAL_ICONS={XAU:"🪙",XAG:"🥈",XPT:"⚪",XPD:"⚫"};
+function nexfxApplyMt5Assets(){
+  const syms=(window.NEXFX_MT5_SYMS&&window.NEXFX_MT5_SYMS.length)?window.NEXFX_MT5_SYMS:NEXFX_MT5_DEFAULT;
+  if(!window.NEXFX_MT5_SYMS||!window.NEXFX_MT5_SYMS.length)window.NEXFX_MT5_SYMS=syms.slice();
+  const lists={forex:[],metals:[],stocks:[]};
+  syms.forEach(sym=>{
+    const a=sym.slice(0,3),b=sym.slice(3);
+    if(/^X(AU|AG|PT|PD)[A-Z]{3}$/.test(sym))lists.metals.push([a+"/"+b,NEXFX_METAL_ICONS[a],"OANDA:"+sym]);
+    else if(sym.length===6)lists.forex.push([a+"/"+b,NEXFX_FLAGS[a==="USD"?b:a]||a.slice(0,2),(sym==="USDCNH"||sym==="USDTRY"?"FX_IDC:":"FX:")+sym]);
+    else lists.stocks.push([sym,sym.charAt(0),(NEXFX_NYSE.has(sym)?"NYSE:":"NASDAQ:")+sym]);
+  });
+  Object.keys(lists).forEach(k=>{if(lists[k].length){assets[k].length=0;assets[k].push(...lists[k]);}});
+}
+nexfxApplyMt5Assets();
+window.nexfxMt5SymsReady=function(){
+  nexfxApplyMt5Assets();
+  if(market!=="crypto"&&!assets[market].some(x=>x[2]===selected[2])){selected=assets[market][0];updateSideInformation();renderChart();}
+  renderAssets();renderFavorites();
 };
 
 const languages=[
@@ -4682,7 +4669,7 @@ let nexfxCryptoLastWsTradeAt=0;
 let nexfxCryptoStreamCandles=new Map();
 // Forex uses the same Lightweight Charts + drawing/indicator layers as crypto,
 // but receives quotes and candles from BiQuote's public SignalR/REST feed.
-const NEXFX_BIQUOTE_BASE=window.NEXFX_MT5_TEST?"https://nexfx-al.ddabul810.workers.dev/mt5":"https://biquote.io";
+const NEXFX_BIQUOTE_BASE="https://nexfx-al.ddabul810.workers.dev/mt5"; // MT5 only (the name is historical)
 const NEXFX_FOREX_INTERVALS=new Set(["1m","5m","15m","30m","1h","4h","1d"]);
 let nexfxForexConnection=null;
 let nexfxForexPollTimer=null;
@@ -5068,6 +5055,7 @@ async function fetchForexRecordedBars(symbol,interval,limit){
   }catch(error){console.warn("NEXFX recorded candles:",error);return [];}
 }
 async function fetchForexMergedBars(symbol,interval,limit=250){
+  if(window.NEXFX_MT5_TEST){const r=await fetchForexHistoryBars(symbol,interval,limit);return {...r,recordedCount:0,olderCount:r.candles.length,source:"MT5 "+r.candles.length};}
   if(!NEXFX_FOREX_INTERVALS.has(interval))return fetchForexHistoryBars(symbol,interval,limit);
   const seconds=nexfxForexIntervalSeconds(interval),short=interval==="1m"||interval==="5m";
   let older=null,olderError=null;
@@ -5090,11 +5078,11 @@ async function fetchForexMergedBars(symbol,interval,limit=250){
 }
 async function fetchForexHistoryBars(symbol,interval,limit=250){
   if(!NEXFX_FOREX_INTERVALS.has(interval))throw new Error("إطار الفوركس غير مدعوم من مصدر البيانات المجاني.");
-  const url=NEXFX_BIQUOTE_BASE+"/api/"+encodeURIComponent(symbol)+"/ohlc?interval="+encodeURIComponent(interval)+"&limit="+Math.min(1000,Math.max(50,limit));
-  const response=await fetchNexfxWithTimeout(url,{cache:"no-store",headers:{Accept:"application/json"}},12000);
+  const url=NEXFX_BIQUOTE_BASE+"/api/"+encodeURIComponent(symbol)+"/ohlc?interval="+encodeURIComponent(interval)+"&limit="+Math.min(6000,Math.max(50,limit));
+  const response=await fetchNexfxWithTimeout(url,{cache:"no-store",headers:{Accept:"application/json"}},30000);
   if(!response.ok){let message="BiQuote OHLC HTTP "+response.status;try{const body=await response.json();message=body.message||body.error||message;}catch(_){}throw new Error(message);}
   const data=await response.json();
-  if(!data||!Array.isArray(data.bars))throw new Error("أعاد مصدر الفوركس بيانات شموع غير متوقعة.");
+  if(!data||!Array.isArray(data.bars))throw new Error("أعاد مصدر MT5 بيانات شموع غير متوقعة.");
   const seconds=nexfxForexIntervalSeconds(interval);
   const candles=data.bars.map(bar=>{
     const time=nexfxParseForexTime(bar.openTime??bar.time);
@@ -5104,7 +5092,7 @@ async function fetchForexHistoryBars(symbol,interval,limit=250){
   candles.sort((a,b)=>a.time-b.time);
   const unique=candles.filter((c,i)=>i===0||c.time!==candles[i-1].time);
   if(unique.length<2)throw new Error("لا توجد شموع كافية لهذا الزوج على مصدر الفوركس.");
-  return {symbol:data.symbol||symbol,interval,candles:unique,source:"BiQuote OHLC · historical + live tick aggregation",asOf:new Date((unique[unique.length-1].time+seconds)*1000).toISOString()};
+  return {symbol:data.symbol||symbol,interval,candles:unique,source:"MT5",asOf:new Date((unique[unique.length-1].time+seconds)*1000).toISOString()};
 }
 async function fetchForexQuote(symbol,allowStale=false){
   const url=NEXFX_BIQUOTE_BASE+"/api/"+encodeURIComponent(symbol)+(allowStale?"":"?allowStale=false");
@@ -5201,7 +5189,7 @@ async function nexfxFetchLiveEntryPrice(marketName,asset){
       const price=Number(quote&&quote.mid),age=Number(quote&&quote.quoteAgeSeconds);
       if(!Number.isFinite(price)||price<=0||quote.stale||quote.marketState==="closed"||(Number.isFinite(age)&&age>90))return null;
       const stamp=nexfxParseForexTime(quote.timestamp)||Math.floor(Date.now()/1000);
-      return {price,at:stamp*1000,source:"BiQuote live mid · "+(quote.source||"MT5 feed")};
+      return {price,at:stamp*1000,source:"MT5"};
     }catch(error){console.warn("NEXFX forex live entry price:",error);return null;}
   }
   if(marketName!=="crypto")return null;
@@ -5328,6 +5316,7 @@ function nexfxFxPlanText(plan,spread,closed,fmt){
 }
 // Every section (technical, drawing bot, automatic) asks here, so the numbers are the same everywhere.
 async function nexfxFxPlanFor(asset,marketName,interval,price){
+  if(marketName!=="crypto"&&window.NEXFX_MT5_ALIVE===false)return null;
   const load=async iv=>(await fetchSelectedMarketCandles(asset,marketName,iv,300)).candles.slice(-300);
   let higher=null;const up=NEXFX_HIGHER[interval];
   if(up){try{higher=await load(up);}catch(e){console.warn("NEXFX higher frame:",e);}}
@@ -5376,6 +5365,7 @@ async function runMarketAnalysis(mode){
     const fxLike=marketName==="forex"||nexfxMt5Stock(marketName,asset)||(marketName==="metals"&&!!nexfxMetalLiveSym(asset));
     const plan=fxLike||(marketName==="crypto"&&direction==="neutral")?await nexfxFxPlanFor(asset,marketName,usedInterval,liveEntry?liveEntry.price:last.close):null;
     if(runToken!==analysisRunToken||asset[2]!==selected[2]||marketName!==market)return;
+    if(fxLike&&!plan&&window.NEXFX_MT5_ALIVE===false)throw new Error(language==="ar"?"MT5 متوقف حالياً، فلا نعطي خطة جديدة. شغّل MT5 وأعد المحاولة.":"MT5 is offline, so no new plan is given. Start MT5 and try again.");
     if(fxLike&&!plan)throw new Error("الشموع المتوفرة لهذا الرمز قليلة حالياً؛ جرّب فريماً آخر.");
     if(plan){direction=plan.side;marketBias=plan.d>0?"bull":"bear";filterReason=null;}
     const entry=plan?plan.entry:liveEntry?liveEntry.price:last.close,distance=atr*(NEXFX_STOP_ATR[marketName]||NEXFX_STOP_ATR.other);
@@ -6864,6 +6854,23 @@ function toggleFavoriteSymbol(symbol){
   saveState();
 }
 
+function nexfxMt5Badge(){
+  const label=document.querySelector(".chart-source-label");if(!label||!nexfxLiveFxMode())return;
+  const ar=language==="ar",alive=window.NEXFX_MT5_ALIVE,st=nexfxBidAsk;
+  let text="MT5";
+  if(alive===false)text="MT5 · "+(ar?"متوقف — آخر شموع محفوظة":"offline — last saved candles");
+  else if(alive){
+    const quiet=st&&st.quoteAge>90;
+    text="● MT5 · "+(quiet?(ar?"السوق مسكّر":"market closed"):(ar?"مباشر":"live"));
+    if(st&&st.bid>0){
+      const points=nexfxSpreadPoints(st),digits=nexfxForexPricePrecision(st.symbol);
+      text+=" · Bid "+st.bid.toFixed(digits)+(points===null?"":" · Ask "+(st.bid+points*nexfxSpreadPoint(st.symbol)).toFixed(digits));
+    }
+  }
+  label.textContent=text;label.dir="auto";
+  label.classList.toggle("mt5-on",alive===true);label.classList.toggle("mt5-off",alive===false);
+}
+window.nexfxMt5Badge=nexfxMt5Badge;
 function updateSideInformation(){
   $("chartPair").textContent=selected[2];
   if($("sidePair"))$("sidePair").textContent=selected[0];
@@ -6875,7 +6882,7 @@ function updateSideInformation(){
   if(timeframeSelect){timeframeSelect.setAttribute("aria-hidden",liveChartMode?"true":"false");timeframeSelect.setAttribute("tabindex",liveChartMode?"-1":"0");}
   if(forexMode&&timeframeSelect&&!NEXFX_FOREX_INTERVALS.has(timeframeSelect.value))timeframeSelect.value="1h";
   const sourceLabel=document.querySelector(".chart-source-label");
-  if(sourceLabel)sourceLabel.textContent=cryptoMode?"BINANCE SPOT":forexMode?(window.NEXFX_MT5_TEST?"MT5":nexfxFhOn()?"FINNHUB WS · OANDA":"BIQUOTE FX"):"TRADINGVIEW";
+  if(sourceLabel){sourceLabel.classList.remove("mt5-on","mt5-off");sourceLabel.textContent=cryptoMode?"BINANCE SPOT":forexMode?"MT5":"TRADINGVIEW";if(forexMode)nexfxMt5Badge();}
   const liveSource=document.querySelector(".chart-live-source");
   if(liveSource)liveSource.firstChild.textContent=cryptoMode?"Binance Spot · ":forexMode?window.NEXFX_MT5_TEST?"MT5 · ":(nexfxFhOn()?"Finnhub WS · ":"BiQuote FX · "):"TradingView · ";
   const marketSymbol=$("chartMarketSymbol");
@@ -7546,6 +7553,11 @@ function nexfxStartForexFallback(symbol,generation){
   void poll();nexfxForexPollTimer=setInterval(poll,1500);
 }
 async function connectNexfxForexStream(symbol,interval,generation){
+  if(window.NEXFX_MT5_TEST){
+    const FH0=window.NexfxFinnhub;
+    const off=FH0.onTick((pair,price,ms)=>{if(pair!==symbol||generation!==chartGeneration)return;nexfxForexTickSource="MT5";nexfxForexApplyTick({symbol:pair,mid:price,timestamp:ms,quoteAgeSeconds:FH0.ageSeconds(ms),trustAge:true},generation);});
+    FH0.group("chart",[symbol]);nexfxForexFhOff=()=>{off();FH0.group("chart",[]);};return;
+  }
   // Finnhub (via the relay) is the ONLY live source while it is healthy.
   // BiQuote's live feed starts only after the WebSocket confirms an outage, and stops when Finnhub is back.
   if(!nexfxFhOn())return nexfxBqStart(symbol,interval,generation);
@@ -7620,7 +7632,7 @@ async function nexfxBqStart(symbol,interval,generation){
 // ---- MT5-style Bid (green) / Ask (red) lines on the forex and metals chart. Display only:
 // candles, analysis and trade monitoring never read these values. ----
 const NEXFX_SPREAD_POLL_MS=5000,NEXFX_SPREAD_MAX_AGE_MS=60000,NEXFX_BID_QUIET_MS=15000;
-let nexfxBidAsk=null;
+var nexfxBidAsk=null; // var: read by the MT5 badge from code that can run earlier
 // Default spread per symbol in MT5 points, read from the owner's MT5 demo quotes (2026-12-25). A trader can
 // replace it with his own broker's number (saved on his device). Symbols without a default use the live BiQuote
 // spread (values captured at market close were abnormally wide, so they are not stored).
@@ -7656,6 +7668,7 @@ function nexfxSpreadFor(symbol){
   return points===null?0:points*nexfxSpreadPoint(symbol);
 }
 async function nexfxSpreadForTrade(symbol){
+  if(window.NEXFX_MT5_TEST){try{const live=nexfxBidAskSpread(await fetchForexQuote(symbol,true));if(live!==null)return live;}catch(_){}}
   if(Number.isInteger(nexfxSpreadOwn[symbol])||NEXFX_SPREAD_DEFAULTS[symbol]!==undefined)return nexfxSpreadFor(symbol);
   try{return nexfxBidAskSpread(await fetchForexQuote(symbol,true))||0;}catch(_){return 0;}
 }
@@ -7698,6 +7711,7 @@ function nexfxBidAskDraw(){
       if(st.askLine){st.series.removePriceLine(st.askLine);st.askLine=null;}
     }else if(st.askLine)st.askLine.applyOptions({price:round(st.bid+spread)});
     else st.askLine=st.series.createPriceLine(line(st.bid+spread,"#ef4444"));
+    nexfxMt5Badge();
   }catch(error){console.warn("NEXFX bid/ask lines:",error);}
 }
 function nexfxBidAskSpread(quote){
@@ -7719,7 +7733,8 @@ async function nexfxBidAskPoll(){
   if(!st||st.generation!==chartGeneration||st.busy||document.hidden)return;
   st.busy=true;
   try{
-    const spread=nexfxBidAskSpread(await fetchForexQuote(st.symbol,true));
+    const quote=await fetchForexQuote(st.symbol,true),spread=nexfxBidAskSpread(quote);
+    st.quoteAge=Number(quote.quoteAgeSeconds)||0;
     if(spread!==null){st.spread=spread;st.spreadAt=Date.now();}
   }catch(_){}
   st.busy=false;
@@ -7759,7 +7774,7 @@ async function renderForexChart(){
   setCryptoChartStatus(language==="ar"?"جارٍ تحميل شموع الفوركس…":"Loading forex candles…");
   try{
     if(!symbol||!NEXFX_FOREX_INTERVALS.has(interval))throw new Error("زوج الفوركس أو الإطار الزمني غير مدعوم.");
-    const [Charts,result]=await Promise.all([loadNexfxLightweightCharts(),fetchForexMergedBars(symbol,interval,1000)]);
+    const [Charts,result]=await Promise.all([loadNexfxLightweightCharts(),fetchForexMergedBars(symbol,interval,6000)]);
     if(generation!==chartGeneration)return;
     const candles=result.candles;
     const chartWidth=Math.max(320,container.clientWidth||600),targetVisibleCandles=Math.max(24,Math.min(42,Math.floor(chartWidth/10))),initialBarSpacing=Math.max(9,Math.min(16,(chartWidth/targetVisibleCandles)*0.9));
@@ -12460,7 +12475,7 @@ var GRACE=10000,DEBOUNCE=300,MAX_CONC=3;
 var prices=Object.create(null),dir=Object.create(null),closed=Object.create(null),ts=Object.create(null),tried=Object.create(null);
 var subscribed=new Set(),inView=new Set(),queue=[],queued=Object.create(null);
 var conn=null,connState="idle",retry=0,retryTimer=null,idleTimer=null,syncTimer=null,flushTimer=null,lastFlush=0,busy=0,io=null,nameMap=null,nameSrc=null;
-function base(){try{return NEXFX_BIQUOTE_BASE;}catch(e){return "https://biquote.io";}}
+function base(){try{return NEXFX_BIQUOTE_BASE;}catch(e){return "https://nexfx-al.ddabul810.workers.dev/mt5";}}
 function bqAllowed(){try{if(!(window.NexfxFinnhub&&NexfxFinnhub.enabled))return true;return NexfxFinnhub.unhealthyForMs()>=6000;}catch(e){return true;}}
 function listEl(){return document.getElementById("assetList");}
 function active(){var l=listEl();return !!l&&!document.hidden&&l.getClientRects().length>0;}
