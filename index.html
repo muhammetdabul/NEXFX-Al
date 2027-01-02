@@ -5688,6 +5688,7 @@ function nexfxMarkMonitored(button,trade){
 }
 function renderTradeApproval(){
   const wrap=$("tradeApprovalWrap"),button=$("approveTradeBtn");if(!wrap||!button)return;
+  nexfxSyncShowButton();
   if(!lastAnalysis||lastAnalysis.mode==="external"){wrap.hidden=true;return;}
   if(lastAnalysis.mode==="manual"){
     if($("analysisMode").value!=="manual"){wrap.hidden=true;return;}
@@ -5769,6 +5770,21 @@ function nexfxTradeCopyText(t){
   const level=v=>(t.feed==="fx"?formatMarketPrice(v):nexfxTradeNumber(v,t)).replace(/,/g,"");
   const state={pending:"WAITING",open:"ACTIVE",tp1:"FIRST TARGET HIT",win:"WON",loss:"LOST",closed:"CLOSED MANUALLY",expired:"EXPIRED",cancelled:"CANCELLED",review:"NEEDS REVIEW"}[t.status]||String(t.status).toUpperCase();
   return [t.pair,"TIMEFRAME: "+t.timeframe,"DATE: "+stamp,String(t.direction).toUpperCase(),"Entry: "+level(t.entry),"SL: "+level(t.stop),"TP1: "+level(t.tp1),"TP2: "+level(t.tp2),"Record: "+state].join("\n");
+}
+function nexfxShowButton(get,cls){
+  const b=document.createElement("button");b.type="button";b.setAttribute("data-nx-noi18n","");b.dataset.showChart="1";if(cls)b.className=cls;
+  b.textContent=language==="ar"?"📊 اعرض على الشارت":"📊 Show on chart";
+  b.addEventListener("click",()=>{const x=get();if(x&&window.__nexfxShowOnChart)void window.__nexfxShowOnChart(x);});
+  return b;
+}
+// the button under a technical or manual result
+function nexfxSyncShowButton(){
+  const wrap=$("tradeApprovalWrap");if(!wrap)return;
+  let b=$("analysisShowBtn");
+  if(!b){b=nexfxShowButton(()=>{const d=lastAnalysis;if(!d)return null;const n=nexfxParseMarketPrice;
+      return {symbol:d.symbol||(d.mode==="technical"?cryptoPairFromTradingView(selected[2]):""),pair:d.pair,market:d.market||(d.mode==="technical"?market:null),timeframe:d.timeframe,direction:d.direction,entry:n(d.entry),stop:n(d.stop),tp1:n(d.tp1),tp2:n(d.tp2),approveId:"approveTradeBtn"};},"secondary");b.id="analysisShowBtn";wrap.appendChild(b);}
+  b.textContent=language==="ar"?"📊 اعرض على الشارت":"📊 Show on chart";
+  b.hidden=!(lastAnalysis&&(lastAnalysis.direction==="buy"||lastAnalysis.direction==="sell"));
 }
 function nexfxCopyTradeButton(t){
   const b=document.createElement("button");b.type="button";b.setAttribute("data-nx-noi18n","");b.dataset.copyTrade=t.id;
@@ -5954,7 +5970,7 @@ function renderTradeMonitor(){
       const progressNotes={pending:"بانتظار وصول السعر إلى الدخول — لم يتحقق TP1 بعد.",open:"تم الوصول إلى الدخول — المتابعة مستمرة نحو TP1.",tp1:t.tp1PullbackSeen?"تم رصد تراجع بعد TP1 — وقف النصف الثاني على سعر الدخول.":"تم تحقيق TP1 — المتابعة مستمرة نحو TP2.",win:t.protectedExit?"أُغلقت المتابعة مع حماية الربح.":(t.tp2Reached?"تم تحقيق TP2 وإغلاق المتابعة على ربح.":"اكتملت المتابعة على ربح."),loss:"تم الوصول إلى وقف الخسارة SL.",review:"هذه الصفقة تحتاج مراجعة بسبب تعذّر تحديد ترتيب حركة السعر.",expired:"انتهت صلاحية التوصية قبل الدخول.",cancelled:"أُلغيت التوصية قبل الدخول.",canceled:"أُلغيت التوصية قبل الدخول.",closed:"أُغلقت المتابعة يدوياً."};
       progressNote.textContent=nexfxTradeStory(t).text||progressNotes[t.status]||"تتم متابعة حالة التوصية وفق السعر المسجل.";milestones.appendChild(progressNote);detail.appendChild(milestones);
       // Audit errors are not rendered inside trade cards; connection status stays in the monitor status bar.
-      const actions=document.createElement("div");actions.className="nexfx-trade-card-actions";actions.appendChild(nexfxCopyTradeButton(t));if(t.status==="pending"&&!nexfxTradeHasEntryEvidence(t)){const cancel=document.createElement("button");cancel.type="button";cancel.textContent="إلغاء التوصية";cancel.addEventListener("click",()=>nexfxTradeAction(t.id,"cancel"));actions.appendChild(cancel);}if(["pending","open","tp1","review"].includes(t.status)){const close=document.createElement("button");close.type="button";close.textContent="إغلاق يدوي";close.addEventListener("click",()=>nexfxTradeAction(t.id,"close"));actions.appendChild(close);}const del=document.createElement("button");del.type="button";del.textContent="حذف";del.addEventListener("click",()=>nexfxTradeAction(t.id,"delete"));actions.appendChild(del);detail.appendChild(actions);row.appendChild(detail);list.appendChild(row);
+      const actions=document.createElement("div");actions.className="nexfx-trade-card-actions";actions.appendChild(nexfxShowButton(()=>({symbol:t.symbol,pair:t.pair,market:t.feed==="fx"?null:"crypto",timeframe:t.timeframe,direction:t.direction,entry:t.entry,stop:t.stop,tp1:t.tp1,tp2:t.tp2,trade:nexfxReadTrades().find(y=>y.id===t.id)||t})));actions.appendChild(nexfxCopyTradeButton(t));if(t.status==="pending"&&!nexfxTradeHasEntryEvidence(t)){const cancel=document.createElement("button");cancel.type="button";cancel.textContent="إلغاء التوصية";cancel.addEventListener("click",()=>nexfxTradeAction(t.id,"cancel"));actions.appendChild(cancel);}if(["pending","open","tp1","review"].includes(t.status)){const close=document.createElement("button");close.type="button";close.textContent="إغلاق يدوي";close.addEventListener("click",()=>nexfxTradeAction(t.id,"close"));actions.appendChild(close);}const del=document.createElement("button");del.type="button";del.textContent="حذف";del.addEventListener("click",()=>nexfxTradeAction(t.id,"delete"));actions.appendChild(del);detail.appendChild(actions);row.appendChild(detail);list.appendChild(row);
     });
   };
   const filteredActive=view==="all"||view==="active"?activeItems:[];
@@ -10151,6 +10167,10 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
   details.insertAdjacentHTML('beforeend','<div class="nexfx-import-warning">'+notes.map(escapeHTML).join('<br>')+'</div>');details.hidden=false;
   status.textContent=v.label+' — '+v.reason;
   if(matchBox){matchBox.hidden=!!r.asset;populateCryptoChoices();if(!r.asset&&r.pair&&$('externalSignalAssetSelect')){const guessed=String(r.pair).replace('/USDT','/USDT');const option=[...$('externalSignalAssetSelect').options].find(o=>o.value===guessed);if(option)$('externalSignalAssetSelect').value=guessed;}}
+  {let s=$('externalSignalShowBtn');const holder=$('externalSignalApproveWrap');
+   if(!s&&holder){s=nexfxShowButton(()=>{const p=readerLastParsed;if(!p||!p.asset)return null;const e=p.entryRange?(Number(p.entryRange[0])+Number(p.entryRange[1]))/2:p.entry;
+       return {symbol:p.market==='crypto'?cryptoPairFromTradingView(p.asset[2]):nexfxForexSymbolFromAsset(p.asset),pair:p.asset[0],market:p.market,timeframe:p.timeframe,direction:p.direction,entry:e,stop:p.stop,tp1:p.tp1,tp2:p.tp2,approveId:'approveExternalSignalBtn'};},'secondary');s.id='externalSignalShowBtn';holder.after(s);}
+   if(s)s.hidden=!(r.asset&&r.direction&&(r.entry||r.entryRange)&&r.stop&&r.tp1);}
   // Keep the imported recommendation entirely inside this reader; do not write into
   // the manual-analysis inputs, market selector, asset selector, or chart timeframe.
   readerLastParsed=r;renderReaderTempWatch();
@@ -10190,7 +10210,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
  window.__nexfxReaderLastRender=()=>{const text=$('externalSignalText')?.value;if(text&&text.trim())run();};
  async function run(){if(readerRunBusy)return;readerRunBusy=true;try{const status=$('externalSignalParseStatus');status.textContent=tr('parsing');const approveWrap=$('externalSignalApproveWrap');if(approveWrap)approveWrap.hidden=true;externalSignalAnalysis=null;const r=parse();if(r.error){readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;renderReaderTempWatch();status.textContent=tr(r.error);$('externalSignalParseDetails').hidden=true;return;}const v=await verify(r);show(r,v);window.__nexfxBotOpinion?.(r);}finally{readerRunBusy=false;}}
  populateCryptoChoices();refreshReaderLanguage();
- $('externalSignalText')?.addEventListener('input',()=>{if($('externalSignalDuplicate'))$('externalSignalDuplicate').hidden=true;stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;renderReaderTempWatch();});
+ $('externalSignalText')?.addEventListener('input',()=>{if($('externalSignalShowBtn'))$('externalSignalShowBtn').hidden=true;if($('externalSignalDuplicate'))$('externalSignalDuplicate').hidden=true;stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;renderReaderTempWatch();});
  const applyManualAsset=()=>{const chosen=$('externalSignalAssetSelect')?.value;if(!chosen){$('externalSignalParseStatus').textContent=tr('selectAsset');return;}manualAssetChoice=chosen;run();};
  $('externalSignalApplyAssetBtn')?.addEventListener('click',applyManualAsset);
  $('externalSignalAssetSelect')?.addEventListener('change',()=>{if($('externalSignalAssetSelect').value)applyManualAsset();});
@@ -10198,7 +10218,7 @@ nl:{noIssueTime:'Geen betrouwbare publicatietijd; voeg datum en tijd toe voor hi
  $('startExternalSignalTempBtn')?.addEventListener('click',startReaderTempWatch);
  $('stopExternalSignalTempBtn')?.addEventListener('click',()=>stopReaderTempWatch(false));
  $('approveExternalSignalBtn')?.addEventListener('click',()=>{if(externalSignalAnalysis?.mode==='external'&&nexfxCanApproveAnalysis(externalSignalAnalysis))void nexfxApproveCurrentTrade(externalSignalAnalysis);});
- $('clearExternalSignalBtn')?.addEventListener('click',()=>{if($('externalSignalDuplicate'))$('externalSignalDuplicate').hidden=true;stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;if($('externalSignalApproveWrap'))$('externalSignalApproveWrap').hidden=true;if($('externalSignalText'))$('externalSignalText').value='';if($('externalSignalParseDetails')){$('externalSignalParseDetails').hidden=true;$('externalSignalParseDetails').replaceChildren();}manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;if($('externalSignalParseStatus'))$('externalSignalParseStatus').textContent=tr('cleared');renderReaderTempWatch();});
+ $('clearExternalSignalBtn')?.addEventListener('click',()=>{if($('externalSignalShowBtn'))$('externalSignalShowBtn').hidden=true;if($('externalSignalDuplicate'))$('externalSignalDuplicate').hidden=true;stopReaderTempWatch(false);readerLastParsed=null;readerLastVerification=null;window.__nexfxExternalSignalApprovalSnapshot=null;externalSignalAnalysis=null;if($('externalSignalApproveWrap'))$('externalSignalApproveWrap').hidden=true;if($('externalSignalText'))$('externalSignalText').value='';if($('externalSignalParseDetails')){$('externalSignalParseDetails').hidden=true;$('externalSignalParseDetails').replaceChildren();}manualAssetChoice=null;if($('externalSignalAssetMatch'))$('externalSignalAssetMatch').hidden=true;if($('externalSignalParseStatus'))$('externalSignalParseStatus').textContent=tr('cleared');renderReaderTempWatch();});
 })();
 </script>
 
@@ -13188,7 +13208,11 @@ function renderCard(){
     if(c.note)html+=line(c.note,"nxb-small");
     else if(detailed)html+=line(crypto?tr(RULES[c.srcTf].kind==="bb"?"rBb":"rBo",{n:RULES[c.srcTf].ch}):tr("rTrend"),"nxb-small");
     const tracked=nexfxFindActiveDuplicate(a),old=!tracked&&isOld(c);
-    html+=old?line(tr("old"),"nxb-warn"):'<button type="button" class="nxb-ok" id="nxbApprove">'+esc(tr(tracked?"already":"approve"))+"</button>";
+    if(c.view){
+      const id=c.view.approveId,src=id&&document.getElementById(id);
+      if(c.view.trade||tracked)html+=line(language==="ar"?"✓ هالصفقة قيد سجل المتابعة":"✓ This trade is in your trade log","nxb-past");
+      else if(src&&!src.disabled)html+='<button type="button" class="nxb-ok" id="nxbApprove">'+esc(tr("approve"))+"</button>";
+    }else html+=old?line(tr("old"),"nxb-warn"):'<button type="button" class="nxb-ok" id="nxbApprove">'+esc(tr(tracked?"already":"approve"))+"</button>";
   }else{
     for(const w of c.waits)html+=line(crypto?tr(w.reason,{level:fmt(w.level)}):nexfxFilterText(w.reason,w.level),"nxb-past");
     if(!c.waits.length&&a.filterReason)html+=line(a.filterReason==="blocked"?tr("blocked"):nexfxFilterText(a.filterReason,a.filterLevel),"nxb-past");
@@ -13208,6 +13232,8 @@ function toggleDetails(){
 }
 async function approve(){
   const c=cardState;if(!c||!c.analysis)return;
+  // a shown recommendation is approved by the section it came from
+  if(c.view){document.getElementById(c.view.approveId)?.click();setTimeout(render,2500);return;}
   const tracked=nexfxFindActiveDuplicate(c.analysis);
   if(tracked){document.querySelector('a[href="#trades"]')?.click();setTimeout(()=>nexfxRevealTrade(tracked),350);return;}
   if(isOld(c)){render();return;}
@@ -13476,6 +13502,52 @@ async function openOpportunity(i){
   analyzeAndDraw(true);
   el("nxbCard").scrollIntoView({behavior:"smooth",block:"center"});
 }
+function findAsset(symbol,pair,marketName){
+  const order=[...new Set([marketName,"crypto","forex","metals","stocks"].filter(m=>assets[m]))];
+  for(const m of order){
+    const a=assets[m].find(x=>(m==="crypto"?cryptoPairFromTradingView(x[2])===symbol:!!symbol&&nexfxForexSymbolFromAsset(x)===symbol&&(m!=="metals"||!!nexfxMetalLiveSym(x)))||(!!pair&&x[0]===pair&&(!marketName||m===marketName)));
+    if(a)return {asset:a,market:m};
+  }
+  const r=symbol&&nexfxResolveAnyPair(symbol);
+  if(r&&r.status==="matched"&&r.item)return {asset:r.item,market:r.feed==="fx"?(/^X(AU|AG|PT|PD)/.test(symbol)?"metals":"forex"):"crypto"};
+  return null;
+}
+const say=(ar,en)=>language==="ar"?ar:en;
+window.__nexfxShowOnChart=async function(x){
+  if(busy)return false;
+  const entry=Number(x.entry),stop=Number(x.stop),tp1=Number(x.tp1),tp2=Number(x.tp2)||tp1;
+  if(!(entry>0&&stop>0&&tp1>0&&(x.direction==="buy"||x.direction==="sell"))){banner(say("ما في مستويات كاملة لرسمها","No complete levels to draw"));return false;}
+  const found=findAsset(x.symbol,x.pair,x.market);
+  if(!found){banner(say("ما قدرت لاقي هالرمز على الشارت","This symbol was not found for the chart"));return false;}
+  const {asset,market:mk}=found;
+  let tf=nexfxNormalizeTradeTimeframe(x.timeframe);
+  if(!(mk==="crypto"?!!RULES[tf]:NEXFX_FOREX_INTERVALS.has(tf)))tf="1h";
+  document.querySelector('a[href="#markets"]')?.click();
+  if(market!==mk)setMarket(mk);
+  if(mk==="crypto"){botTf=tf;try{localStorage.setItem("nexfx.botTf",botTf);}catch(_){}}
+  selectAsset(asset);setChartTf(tf);lastTf=tf;lastMarket=market;
+  if(!supported()){banner(say("الرسم غير متوفر لهالرمز (بياناته مو من MT5)","Drawing is not available for this symbol"));return false;}
+  clearDrawing();detailed=false;backList=null;listState=null;perfState=null;cardState=null;
+  setBusy(true);message("working");
+  try{
+    const candles=await candlesOf(asset,mk,tf),last=candles[candles.length-1];
+    const live=await nexfxFetchLiveEntryPrice(mk,asset),price=live?live.price:last.close;
+    const plan=await nexfxFxPlanFor(asset,mk,binanceIntervals[tf],price);
+    const fx=mk==="crypto"?"":nexfxForexSymbolFromAsset(asset),f=v=>nexfxFormatLevel(v,mk==="forex"?fx:"");
+    const a={pair:asset[0],mode:"technical",origin:"view",direction:x.direction,entry:f(entry),stop:f(stop),tp1:f(tp1),tp2:f(tp2),timeframe:tf,generatedAt:Date.now(),signalPrice:price,livePrice:price};
+    if(fx){a.feed="fx";a.market=mk;a.symbol=fx;}
+    const reading=plan?say("قراءة الدعوم والمقاومات: ","Support/resistance reading: ")+(plan.side==="buy"?say("شراء","buy"):say("بيع","sell"))+" — "+(plan.side===x.direction?say("تتفق مع التوصية","agrees"):say("تخالف التوصية","disagrees")):"";
+    const note=[reading,x.trade?say("حالة الصفقة: ","Trade status: ")+nexfxTradeStory(x.trade).label:"",live?"":say("⚠️ لا يوجد سعر حي الآن","⚠️ No live price now")].filter(Boolean).join(" • ");
+    const c={analysis:a,srcTf:tf,price,waits:[],dec:mk==="crypto"?decimalsOf(candles):null,symbol:asset[2],market:mk,marketName:mk,pair:asset[0],at:Date.now(),past:null,note,
+      text:{entry:a.entry,stop:a.stop,tp1:a.tp1,tp2:a.tp2},view:{trade:x.trade||null,approveId:x.approveId||null},
+      plan:{supports:plan?plan.supports:[],resistances:plan?plan.resistances:[],pending:Math.abs(price-entry)/price>0.0003}};
+    cardState=c;render();
+    if(!await drawCard(c,false)){if(cardState===c)message("failed");return false;}
+    el("nxbCard").scrollIntoView({behavior:"smooth",block:"nearest"});$("tradingviewChart").scrollIntoView({behavior:"smooth",block:"center"});
+    return true;
+  }catch(e){console.warn("NEXFX show on chart:",e);message("failed");return false;}
+  finally{setBusy(false);}
+};
 function closePanel(){
   clearDrawing();
   if(cardState&&backList){cardState=null;listState=backList;backList=null;}else{cardState=null;listState=null;perfState=null;backList=null;}
